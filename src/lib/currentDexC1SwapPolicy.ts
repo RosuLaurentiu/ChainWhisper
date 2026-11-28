@@ -183,6 +183,7 @@ export const assertCurrentD06AppAuthority = (graph: string, scope?: CurrentAppSw
         scope.outputToken.toLowerCase() === a.outputToken && scope.maximumInput > 0n && scope.maximumInput <= a.maximumInput) return;
     throw new Error('Shared-history DEX App signing hold remains active pending integration.');
   }
-  // decision-034: the d06 and b2aa candidates and their holds were removed. As before, this function holds
-  // only the current graph; other graphs depend on the callers' candidate identity checks.
+  // decision-034 removed the d06 and b2aa candidates. CW-174: every graph that is not the current candidate
+  // stays held here. This hold does not depend on the callers' candidate identity checks.
+  throw new Error('Successor DEX native App submission admission is absent: connected App-wallet hold remains active. Native evidence does not grant App submission.');
 };

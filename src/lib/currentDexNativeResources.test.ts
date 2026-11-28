@@ -1,5 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JsonRpcProvider } from '@coti-io/coti-ethers';
+// CW-174: no graph passes the first App hold without an admitted scope. The recheck test admits that one
+// call here, so that the send reaches the asynchronous signing admission. Every other call uses the real hold.
+const admittedHoldCalls = vi.hoisted(() => ({ count: 0 }));
+vi.mock('./currentDexC1SwapPolicy', async importOriginal => {
+  const actual = await importOriginal<typeof import('./currentDexC1SwapPolicy')>();
+  return { ...actual, assertCurrentD06AppAuthority: (...args: Parameters<typeof actual.assertCurrentD06AppAuthority>) => {
+    if (admittedHoldCalls.count > 0) { admittedHoldCalls.count -= 1; return; }
+    actual.assertCurrentD06AppAuthority(...args);
+  } };
+});
+afterEach(() => { admittedHoldCalls.count = 0; });
 import { CURRENT_NATIVE_FIXED_GAS_PRICE as fee } from './currentDexExitSwapPolicy';
 import { CURRENT_NATIVE_RECOVERY_RESERVE as reserve } from './currentDexSendBoundary';
 import { createCurrentAttemptBoundary } from './currentDexSendBoundary';
@@ -36,15 +47,31 @@ describe('native send resources', () => {
     expect(f.transport.estimateGas).not.toHaveBeenCalled(); expect(f.transport.send).not.toHaveBeenCalled();
     expect(f.signing).not.toHaveBeenCalled(); expect(storage.setItem).not.toHaveBeenCalled();
   });
-  it('rechecks the current hold after asynchronous signing admission', async () => {
+  it('holds a graph that is not the current candidate before signing admission', async () => {
     const f = fixture(), c: { graph: string } = { graph: '00'.repeat(32) }, storage = { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() };
     const boundary = createCurrentAttemptBoundary({ c, core: f.c.core, owner: f.owner, chainId: 7082400n,
       transport: f.transport, storage, historical: false, now: () => 100n, attest: vi.fn() });
-    const authorize = vi.fn(async () => { await Promise.resolve(); c.graph = f.c.graph; });
+    const authorize = vi.fn(async () => { c.graph = f.c.graph; });
     await expect(boundary.sendCurrent('quote', { chainId: 7082400n, from: f.owner, to: f.c.core, value: 0n,
       data: '0x1234' }, 200n, vi.fn(), f.signing, undefined, 70_000_000n, undefined, authorize))
-      .rejects.toThrow('signing hold');
-    expect(authorize).toHaveBeenCalledOnce();
+      .rejects.toThrow('connected App-wallet hold');
+    expect(authorize).not.toHaveBeenCalled(); expect(f.transport.readHead).not.toHaveBeenCalled();
+    expect(f.transport.estimateGas).not.toHaveBeenCalled(); expect(f.transport.send).not.toHaveBeenCalled();
+    expect(f.signing).not.toHaveBeenCalled(); expect(storage.setItem).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['the current graph without an admitted scope', (f: ReturnType<typeof fixture>) => f.c.graph, 'signing hold'],
+    ['a graph that is not the current candidate', () => '11'.repeat(32), 'connected App-wallet hold']
+  ] as const)('rechecks the hold after asynchronous signing admission: %s', async (_case, graphAfter, hold) => {
+    const f = fixture(), c: { graph: string } = { graph: '00'.repeat(32) }, storage = { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() };
+    const boundary = createCurrentAttemptBoundary({ c, core: f.c.core, owner: f.owner, chainId: 7082400n,
+      transport: f.transport, storage, historical: false, now: () => 100n, attest: vi.fn() });
+    const authorize = vi.fn(async () => { await Promise.resolve(); c.graph = graphAfter(f); });
+    admittedHoldCalls.count = 1;
+    await expect(boundary.sendCurrent('quote', { chainId: 7082400n, from: f.owner, to: f.c.core, value: 0n,
+      data: '0x1234' }, 200n, vi.fn(), f.signing, undefined, 70_000_000n, undefined, authorize))
+      .rejects.toThrow(hold);
+    expect(authorize).toHaveBeenCalledOnce(); expect(admittedHoldCalls.count).toBe(0);
     expect(f.transport.send).not.toHaveBeenCalled(); expect(f.signing).not.toHaveBeenCalled();
     expect(storage.setItem).not.toHaveBeenCalled();
   });
