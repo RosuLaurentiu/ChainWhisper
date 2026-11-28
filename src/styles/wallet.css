@@ -536,6 +536,10 @@
   :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected .p2p-wallet-status { width: 192px; flex-basis: 192px; }
   :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.p2p-wallet-identity, .p2p-wallet-primary-wrap, .wallet-primary-action) { width: 148px; flex-basis: 148px; }
   :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.p2p-wallet-privacy-direct, .p2p-wallet-menu-wrap, .p2p-wallet-menu-trigger) { width: 44px; min-width: 44px; max-width: 44px; flex: 0 0 44px; }
+  /* CW-172: the Trading size (46px group, 44px parts) on every page, so the control does not change between pages. */
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected { height: 46px; }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.p2p-wallet-status, .p2p-wallet-identity, .p2p-wallet-primary-wrap, .p2p-wallet-menu-wrap) { height: 44px; }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.wallet-primary-action, .p2p-wallet-privacy-direct, .p2p-wallet-menu-trigger) { min-height: 44px; height: 44px; }
 }
 
 @media (min-width: 640px) and (max-width: 920px) {
@@ -896,8 +900,9 @@
     .wallet-header-panel {
     width: 146px;
     max-width: 146px;
-    min-height: 48px;
-    height: 48px;
+    /* CW-172: 46px, the height of the connected control. */
+    min-height: 46px;
+    height: 46px;
     grid-template-columns: minmax(0, 94px) 44px;
     gap: 2px;
     border: 1px solid rgba(121, 95, 184, 0.52);
