@@ -1747,6 +1747,70 @@
     padding: 0;
   }
 }
+/* Mobile control with no wallet (CW-172): the border, radius, background and joined parts of the connected control. */
+@media (max-width: 920px) {
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel.wallet-header-panel {
+    width: max-content;
+    min-width: 0;
+    max-width: none;
+    margin-left: auto;
+    height: 46px;
+    min-height: 46px;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow: visible;
+    border: 1px solid var(--approved-border);
+    border-radius: 8px;
+    background: rgba(9, 11, 19, 0.96);
+    box-shadow: none;
+    box-sizing: border-box;
+    padding: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel :is(.p2p-wallet-status, .p2p-wallet-identity, .p2p-wallet-primary-wrap) {
+    height: 44px;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel .p2p-wallet-identity {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel button.wallet-primary-action.wallet-primary-action {
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-radius: 7px 0 0 7px;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel .p2p-wallet-menu-wrap {
+    width: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+    height: 44px;
+    margin: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel button.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-left: 1px solid var(--approved-border-soft);
+    border-radius: 0 7px 7px 0;
+    background: transparent;
+    padding: 0;
+  }
+}
 .wallet-utility-section { border-bottom: 1px solid var(--approved-border-soft); }
 .wallet-utility-row {
   width: 100%;
