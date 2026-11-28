@@ -78,27 +78,6 @@ export default function HomePage({
             <article className="landing-module-card landing-module-card-primary">
               <div className="landing-module-card-header">
                 <span className="landing-module-icon" aria-hidden="true">
-                  <MessageCircle />
-                </span>
-                <span className="landing-module-kicker">Messaging</span>
-              </div>
-              <h3>Encrypted Chat</h3>
-              <p>Direct and group chats with replies, reactions, tips and invitations.</p>
-              <button
-                type="button"
-                className="landing-module-cta"
-                onClick={onLaunchChat}
-                onFocus={onPrefetchChat}
-                onPointerEnter={onPrefetchChat}
-              >
-                Open Chat
-                <ArrowRight aria-hidden="true" />
-              </button>
-            </article>
-
-            <article className="landing-module-card">
-              <div className="landing-module-card-header">
-                <span className="landing-module-icon" aria-hidden="true">
                   <ArrowRightLeft />
                 </span>
                 <span className="landing-module-kicker">Trading</span>
@@ -113,6 +92,27 @@ export default function HomePage({
                 onPointerEnter={onPrefetchTrades}
               >
                 Open Trading
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </article>
+
+            <article className="landing-module-card">
+              <div className="landing-module-card-header">
+                <span className="landing-module-icon" aria-hidden="true">
+                  <MessageCircle />
+                </span>
+                <span className="landing-module-kicker">Messaging</span>
+              </div>
+              <h3>Encrypted Chat</h3>
+              <p>Direct and group chats with replies, reactions, tips and invitations.</p>
+              <button
+                type="button"
+                className="landing-module-cta"
+                onClick={onLaunchChat}
+                onFocus={onPrefetchChat}
+                onPointerEnter={onPrefetchChat}
+              >
+                Open Chat
                 <ArrowRight aria-hidden="true" />
               </button>
             </article>
