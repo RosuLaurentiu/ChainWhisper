@@ -702,18 +702,23 @@ test('an operator stop during the wait after a skipped C1 window ends the group 
  assert.equal(result.stopReason,'OPERATOR_STOP');assert.equal(fixture.calls.filter(row=>row.name==='c1').length,1);assert(performance.now()-started<3000);
 });
 
-test('after 10 consecutive skipped windows C1 alone is held and the other services continue',{timeout:10000},async t=>{
+// CW-164: the hold after 10 skips kept C1 off for 8 hours on 2026-11-27 after the RPC had recovered.
+test('more than 10 consecutive skipped windows do not hold C1 and the wait stops growing',{timeout:10000},async t=>{
  const f=serverPeriod(t,true),signals=new EventEmitter();
- const fixture=operatingChildren(row=>{if(row.name==='c1')void row.complete({code:1,requests:1,stderr:c1WindowStop('C1_CURRENT_HEAD_AGE'),traffic:c1BuildTraffic});});
- const running=main(['--serve',f.directory],{spawn:fixture.spawn,signals,readPeriod:f.read,feeSnapshot:name=>({service:name}),feeDelta:()=>'0',c1WindowRetryWaitMs:1});
- try{
-  let group;for(let waited=0;waited<8000;waited+=20){group=JSON.parse(fs.readFileSync(path.join(f.directory,'group.json')));if(group.services.c1?.status==='HELD')break;await new Promise(resolve=>setTimeout(resolve,20));}
-  assert.deepEqual(group.runs.c1.map(row=>row.status),[...Array(10).fill('SKIPPED'),'HELD']);
-  assert.deepEqual(group.runs.c1.map(row=>row.consecutiveSkips),[1,2,3,4,5,6,7,8,9,10,10]);assert.equal(group.runs.c1[9].retryAfterMs,10);
-  const held=group.runs.c1[10];assert.equal(held.holdReason,'C1_WINDOW_SKIP_LIMIT');assert.equal(held.skipReason,'C1_CURRENT_HEAD_AGE');assert.equal(held.noAutomaticRestart,true);assert.equal(held.actualFeeWei,'0');
-  assert.equal(group.stopReason,undefined);assert(fixture.calls.filter(row=>row.name!=='c1').every(row=>!row.closed));
-  await new Promise(resolve=>setTimeout(resolve,100));assert.equal(fixture.calls.filter(row=>row.name==='c1').length,11);
- }finally{signals.emit('SIGINT');await running;}
+ const fixture=operatingChildren(row=>{
+  if(row.name!=='c1')return;
+  if(row.run<=12)void row.complete({code:1,requests:1,stderr:c1WindowStop('C1_CURRENT_HEAD_AGE'),traffic:c1BuildTraffic});
+  else if(row.run===13)void row.complete();
+  else signals.emit('SIGINT');
+ });
+ const result=await main(['--serve',f.directory],{spawn:fixture.spawn,signals,readPeriod:f.read,feeSnapshot:name=>({service:name}),feeDelta:()=>'0',c1WindowRetryWaitMs:1});
+ const runs=result.runs.c1;
+ assert.deepEqual(runs.map(row=>row.status),[...Array(12).fill('SKIPPED'),'RETURNED','FAILED']);
+ assert.deepEqual(runs.slice(0,12).map(row=>row.consecutiveSkips),[1,2,3,4,5,6,7,8,9,10,11,12]);
+ assert.deepEqual(runs.slice(0,12).map(row=>row.retryAfterMs),[1,2,3,4,5,6,7,8,9,10,10,10]);
+ assert(runs.slice(0,13).every(row=>row.holdReason===undefined&&row.noAutomaticRestart===undefined&&row.actualFeeWei==='0'));
+ assert(runs.slice(0,12).every(row=>row.skipReason==='C1_CURRENT_HEAD_AGE'));
+ assert.equal(result.stopReason,'OPERATOR_STOP');
 });
 
 test('a C1 window stop that arrives while the group already stops is not a skipped window',async t=>{

@@ -29,8 +29,10 @@ const retryCodes = /^DEX_RPC_(TRANSPORT_STOP|HTTP_(403|429|5[0-9]{2}))$/;
 // its read bound. Slow RPC answers on 2026-11-18 made it pass the 90 s and the failed C1 run stopped all four
 // services for 49 hours. A run that stops on one of these two guards and made only build reads has sent nothing:
 // its window is skipped and C1 starts again after a wait that grows with each consecutive skip (1 to 10 minutes).
-// The other services continue. A cause that does not clear must stay visible: after 10 consecutive skips C1 alone
-// is held, and a read bound reached by count (600 reads, not time) stops the group as before.
+// The other services continue. CW-164: C1 is not held after 10 skips. On 2026-11-27 that hold kept C1 off for 8 hours
+// after the RPC had recovered. A skipped run sends nothing and its fee is settled at zero, so C1 keeps retrying with
+// the 10-minute wait. The cause stays visible: each run record has skipReason and consecutiveSkips.
+// A read bound reached by count (600 reads, not time) stops the group as before.
 // Every other C1 failure stops the group or holds C1 as before.
 const c1WindowBounds = Object.freeze(['C1_CURRENT_HEAD_AGE', 'C1_CURRENT_READ_BOUND']);
 const c1BuildReads = Object.freeze(['eth_chainId', 'eth_getBlockByNumber', 'eth_gasPrice', 'eth_getBalance', 'eth_getTransactionCount',
@@ -888,9 +890,7 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
               if (error.message === 'DEX_SERVICES_SOURCE_DRIFT') stop('DEX_SERVICES_SOURCE_DRIFT');
             }
           }
-          // The fees of this run are settled at zero; past the limit C1 alone is held and the cause stays visible.
-          const skipLimit = skipC1 && c1Skips >= c1WindowRetry.maximumSkips;
-          if (skipLimit) { skipC1 = false; holdC1 = true; }
+          // The fees of this run are settled at zero. CW-164: no hold after repeated skips; the wait stops growing.
           if (name === 'c1') c1Skips = skipC1 ? c1Skips + 1 : passed ? 0 : c1Skips;
           // When the old estimate-revert rule also matches, the Commit stop signal is the reason.
           if (holdC1CommitStop || holdC1Halt) holdC1 = true;
@@ -902,15 +902,14 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
           }
           Object.assign(record, { status: holdC1 || holdMatching ? 'HELD' : skipC1 ? 'SKIPPED' : passed ? 'RETURNED' : 'FAILED', code, signal, traffic, result });
           if (holdC1 || holdMatching) {
-            record.holdReason = unsettledStanding ? 'C1_STANDING_ACCOUNTING_UNSETTLED' : unsettledRehearsal ? 'C1_REHEARSAL_UNSETTLED' : skipLimit ? 'C1_WINDOW_SKIP_LIMIT' : holdC1CommitStop ? 'C1_COMMIT_STOP_SIGNAL' : holdC1Halt ? 'C1_POLICY_HALT' :
+            record.holdReason = unsettledStanding ? 'C1_STANDING_ACCOUNTING_UNSETTLED' : unsettledRehearsal ? 'C1_REHEARSAL_UNSETTLED' : holdC1CommitStop ? 'C1_COMMIT_STOP_SIGNAL' : holdC1Halt ? 'C1_POLICY_HALT' :
               beforeRpc ? 'C1_WORKER_EXIT_BEFORE_RPC' : holdMatching || localC1Admission ? result.guard : 'C1_ESTIMATE_REVERT';
-            if (skipLimit) Object.assign(record, { skipReason: result.guard, consecutiveSkips: c1Skips });
             if (holdC1CommitStop) record.commitStop = publicCommitStop(result.commitStop);
             if (holdC1Halt) record.haltReason = haltReason;
             record.noAutomaticRestart = true; save();
           }
           else if (skipC1) {
-            Object.assign(record, { skipReason: result.guard, consecutiveSkips: c1Skips, retryAfterMs: c1WindowRetryWaitMs * c1Skips });
+            Object.assign(record, { skipReason: result.guard, consecutiveSkips: c1Skips, retryAfterMs: c1WindowRetryWaitMs * Math.min(c1Skips, c1WindowRetry.maximumSkips) });
             save();
           }
           else if (!passed) stop(`${name}:FAILED`); else save();

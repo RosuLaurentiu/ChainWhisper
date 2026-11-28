@@ -304,13 +304,20 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
       // Closed historical fees do not authorize renewal on changed live source.
       const bundle=JSON.parse(manifest.bytes),{hash:bundleHash,sources:oldSources,...body}=bundle,hashed={...bundle};delete hashed.hash;
       assert.equal(bundleHash,durable.sha(JSON.stringify(hashed)),'DEX_SERVICE_FEES_C1_BUNDLE');
-      const validationKey=sha(JSON.stringify([manifestFile,manifest.sha256,manifest.fileIdentity,sourceKey]));
+      // CW-164: on the replacement path the key also binds the service binding and the proof files.
+      const validationKey=sha(JSON.stringify([manifestFile,manifest.sha256,manifest.fileIdentity,sourceKey,
+        ...(replacement?[replacementBindingSha256,stagedBefore]:[])]));
       if(replacement){
         assert(bundle.manifest.replacementBindingSha256===replacementBindingSha256&&bundle.manifest.binding.graph===graph&&
           bundle.manifest.operator===ACTORS.c1&&bundle.manifest.policy.stream===stream,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
         const recorded=sizingStanding&&source(REPLACEMENT+'/window-b/rehearsal-continuation.cjs')
           .recordedReceiptReaderWindow(bundle,i+1,()=>[read(journal).sha256,read(path.join(directory,'cursor.json')).sha256]);
-        if(!recorded)connector.validateBundle(bundle,{replacementFiles});
+        // CW-164 (CW-083 rule): a bundle validated in this process is not validated again while its content,
+        // file identity, source digest, binding and proof files are the same. A recorded window is never cached.
+        if(!recorded){
+          if(!c1Validated.has(validationKey))connector.validateBundle(bundle,{replacementFiles});
+          validated.add(validationKey);
+        }
         const admission=path.join(directory,'admission.json');
         assert(fs.existsSync(admission),'DEX_SERVICE_FEES_C1_INCOMPLETE');
         assert.deepEqual(JSON.parse(read(admission).bytes),source(SHARED+'/runner.cjs').heldAdmission(bundle),
@@ -322,7 +329,7 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
         assert.deepEqual(Object.keys(oldSources).sort(),Object.keys(currentSources).sort(),'DEX_SERVICE_FEES_C1_SOURCES');
         assert(Object.values(oldSources).every(value=>/^[0-9a-f]{64}$/.test(value)),'DEX_SERVICE_FEES_C1_SOURCES');
       }
-      validated.add(validationKey);
+      if(!replacement)validated.add(validationKey);
       const hash=durable.sha(JSON.stringify(bundle.manifest));
       if(!fs.existsSync(journal)){
         assert(!replacement&&i===0&&windows.length===1&&!pointer&&
@@ -479,7 +486,8 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
       assert.deepEqual(stagedDigests(),stagedBefore,'DEX_SERVICE_FEES_SOURCE_CHANGED');
       assert.deepEqual(readPointer(),pointerBefore,'DEX_SERVICE_FEES_C1_POINTER');
       assert.deepEqual(directories(base,windowName),windows,'DEX_SERVICE_FEES_C1_HISTORY');
-    }else c1Validated=validated;
+    }
+    c1Validated=validated;
   }
   try { ({keeper,prices,matching,c1})[service](); }
   catch(error) {
@@ -531,7 +539,7 @@ function accountingAsync(operation,args) {
       if((binding===WIDE_FIRST_BINDING||binding===build13PeerBinding)&&Object.hasOwn(widePeerBindingEnv,args[0]))
         env[widePeerBindingEnv[args[0]]]=binding;
     }
-    const data={operation,args,...(c1&&!replacement?{c1Validated:[...c1Validated]}:{})};
+    const data={operation,args,...(c1?{c1Validated:[...c1Validated]}:{})};
     let worker;
     try{worker=new Worker(__filename,{workerData:data,env,stdout:true,stderr:true});}
     catch{reject(Error('DEX_SERVICE_FEES_WORKER_FAILED'));return;}
