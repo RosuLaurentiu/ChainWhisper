@@ -1390,6 +1390,12 @@
   box-shadow: none;
   filter: none;
 }
+/* CW-175: "Unlock privacy" has the text of the DEX main button (14px, weight 700) on every page. */
+/* The repeated class outranks the page button rules of the Trading shell. */
+:root body .app-shell :is(.chat-placeholder-card > button, .privacy-locked-notice.privacy-locked-notice.privacy-locked-notice > button:not(#x)) {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
 :root body .app-shell .wallet-header-panel-disconnected .wallet-primary-action {
   background: var(--surface-base);
   color: var(--text-primary);
