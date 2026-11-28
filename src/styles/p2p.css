@@ -3295,7 +3295,7 @@ button.p2p-carbon-price-reference:focus-visible {
 .p2p-link-recovery summary { margin-top: 4px; cursor: pointer; font-size: 11px; }
 .p2p-link-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 .p2p-link-recovery button { min-height: 36px; padding: 6px 10px; }
-:root body .app-shell :is(.standalone-trade-secondary-btn, .landing-action-btn-secondary,
+:root body .app-shell :is(.standalone-trade-secondary-btn,
   .app-help-context-link, .dex-v2-current-actions > button:not(.dex-v2-review-button),
   .dex-owner-workspace button:not(.dex-owner-danger):not([aria-pressed="true"]):not(.privacy-locked-notice > button):not(.dex-v2-review-button),
   .dex-history-toolbar button:not([aria-pressed="true"]),

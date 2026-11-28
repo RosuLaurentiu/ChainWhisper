@@ -1379,7 +1379,7 @@
 }
 
 /* Primary actions are flat violet. Secondary and disabled controls stay clear. */
-:root body .app-shell :is(.dex-v2-review-button, .landing-action-btn-primary,
+:root body .app-shell :is(.dex-v2-review-button,
   .landing-module-card-primary .landing-module-cta, .p2p-create-trade-btn,
   .standalone-trade-primary-btn, .swap-submit-btn, .modal-primary,
   .chat-placeholder-card > button, .trade-compose-send, .privacy-locked-notice > button,

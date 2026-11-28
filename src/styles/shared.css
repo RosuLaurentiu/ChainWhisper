@@ -1286,7 +1286,7 @@
   box-shadow: none;
 }
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-current-side-toggle button { height: 44px; padding: 0 12px; border-color: transparent; font-size: 0.75rem; font-weight: 700; }
-:root body .app-shell :is(.dex-v2-review-button, .landing-action-btn-primary,
+:root body .app-shell :is(.dex-v2-review-button,
   .privacy-locked-notice > button):hover:not(:disabled) {
   background: #8859d5;
   border-color: #a17bdf;

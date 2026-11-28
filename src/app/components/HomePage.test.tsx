@@ -25,6 +25,18 @@ describe('HomePage app launcher', () => {
     expect(markup).toContain('Privacy Portal');
     expect(markup).toContain('COTI Private TVL');
     expect(markup).toContain('verified Band USD values');
+    // CW-178: each app has one button below the header, and the page names the three steps before use.
+    expect(markup.match(/Open Chat/g)).toHaveLength(1);
+    expect(markup.match(/Open Trading/g)).toHaveLength(1);
+    expect(markup).not.toContain('landing-hero-actions');
+    expect(markup).not.toContain('Your apps');
+    expect(markup).toContain('How it works');
+    expect(markup.match(/<li>/g)).toHaveLength(3);
+    expect(markup).toContain('Connect a wallet');
+    expect(markup).toContain('Unlock privacy');
+    expect(markup).toContain('Private TVL needs no wallet.');
+    // The steps must stay correct at full release: no Testnet-only or beta-only wording.
+    expect(markup.replace('COTI Testnet privacy hub', '')).not.toMatch(/testnet|test token|beta/i);
     expect(markup).not.toContain('Home stays wallet-light');
     expect(markup).not.toContain('Each page behaves like its own app');
   });
