@@ -22,8 +22,8 @@
   background: transparent;
   color: rgba(217, 211, 255, 0.72);
   font: inherit;
-  font-size: 0.86rem;
-  font-weight: 850;
+  font-size: 0.875rem;
+  font-weight: 800;
   letter-spacing: 0;
   cursor: pointer;
   transition:
@@ -177,8 +177,8 @@
 .app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation > nav {
   gap: 4px; margin: 0; padding: 4px; border: 1px solid var(--approved-border); border-radius: 9px;
 }
-.app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation button { min-height: 36px; border-radius: 6px; font-size: 0.85rem; }
-.app-shell-dex-v2 .dex-v2-mode-nav .dex-agent-link { width: 58px; color: #b6acc7; font-size: 0.78rem; }
+.app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation button { min-height: 36px; border-radius: 6px; font-size: 0.875rem; }
+.app-shell-dex-v2 .dex-v2-mode-nav .dex-agent-link { width: 58px; color: #b6acc7; font-size: 0.75rem; }
 :root body .app-shell .dex-view-navigation { align-items: stretch; border-bottom: 1px solid var(--border-subtle); }
 :root body .app-shell .dex-view-navigation > nav.p2p-product-view-tabs { align-self: stretch; padding: 0; border: 0; }
 :root body .app-shell .dex-view-navigation > nav.p2p-product-view-tabs button { min-height: 44px; }
@@ -248,7 +248,7 @@
   :root body .app-shell-trades :is(.p2p-market-tabs, .p2p-create-tabs) .dex-view-navigation button,
   :root body .app-shell-trades :is(.p2p-market-tabs, .p2p-create-tabs) .p2p-trade-tabs button {
     width: 100%; min-width: 0; height: 48px; min-height: 48px; margin: 0; padding: 8px 12px; border: 0; border-radius: 0;
-    background: transparent; color: var(--text-secondary); font-size: .85rem; font-weight: 600; box-shadow: none;
+    background: transparent; color: var(--text-secondary); font-size: 0.875rem; font-weight: 600; box-shadow: none;
   }
   :root body .app-shell-dex-v2 .dex-v2-page .dex-v2-mode-nav .dex-view-navigation button[aria-current="page"],
   :root body .app-shell-trades :is(.p2p-market-tabs, .p2p-create-tabs) .dex-view-navigation button[aria-current="page"],
@@ -312,7 +312,7 @@
   .app-shell-dex-v2 .dex-view-navigation { min-width: 0; }
   .app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation { padding: 0; gap: 3px; }
   .app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation > nav { border: 0; padding: 0; }
-  .app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation button { min-height: 44px; font-size: 0.78rem; }
+  .app-shell-dex-v2 .dex-v2-mode-nav .dex-view-navigation button { min-height: 44px; font-size: 0.75rem; }
   .app-shell-dex-v2 .dex-view-navigation > nav.p2p-trade-tabs { position: static; width: auto; min-width: 0; }
   .app-shell-dex-v2 .dex-v2-mode-nav .dex-agent-link { flex: 0 0 64px; }
   /* Four equal bottom tabs, as P2P: Agent is a button beside the three-tab nav, so the nav takes three
@@ -630,7 +630,7 @@
   color: #eee9ff;
   cursor: pointer;
   font: inherit;
-  font-weight: 850;
+  font-weight: 800;
   padding: 0 12px;
 }
 
@@ -1531,7 +1531,7 @@
   border-radius: 7px;
   background: rgba(124, 58, 237, 0.16);
   color: #ddd6fe;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   margin-top: 5px;
   padding-inline: 12px;
@@ -1610,7 +1610,7 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 14px;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -1829,7 +1829,7 @@
     color: #bca7d9;
     padding: 0 11px;
     text-align: left;
-    font: 700 0.7rem Inter, sans-serif;
+    font: 700 0.6875rem Inter, sans-serif;
   }
   .app-shell-trades .p2p-offers-filter-toggle small { color: #817b8e; font-size: 0.61rem; }
   .app-shell-trades .p2p-offers-filter-controls {
@@ -2316,7 +2316,7 @@
   color: var(--text);
   min-height: 34px;
   padding: 8px 12px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.1;
   cursor: pointer;
@@ -2364,7 +2364,7 @@ button.p2p-carbon-price-reference:focus-visible {
   background: transparent;
   color: rgba(183, 174, 215, 0.78);
   padding: 0;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
 }
 
@@ -3333,7 +3333,7 @@ button.p2p-carbon-price-reference:focus-visible {
     min-height: 30px;
     padding: 4px 10px;
     border-radius: 8px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -3414,7 +3414,7 @@ button.p2p-carbon-price-reference:focus-visible {
   color: var(--muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 900;
 }
 
@@ -3513,7 +3513,7 @@ button.p2p-carbon-price-reference:focus-visible {
   color: #f6f1ff;
   cursor: pointer;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 900;
   padding: 0 10px;
 }
@@ -3537,8 +3537,8 @@ button.p2p-carbon-price-reference:focus-visible {
   color: #eee9ff;
   cursor: pointer;
   font: inherit;
-  font-size: 0.76rem;
-  font-weight: 850;
+  font-size: 0.75rem;
+  font-weight: 800;
   padding: 6px 12px;
   white-space: normal;
 }
@@ -3706,7 +3706,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .p2p-trading-shell-drawer-open .p2p-agent-quick-actions button {
   min-height: 44px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   padding: 0 8px;
 }
 
@@ -4251,7 +4251,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
   .app-shell-trades .p2p-agent-mode-toggle button {
     padding-inline: 5px;
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
   }
   /* 3. The Agent prompt stays in view above the bottom navigation while the conversation scrolls. */
   :root body .app-shell .p2p-agent-composer { position: sticky; bottom: 0; z-index: 2; }
@@ -4689,7 +4689,7 @@ button.p2p-carbon-price-reference:focus-visible {
   background: rgba(24, 24, 40, 0.92);
   color: var(--muted);
   padding: 4px 10px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -5092,7 +5092,7 @@ button.p2p-carbon-price-reference:focus-visible {
   color: #c4b5fd;
   text-decoration: none;
   padding: 5px 10px;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -5116,7 +5116,7 @@ button.p2p-carbon-price-reference:focus-visible {
   color: var(--text);
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -5348,7 +5348,7 @@ summary:focus:not(:focus-visible),
     min-height: 28px;
     padding: 4px 8px;
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 
   .standalone-trade-detail-section .trade-card-header-tags {
@@ -5563,7 +5563,7 @@ summary:focus:not(:focus-visible),
     min-height: 34px;
     padding: 6px 8px;
     border-radius: 8px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 
   .app-shell-trades .p2p-agent-composer-trade .p2p-agent-submit-row .trade-card-action,
@@ -6801,8 +6801,8 @@ summary:focus:not(:focus-visible),
   color: #d9d3ff;
   padding: 8px 10px;
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 850;
+  font-size: 0.75rem;
+  font-weight: 800;
   cursor: pointer;
 }
 
@@ -6909,7 +6909,7 @@ summary:focus:not(:focus-visible),
 
   .p2p-link-open-form button {
     padding: 8px 11px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 
   .p2p-terminal-open-panel .p2p-link-open-form {
@@ -6954,7 +6954,7 @@ summary:focus:not(:focus-visible),
   color: #d9d3ff;
   padding: 0 10px;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
@@ -7032,7 +7032,7 @@ summary:focus:not(:focus-visible),
   color: #d9d3ff;
   padding: 0 10px;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 900;
   cursor: pointer;
 }
@@ -7137,7 +7137,7 @@ summary:focus:not(:focus-visible),
   background: rgba(24, 24, 40, 0.92);
   color: #d9d3ff;
   padding: 4px 9px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
@@ -7564,8 +7564,8 @@ summary:focus:not(:focus-visible),
   border-radius: 6px;
   background: transparent;
   color: var(--approved-muted);
-  font-size: 0.7rem;
-  font-weight: 750;
+  font-size: 0.6875rem;
+  font-weight: 700;
   padding: 0 12px;
 }
 .app-shell-trades .p2p-management-pair-scope button strong { color: #dcd7e8; font-size: 0.67rem; }
@@ -7584,8 +7584,8 @@ summary:focus:not(:focus-visible),
   border-radius: 999px;
   background: transparent;
   color: var(--approved-muted);
-  font-size: 0.66rem;
-  font-weight: 750;
+  font-size: 0.6875rem;
+  font-weight: 700;
   padding: 0 11px;
 }
 .app-shell-trades .p2p-management-quick-filters button strong {
@@ -7774,7 +7774,7 @@ summary:focus:not(:focus-visible),
   .p2p-filter-select select,
   .p2p-filter-clear {
     min-height: 38px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 
   .p2p-filter-select span {
@@ -7820,7 +7820,7 @@ summary:focus:not(:focus-visible),
   }
   .app-shell-trades .p2p-my-trades-section-head p { display: none; max-width: 30ch; }
   .app-shell-trades .p2p-my-trades-create-btn { display: none; }
-  .app-shell-trades .p2p-my-trades-refresh-btn { min-height: 32px; padding-inline: 9px; font-size: 0.66rem; }
+  .app-shell-trades .p2p-my-trades-refresh-btn { min-height: 32px; padding-inline: 9px; font-size: 0.6875rem; }
   .app-shell-trades .p2p-my-trades-filter-bar .p2p-mobile-filter-toggle {
     grid-area: toggle;
     display: inline-flex;
@@ -7973,7 +7973,7 @@ summary:focus:not(:focus-visible),
     min-width: 94px;
     border-radius: 7px;
     padding: 0 9px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 
   .app-shell-trades .p2p-advanced-filter-panel {
@@ -8116,7 +8116,7 @@ summary:focus:not(:focus-visible),
   .app-shell-trades .p2p-filter-clear {
     border-radius: 7px;
     padding-inline: 8px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .app-shell-trades .p2p-filter-select span {
@@ -8169,7 +8169,7 @@ summary:focus:not(:focus-visible),
   .app-shell-trades .p2p-wallet-trade-switcher button {
     min-height: 32px;
     gap: 4px;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -8236,7 +8236,7 @@ summary:focus:not(:focus-visible),
 .standalone-trade-visibility button {
   min-height: 38px;
   padding: 7px 12px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .standalone-trade-options {
@@ -8459,7 +8459,7 @@ summary:focus:not(:focus-visible),
   .p2p-trading-shell .standalone-trade-create-panel .standalone-trade-visibility button {
     min-height: 30px;
     padding: 5px 7px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .p2p-direct-recipient {
@@ -8528,7 +8528,7 @@ summary:focus:not(:focus-visible),
     min-height: 30px;
     padding: 5px 4px;
     border-radius: 6px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -8537,7 +8537,7 @@ summary:focus:not(:focus-visible),
     min-height: 32px;
     padding: 4px 5px;
     border-radius: 7px;
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -8735,7 +8735,7 @@ summary:focus:not(:focus-visible),
   background: transparent;
   color: var(--muted);
   padding: 2px 8px;
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -9174,7 +9174,7 @@ summary:focus:not(:focus-visible),
   background: var(--bg-elev-1);
   color: var(--text);
   padding: 8px 10px;
-  font-size: 0.81rem;
+  font-size: 0.8125rem;
   min-height: 36px;
   cursor: pointer;
   text-align: left;
@@ -9357,7 +9357,7 @@ summary:focus:not(:focus-visible),
   color: var(--muted);
   padding: 6px 8px;
   font: inherit;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -9524,7 +9524,7 @@ summary:focus:not(:focus-visible),
   color: var(--text);
   padding: 1px 7px;
   min-height: 20px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -9798,7 +9798,7 @@ summary:focus:not(:focus-visible),
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 900;
   padding: 0 11px;
   white-space: nowrap;
@@ -9884,7 +9884,7 @@ summary:focus:not(:focus-visible),
   background: rgba(10, 10, 18, 0.62);
   color: var(--muted);
   padding: 6px 9px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
@@ -10361,8 +10361,8 @@ summary:focus:not(:focus-visible),
   border-radius: 6px;
   background: transparent;
   color: #aaa6b8;
-  font-size: 0.72rem;
-  font-weight: 750;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 .app-shell-trades .trade-compose-amount-input-shell {
   display: grid;
@@ -10899,14 +10899,14 @@ summary:focus:not(:focus-visible),
   .trade-compose-expiry-toggle {
     min-height: 30px;
     padding-inline: 8px;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
   }
 
   .trade-compose-fee-toggle {
     min-width: 58px;
     min-height: 24px;
     padding-inline: 6px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 
   .trade-compose-fee-row-inline .trade-compose-fee-copy {
@@ -11023,7 +11023,7 @@ summary:focus:not(:focus-visible),
   .standalone-trade-create-panel .trade-token-select-trigger {
     min-height: 38px;
     border-radius: 9px;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     padding: 8px 10px;
   }
 }
@@ -11034,7 +11034,7 @@ summary:focus:not(:focus-visible),
     min-height: 38px;
     border-radius: 9px;
     padding: 8px 10px;
-    font-size: 0.88rem;
+    font-size: 0.875rem;
   }
 
   .trade-compose-expiry-controls > .trade-compose-input {
@@ -11401,7 +11401,7 @@ summary:focus:not(:focus-visible),
     min-height: 38px;
     padding: 8px 10px;
     border-radius: 9px;
-    font-size: 0.86rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -11726,7 +11726,7 @@ summary:focus:not(:focus-visible),
     min-height: 36px;
     padding: 7px 9px;
     border-radius: 8px;
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -12317,7 +12317,7 @@ summary:focus:not(:focus-visible),
   background: rgba(12, 11, 20, 0.82);
   color: #f8f5ff;
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 900;
   padding: 0 13px;
 }
@@ -12639,7 +12639,7 @@ summary:focus:not(:focus-visible),
   background: rgba(64, 31, 116, 0.5);
   color: #f8f5ff;
   cursor: pointer;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 900;
   padding: 0 10px;
 }
@@ -12667,7 +12667,7 @@ summary:focus:not(:focus-visible),
   color: #f8f5ff;
   cursor: pointer;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 900;
 }
 
@@ -12757,7 +12757,7 @@ summary:focus:not(:focus-visible),
   width: 100%;
   min-height: 42px;
   border-radius: 11px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 
@@ -12769,7 +12769,7 @@ summary:focus:not(:focus-visible),
 @media (max-width: 520px) {
   .standalone-trade-detail-section .trade-card-action-accept {
     min-height: 38px;
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
 
   .standalone-trade-detail-section .trade-card-actions button,
@@ -12777,7 +12777,7 @@ summary:focus:not(:focus-visible),
     min-height: 38px;
     padding: 7px 9px;
     border-radius: 9px;
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -13024,7 +13024,7 @@ summary:focus:not(:focus-visible),
     min-height: 28px;
     padding: 0 9px;
     border-radius: 8px;
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
   }
 
   .app-shell-trades .p2p-terminal-price-card strong {
@@ -13282,7 +13282,7 @@ summary:focus:not(:focus-visible),
     right: 7px;
     bottom: 7px;
     border-radius: 7px;
-    font-size: 0.64rem;
+    font-size: 0.625rem;
     padding: 0 8px;
   }
 }
@@ -14244,7 +14244,7 @@ summary:focus:not(:focus-visible),
   background: rgba(17, 16, 29, 0.88);
   color: var(--text);
   padding: 7px 12px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -14594,7 +14594,7 @@ summary:focus:not(:focus-visible),
   height: 34px;
   min-height: 34px;
   padding: 7px 8px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.2;
 }
 
@@ -15204,7 +15204,7 @@ summary:focus:not(:focus-visible),
   .p2p-offer-footer button {
     min-height: 32px;
     padding: 6px;
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
   }
 
   .app-shell-trades .p2p-offer-card {
@@ -15318,7 +15318,7 @@ summary:focus:not(:focus-visible),
     min-height: 30px;
     padding: 5px 7px;
     border-radius: 7px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -15375,8 +15375,8 @@ summary:focus:not(:focus-visible),
   color: rgba(216, 205, 255, 0.74);
   padding: 2px 6px;
   font-family: inherit;
-  font-size: 0.68rem;
-  font-weight: 750;
+  font-size: 0.6875rem;
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -16101,7 +16101,7 @@ summary:focus:not(:focus-visible),
   background: rgba(12, 11, 20, 0.82);
   color: #f8f5ff;
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 900;
   padding: 0 13px;
 }
@@ -16632,7 +16632,7 @@ summary:focus:not(:focus-visible),
   background: transparent;
   color: inherit;
   padding: 2px 8px;
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -16723,7 +16723,7 @@ summary:focus:not(:focus-visible),
 }
 
 @media (max-width: 920px) {
-  .app-shell-trades .p2p-secondary-nav-mobile .p2p-trade-tabs button { min-height: 47px; border-radius: 0; background: transparent; font-size: 0.66rem; }
+  .app-shell-trades .p2p-secondary-nav-mobile .p2p-trade-tabs button { min-height: 47px; border-radius: 0; background: transparent; font-size: 0.6875rem; }
 }
 
 .app-shell-trades .p2p-trade-access-settings .standalone-trade-visibility button {

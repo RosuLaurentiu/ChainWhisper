@@ -917,7 +917,7 @@
   color: var(--muted);
   cursor: pointer;
   padding: 8px 11px;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 
 /* Treasury values stay immediate; only their surrounding surfaces respond. */
@@ -1268,7 +1268,7 @@
   .treasury-pill-button {
     width: 100%;
     padding: 9px 8px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 
   .treasury-performance-panel > .treasury-section-head,

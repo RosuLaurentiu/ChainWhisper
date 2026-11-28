@@ -96,7 +96,7 @@
   color: #fff;
   padding: 9px 16px;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -293,7 +293,7 @@
   color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   padding: 7px 12px;
 }
@@ -344,7 +344,7 @@
   width: auto;
   justify-self: flex-start;
   padding: 6px 10px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .contact-actions-panel {
@@ -485,7 +485,7 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   position: relative;
 }
 
@@ -521,7 +521,7 @@
   padding: 0;
   text-align: left;
   cursor: pointer;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   width: fit-content;
   border-radius: 4px;
 }
@@ -539,7 +539,7 @@
 
 .contact-copy-secondary {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 
@@ -810,8 +810,8 @@
     background: rgba(139, 92, 246, 0.18);
     color: var(--text);
     font: inherit;
-    font-size: 0.78rem;
-    font-weight: 850;
+    font-size: 0.75rem;
+    font-weight: 800;
     padding: 0 10px;
   }
 
@@ -1496,7 +1496,7 @@
   background: rgba(139, 92, 246, 0.16);
   color: var(--text);
   padding: 5px 9px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1545,7 +1545,7 @@
   background: rgba(10, 10, 18, 0.74);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -1711,7 +1711,7 @@
   color: var(--text);
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 

@@ -188,7 +188,7 @@
   color: #ffb1c0;
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -362,7 +362,7 @@
   background: rgba(139, 92, 246, 0.16);
   color: var(--text);
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -622,7 +622,7 @@
   color: var(--muted);
   height: 32px;
   padding: 0 10px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -1174,7 +1174,7 @@
   min-width: 96px;
   height: 32px;
   box-sizing: border-box;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   padding: 0 10px;
   display: inline-flex;
   align-items: center;
@@ -1403,7 +1403,7 @@
   text-align: center;
   gap: 0;
   padding: 0 10px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   height: 34px;
   border-radius: 9px;
@@ -1474,7 +1474,7 @@
     min-width: 0;
     height: 34px;
     padding: 0 10px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 
   .chat-header .group-mobile-options-panel .group-mobile-options-actions .contact {

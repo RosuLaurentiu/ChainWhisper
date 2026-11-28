@@ -110,7 +110,7 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;
@@ -235,7 +235,7 @@
   background: rgba(10, 10, 18, 0.72);
   color: var(--text);
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 7px 10px;
   white-space: nowrap;
@@ -606,7 +606,7 @@
     height: 40px;
     border-radius: 10px;
     padding: 0 11px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 
   .top-header.top-header-has-mobile-home.top-header-has-mobile-wallet
@@ -629,7 +629,7 @@
     :is(.p2p-wallet-status-indicator, .p2p-wallet-status-button) {
     display: inline-flex;
     max-width: 122px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 
   .top-header.top-header-has-mobile-home.top-header-has-mobile-wallet
@@ -656,7 +656,7 @@
     height: 40px;
     border-radius: 10px;
     padding: 0 10px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -772,7 +772,7 @@
 
   .p2p-wallet-status-indicator,
   .p2p-wallet-status-button {
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
     line-height: 1.05;
   }
 
@@ -1335,7 +1335,7 @@
   border-radius: 9px;
   background: rgba(8, 8, 15, 0.66);
   color: #eee9ff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
   padding: 8px 10px;
@@ -1424,7 +1424,7 @@
   .top-header .top-header-mobile-wallet-inline .wallet-primary-action {
     max-width: none;
     border-radius: 11px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .top-header .top-header-mobile-wallet-inline .p2p-wallet-panel .connect-btn small,
@@ -1459,7 +1459,7 @@
   .top-header .top-header-mobile-wallet .p2p-wallet-panel .connect-btn,
   .top-header .top-header-mobile-wallet .p2p-wallet-menu-trigger {
     padding: 5px 8px;
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
   }
 
   .top-header .top-header-mobile-wallet .p2p-wallet-panel .connect-btn span {
@@ -1490,7 +1490,7 @@
     border-color: rgba(121, 95, 184, 0.58);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     padding: 5px 10px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -1515,7 +1515,7 @@
     height: 44px;
     border-radius: 11px;
     padding: 0 8px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .top-header .top-header-mobile-wallet-inline .p2p-wallet-menu-trigger {
@@ -1593,7 +1593,7 @@
     width: 80px;
     flex-basis: 80px;
     padding-inline: 3px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
