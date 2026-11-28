@@ -97,6 +97,26 @@ function read(file) {
     return {bytes,length:bytes.length,sha256:sha(bytes),fileIdentity:identity(stat)};
   } finally { fs.closeSync(fd); }
 }
+// CW-171: record of closed C1 windows whose bundle passed the full validation, one key per line. A key binds the
+// window number, the bundle file digest, the source digest, the service binding and the proof-file digests, so a
+// line counts only while all of them are unchanged. Only a caller with closingRecord:true writes the file.
+function closedWindowKey(window,bundleSha256,sourceKey,bindingSha256,proofDigests) {
+  return sha(JSON.stringify(['CW171_CLOSED_WINDOW_V1',window,bundleSha256,sourceKey,bindingSha256,proofDigests]));
+}
+// The record only saves work. A record that cannot be read gives the full check, and a failed write is ignored:
+// neither may fail the fee check.
+function closedWindowRecord(file) {
+  let lines=[];
+  try{if(fs.existsSync(file))lines=read(file).bytes.toString().split('\n');}catch{}
+  const known=new Set(lines.filter(line=>/^[0-9a-f]{64}$/.test(line)));
+  return {has:key=>known.has(key),add(keys){
+    const fresh=[...new Set(keys)].filter(key=>!known.has(key));
+    if(!fresh.length)return;
+    // The leading newline keeps a torn last line of an interrupted write apart from the new keys.
+    try{fs.appendFileSync(file,'\n'+fresh.join('\n')+'\n',{mode:0o600});}catch{return;}
+    for(const key of fresh)known.add(key);
+  }};
+}
 function directories(directory, pattern) {
   if(!fs.existsSync(directory))return [];
   const stat=fs.lstatSync(directory);
@@ -107,7 +127,7 @@ function directories(directory, pattern) {
   });
 }
 function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,ownerExit=false,idleOwnerExit=false,
-  standingInitialOperatorNonce}={}) {
+  standingInitialOperatorNonce,closingRecord=false}={}) {
   assert(Object.hasOwn(ACTORS,service),'DEX_SERVICE_FEES_SERVICE');
   assert(c1Halt===undefined||(service==='c1'&&typeof c1Halt==='string'&&/^[A-Z][A-Z0-9_]{2,63}$/.test(c1Halt)),'DEX_SERVICE_FEES_C1_HALT');
   const replacement=replacementBindingSha256!==undefined;
@@ -128,6 +148,7 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
   const convergence=wide||sizing||sizingStanding||replacementBindingSha256===CONVERGENCE_BINDING;
   if(sizingPeer)assert(service!=='c1'&&!standing&&!ownerExit&&!idleOwnerExit,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
   if(sizingStanding)assert(service==='c1'&&standing,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
+  assert(closingRecord===false||[true,'ignore'].includes(closingRecord)&&sizingStanding,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
   if(convergence&&!wide&&!sizingStanding)assert(service==='c1'&&!standing&&!ownerExit&&!idleOwnerExit,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
   if(wide)assert(!ownerExit&&!idleOwnerExit,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
   const wideRuntime=wide?source(REPLACEMENT+'/window-b/wide-first/service-runtime.cjs'):null;
@@ -287,6 +308,9 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
     const connector=source(implementation+'connector.cjs'),coverage=replacement?'tier-passes-v2':durable.COVERAGE;
     const sourceDigest=()=>sha(JSON.stringify(connector.sources(selected,{coverage,...(sizingStanding?{pairs:['1','2','3','4','5','6']}:{})})));
     const sourceKey=sourceDigest(),validated=new Set();
+    // closingRecord: false reads the record, true also extends it, 'ignore' gives the full check of every window.
+    const closedRecord=sizingStanding&&closingRecord!=='ignore'?closedWindowRecord(path.join(path.dirname(base),'c1-closed-windows-'+graph.slice(0,8)+'.jsonl')):null;
+    const closedKeys=[];
     const replacementRoot=REPLACEMENT;
     if(convergence)assert.equal(runtimeRoot,ROOT,'DEX_SERVICE_FEES_REPLACEMENT_SCOPE');
     const convergenceProof=convergence?(sizingRuntime??wideRuntime??source(CONVERGENCE+'/service-runtime.cjs'))
@@ -314,9 +338,15 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
           .recordedReceiptReaderWindow(bundle,i+1,()=>[read(journal).sha256,read(path.join(directory,'cursor.json')).sha256]);
         // CW-164 (CW-083 rule): a bundle validated in this process is not validated again while its content,
         // file identity, source digest, binding and proof files are the same. A recorded window is never cached.
+        // CW-171: a closed window (it has a successor) with a matching record line is not validated again in a
+        // new process. The last window always gets the full check here or through the cache of this process.
         if(!recorded){
-          if(!c1Validated.has(validationKey))connector.validateBundle(bundle,{replacementFiles});
+          const closedKey=closedRecord&&i<windows.length-1?
+            closedWindowKey(i+1,manifest.sha256,sourceKey,replacementBindingSha256,stagedBefore):null;
+          if(!c1Validated.has(validationKey)&&!(closedKey&&closedRecord.has(closedKey)))
+            connector.validateBundle(bundle,{replacementFiles});
           validated.add(validationKey);
+          if(closedKey)closedKeys.push(closedKey);
         }
         const admission=path.join(directory,'admission.json');
         assert(fs.existsSync(admission),'DEX_SERVICE_FEES_C1_INCOMPLETE');
@@ -487,6 +517,7 @@ function snapshot(service, {runtimeRoot=ROOT,c1Halt,replacementBindingSha256,own
       assert.deepEqual(readPointer(),pointerBefore,'DEX_SERVICE_FEES_C1_POINTER');
       assert.deepEqual(directories(base,windowName),windows,'DEX_SERVICE_FEES_C1_HISTORY');
     }
+    if(closingRecord===true)closedRecord.add(closedKeys);
     c1Validated=validated;
   }
   try { ({keeper,prices,matching,c1})[service](); }
@@ -565,5 +596,5 @@ if(!isMainThread&&require.main===module) {
     parentPort.postMessage({value,...(workerData.c1Validated?{c1Validated:[...c1Validated]}:{})});
   }catch(error){parentPort.postMessage({error:errorCode(error)});}
 }
-module.exports={snapshot,delta,snapshotAsync,deltaAsync,assertEarlyExpiryAbort,assertCommitFitAbort,widePeerBindingEnv,
+module.exports={snapshot,delta,snapshotAsync,deltaAsync,closedWindowKey,closedWindowRecord,assertEarlyExpiryAbort,assertCommitFitAbort,widePeerBindingEnv,
   build13Graph,build13PeerBinding,build13StandingBinding,build13PriceAdmission};

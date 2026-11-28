@@ -640,7 +640,9 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
       const replacementBindingSha256=sizingStanding&&name!=='c1'?
         require(ledgerFile).build13PeerBinding:period.replacementBindingSha256;
       const operatorScope=name==='c1'?{standingInitialOperatorNonce:standingScope.standingInitialOperatorNonce}:{};
-      const snapshot=await feeSnapshot(name,{...local,replacementBindingSha256,...operatorScope});
+      // CW-171: only the supervisor extends the record of validated closed C1 windows.
+      const recordScope=name==='c1'&&sizingStanding?{closingRecord:true}:{};
+      const snapshot=await feeSnapshot(name,{...local,replacementBindingSha256,...operatorScope,...recordScope});
       assert(snapshot?.runtimeRoot===peerRoot&&snapshot.service===name&&snapshot.graph===activeGraph&&
         snapshot.replacementBindingSha256===replacementBindingSha256&&
         snapshot.standingInitialOperatorNonce===operatorScope.standingInitialOperatorNonce,'DEX_SERVICES_STANDING_ACCOUNTING');

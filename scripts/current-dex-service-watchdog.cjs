@@ -23,7 +23,7 @@ const stateDir = '/var/lib/server-dashboard/chainwhisper-beta-watchdog';
 const base = root + '/ChainWhisper Contracts V2/validation/candidates/limit-fill-history-shared-receipt-2026-10-13/';
 const priceBase = root + '/ChainWhisper Contracts V2/validation/candidates/shared-core-exit-preview-native-2026-10-07/reference-history/service-v8';
 const graph = build13 ? '5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239' : standing ? '9e6c03ac69178445605dc78a70e088b596684181d73b218a6a3a89e942b3af21' : '9c2cb36f958dc21ef11bf7d91ebf0373904a3d741edd6bf9eeae25752960631e';
-const runtimeManifestSha256 = build13 ? '4aa4b6419e454e9e1cf16ef214977de715d9cea8de3e280a6119594f1c7d7f83' : standing ? '40dd7e541c65aa122b3fafbbdfda35233e87f05fe721d55eaa5d931fd4628d51' : '04388584b9e948fbdd198bbcc115bf8580aeacabd677277078aa2fd126cc49b7';
+const runtimeManifestSha256 = build13 ? '6ace44d7d0f4197d34447cd2466413e2b632c90d17c32f9054bbcaea4c7e0c30' : standing ? '40dd7e541c65aa122b3fafbbdfda35233e87f05fe721d55eaa5d931fd4628d51' : '04388584b9e948fbdd198bbcc115bf8580aeacabd677277078aa2fd126cc49b7';
 const replacementBindingSha256 = build13 ? '35350b730e959fdbb8557edce5b61c2110f585ffda234b2dde58c78e4fa2e3cb' : '6f6c3efd3b6915343f9281348a1dc313cee7fe99727fac50144ec44c364e5d5f';
 const peerBindingSha256 = build13 ? '78bf74adac5634948defe7f1a168462f87f97cfbc93d8742859a55742e5668bd' : replacementBindingSha256;
 const serviceBinding = name => name === 'c1' ? replacementBindingSha256 : peerBindingSha256;
@@ -43,7 +43,7 @@ const CONFIG = Object.freeze({
     [controller + '/readiness.js']: build13 ? '548684ffe442bf164ef5765155c73b37f17af44638163876d829b7474d0640f7' : standing ? '396320c82ba02c1fe2004e3ea6a66b1c3cf5217b2d28af8daef185c91ed6d7a9' : 'f261317074e26e06ad5afaf0a98abf935972a9dc957e7d22187a3e74d24b7540',
     [controller + '/launch.js']: standing ? '45c9d4a19947fc2e05b35c46b461571b27ca615233d2a8cdbac6cacf13142d5c' : '1affa76c2246249bfd290674687ed87fc4ea84225608bd343fb4fe31f6d67536',
     ...(build13 ? {
-      [controller + '/runtime-selection.json']: 'f8a6a74665145357c9955228df0df2dbd1c53d963c73256ad003ffc01a3216d2',
+      [controller + '/runtime-selection.json']: '5e53744d8f82c4a212091c0c6f516e529bc24ca42bee31443502b5c58166d773',
       [controller + '/initial-service-state.cjs']: '170e2ea469bdd44a9a92c9be7eb3099104068d8859490fbf9d1f1f7cd188a7e5',
       '/etc/systemd/system/chainwhisper-beta.service.d/prices-only.cw120-preserved': 'c3c2c500c93616b756b0ebcbbf074cc286404f5e7511159b6784405095ebdb2f',
       '/etc/systemd/system/chainwhisper-beta.service.d/zz-c1-rehearsal.cw120-preserved': '05101abbee753e787d63aa8d3ad7d9f9d76fe18ba2be6a3b55447983dd5fe1bd'
