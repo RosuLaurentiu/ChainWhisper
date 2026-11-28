@@ -132,7 +132,10 @@ describe('current DEX owner quote preparation', () => {
     expect(f.storage.getItem(CURRENT_DEX_NATIVE_RELOAD_KEY)).toBe(before);
     expect(f.transport.send).not.toHaveBeenCalled();
   });
-  it('retains an expired Fast scope when an Accept was reserved, even if that receipt reverted',async()=>{
+  // CW-170 (commit 321dc77): an expired Fast Quote closes when each Accept of it has a status-0 receipt, so a reverted
+  // Accept does not block all new swaps. This test held the earlier rule (retain the scope) and did not run in the
+  // worktree that checked that commit.
+  it('closes an expired Fast scope when its one reserved Accept has a reverted receipt',async()=>{
     const f=await restorationConsumerFixture(50_000_000n,'cheap-history','fast-pool'),scope=`quote:${keccak256(f.tx.data)}`,acceptHash=`0x${'66'.repeat(32)}`;
     f.observed.block.timestamp=101n;f.observed.operation.phase='expired-unrecovered';
     const head=await f.transport.readHead();f.transport.readHead.mockResolvedValue({...head,timestamp:101n});
@@ -145,7 +148,7 @@ describe('current DEX owner quote preparation', () => {
     saved.budget.charges.push({phase:'accept',key:`accept:${scope}`,scope,gasCap:'110000000',nonce:5,hash:acceptHash});
     saved.budget.committedWei=String(220_000_000n*50_000_000n);saved.authentication=await f.authenticate(saved.budget);writeCurrentDexNativeReload(f.storage,saved);
     await f.adapter.restoreCurrentCheapOperation(f.restored);
-    expect(currentNativeSwapCheckpoint(f.signer).activeSwap).toBe(scope);
+    expect(currentNativeSwapCheckpoint(f.signer).activeSwap).toBeNull();
     expect(f.transport.send).not.toHaveBeenCalled();
   });
   it('restores already closed settlement accounting without obsolete READY state or new signing', async () => {
