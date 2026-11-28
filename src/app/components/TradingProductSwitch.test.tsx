@@ -28,7 +28,9 @@ describe('TradingProductSwitch', () => {
     const clock=vi.spyOn(Date,'now').mockReturnValue(1_000_000);
     try{
       const markup=renderToStaticMarkup(createElement(TradingProductSwitch,{activeProduct:'dex',dexCandidate:STAGED_SHARED_HISTORY_DEX_CANDIDATE,onNavigate:()=>{},selectedPair:['BCN','HBR'],onSelectedPairChange:()=>{},priceDisplayInverted:false,onPriceDisplayInvertedChange:()=>{},marketReference:{status:'available',price:2,sampledAt:'1',checkedAt:'975',revision:'3'}}));
-      expect(markup).toContain('aria-label="Market check age"');expect(markup).toContain('aria-description="Valid for 120s after the last check">25s ago');expect(markup).not.toContain('999s ago');
+      // CW-181: the age is a ring; its name and tooltip hold the seconds.
+      expect(markup).toContain('aria-label="Market check age: 25s"');expect(markup).toContain('aria-description="25s ago · valid for 120s after the last check"');expect(markup).not.toContain('999s');
+      expect(markup).toContain('stroke-dashoffset="21"');
     }finally{clock.mockRestore();}
   });
   it('uses the new deployment token labels and all six markets without a market-price substitute',()=>{
@@ -49,8 +51,8 @@ describe('TradingProductSwitch', () => {
       }));
       expect(markup).toContain(inverted ? '0.5 BCN/ORBT' : '2 ORBT/BCN');
       expect(markup).toContain('Rounded Pool reference · excludes Limits');
-      expect(markup).toContain('COTI Testnet<span class="trading-market-change-detail"> · Live Pool reference</span>');
-      expect(markup).toContain('aria-description="Expires after 120s">25s ago');
+      expect(markup).toContain('<span>Pool price</span>');
+      expect(markup).toContain('aria-label="Market sample age: 25s"');expect(markup).toContain('aria-description="25s ago · expires after 120s"');
       expect(markup).toContain('Market pair');
       expect(markup).not.toContain('Test token 0');
     } finally { clock.mockRestore(); }
@@ -150,7 +152,7 @@ describe('TradingProductSwitch', () => {
         const markup = lastKnown(age);
         expect(markup).toContain('data-price-state="updating"');
         expect(markup).toContain('2 ORBT/BCN');
-        expect(markup).toContain('COTI Testnet<span class="trading-market-change-detail"> · Live Pool reference</span>');
+        expect(markup).toContain('<span>Pool price</span>');
         expect(markup).toContain('aria-label="Pool price updating"'); expect(markup).toContain(`>Updating · ${label}</small>`);
         expect(markup).toContain(`aria-description="Pool price confirmed ${label}. Pools are changing; the price service publishes a new price at most every 5 minutes."`);
         expect(markup).not.toContain('Last Pool price'); expect(markup).not.toContain('Recorded '); expect(markup).not.toContain(' title=');
@@ -158,7 +160,7 @@ describe('TradingProductSwitch', () => {
     it.each([RECENT_POOL_PRICE_MAX_AGE_S, 600, 7200])('shows a price %is old as the last Pool price', age => {
       const markup = lastKnown(age);
       expect(markup).toContain('data-price-state="last-known"');
-      expect(markup).toContain(' · Last Pool price'); expect(markup).toContain('>Recorded ');
+      expect(markup).toContain('<span>Last Pool price</span>'); expect(markup).toContain('>Recorded ');
       expect(markup).not.toContain('Updating'); expect(markup).not.toContain('Live Pool reference');
     });
     it('counts the age from the last read that found the price current', () => {
@@ -175,7 +177,7 @@ describe('TradingProductSwitch', () => {
     });
     it('keeps a live reference live without the updating hint', () => {
       const markup = render({ status: 'available', price: 2, sampledAt: String(now - 600), checkedAt: String(now - 10), revision: '1' });
-      expect(markup).toContain('data-price-state="available"'); expect(markup).toContain('>10s ago</small>');
+      expect(markup).toContain('data-price-state="available"'); expect(markup).toContain('class="trading-price-age"');expect(markup).toContain('aria-description="10s ago · ');
       expect(markup).not.toContain('Updating');
     });
   });

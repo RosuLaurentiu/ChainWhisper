@@ -76,6 +76,8 @@ const status = (swap: Swap) => swap.locator('.dex-v2-current-status');
 const operationFacts = (swap: Swap) => swap.locator('.dex-v2-progress-facts');
 const checkState = (swap: Swap) => swap.getByRole('button', { name: 'Check current state', exact: true }).click();
 const reviewButton = (swap: Swap) => swap.getByRole('button', { name: 'Review and Accept', exact: true });
+// CW-180: while the asynchronous Quote is prepared the main button names that step and is not an action.
+const preparingButton = (swap: Swap) => swap.getByRole('button', { name: 'Preparing quote', exact: true });
 const reviewDialog = (page: Page) => page.getByRole('dialog', { name: 'Review private quote', exact: true });
 const approvalDialog = (page: Page) => page.getByRole('dialog', { name: 'Approve swap token', exact: true });
 // The fixture answers a receipt read at once. With receiptAvailable false the App waits up to 60 s
@@ -105,12 +107,10 @@ async function timingScreenshot(swap: Swap, info: TestInfo, name: string) {
   await (await openTiming(swap)).screenshot({ path: info.outputPath(`${name}.png`), animations: 'disabled' });
 }
 
-// Advanced protections are inside the Slippage details (owner decision 2026-11-18).
+// The protections are inside the Slippage details (owner decision 2026-11-18). CW-181: they show when it opens.
 async function openProtections(swap: Swap) {
   const protections = swap.locator('.dex-v2-current-advanced').first();
   if (await protections.getAttribute('open') === null) await protections.locator(':scope > summary').click();
-  const extra = protections.locator('.dex-v2-extra-settings');
-  if (await extra.getAttribute('open') === null) await extra.locator(':scope > summary').click();
 }
 // Mounts the swap again with a new wallet session object and waits for the new view.
 async function remount(page: Page) {
@@ -309,7 +309,7 @@ for (const width of [1440, 390]) test(`normal token input and exact approval at 
   await swap.getByLabel('Maximum input', { exact: true }).fill('1.25');
   await openProtections(swap);
   // The build 13 Quote protocol has a slippage tolerance; the hard price limit is optional.
-  await expect(swap.getByLabel('Price limit', { exact: true })).toHaveAttribute('placeholder', 'Optional');
+  await expect(swap.getByLabel('Price limit', { exact: true })).toHaveAttribute('placeholder', 'No limit');
   await expect(swap.getByLabel('Minimum net output')).toHaveValue('0');
   await swap.getByLabel('Minimum net output').fill('');
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
@@ -715,7 +715,8 @@ async function ready(page: Page, asyncMode = false) {
   const swap = await quote(page, asyncMode);
   if (asyncMode) {
     await expect(status(swap)).toContainText('Quote preparation is in progress');
-    await expect(reviewButton(swap)).toBeDisabled();
+    await expect(preparingButton(swap)).toBeDisabled();
+    await expect(reviewButton(swap)).toHaveCount(0);
     await control(page).set({ ready: true });
     await checkState(swap);
     await expect(status(swap)).toHaveText('Private Quote is READY for review.');
@@ -1059,7 +1060,7 @@ test.describe('completion', () => {
     // Build 13 has four keeper work steps before READY.
     await expect(status(swap)).toContainText('0 of 4 work steps complete');
     expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['quoteCheapAsync']);
-    await reviewButton(swap).scrollIntoViewIfNeeded();
+    await preparingButton(swap).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath(`async-progress-${width}.png`) });
     await control(page).set({ ready: true });
     await page.clock.fastForward(5001);
@@ -1834,7 +1835,7 @@ for (const reset of ['wallet', 'privacy', 'remount', 'reload'] as const) test(`C
 test('async preparing Quote can be cancelled with a separately confirmed full refund', async ({ page }) => {
   const swap = await quote(page, true);
   await expect(status(swap)).toContainText('Quote preparation is in progress');
-  await expect(reviewButton(swap)).toBeDisabled();
+  await expect(preparingButton(swap)).toBeDisabled();
   await swap.getByRole('button', { name: 'Cancel swap', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Cancel private swap', exact: true });
   await expect(dialog).toBeVisible();
@@ -1971,3 +1972,58 @@ for (const fault of ['wallet', 'context', 'headroom', 'graph', 'payout'] as cons
     await expect(swap.getByText(/^Paid /)).toHaveCount(0);
   });
 }
+
+// CW-180 (owner decision 2026-11-28): swap progress shows inside the swap panel. Nothing covers the form.
+test('swap progress shows in the step bar, the main button row and the status area', async ({ page }) => {
+  const swap = page.getByRole('region', { name: 'Private Swap', exact: true });
+  const steps = swap.getByRole('list', { name: 'Swap steps', exact: true });
+  await expect(steps.getByRole('listitem')).toHaveCount(4);
+  // Each step shows its name.
+  for (const name of ['Sign', 'Approve', 'Quote', 'Confirm']) await expect(steps.getByText(name, { exact: true })).toBeVisible();
+  await expect(steps.locator('[aria-current="step"]')).toHaveCount(0);
+  await expect(swap.locator('.dex-v2-swap-cost')).toHaveText('6 wallet confirmations · gas applies even with no fill');
+  await expect(swap.getByRole('button', { name: 'Details', exact: true })).toHaveCount(0);
+  const idleHeight = (await swap.boundingBox())!.height;
+
+  await swap.getByLabel('Maximum input', { exact: true }).fill('0.00002');
+  await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
+  await expect(reviewDialog(page)).toBeVisible();
+  await reviewDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(status(swap)).toHaveText('Quote ready. Review and Accept when you are ready.');
+  // The form stays in view: the amount tiles are not covered while the Quote waits.
+  await expect(swap.locator('.dex-v2-amount-input')).toBeVisible();
+  await expect(swap.getByLabel('Quoted net output', { exact: true })).toHaveText('0.000016');
+  // The Quote price shows under the quoted amount.
+  await expect(swap.getByLabel('Quote average price', { exact: true })).toHaveText(/^Average price: [0-9.]+ HBR\/BCN, after fees$/);
+  await expect(steps.locator('[aria-current="step"]')).toHaveCount(1);
+  // The secondary action shares the row of the main button.
+  const cancel = (await swap.getByRole('button', { name: 'Cancel quote', exact: true }).boundingBox())!;
+  const main = (await reviewButton(swap).boundingBox())!;
+  expect(Math.abs(cancel.y - main.y)).toBeLessThan(2);
+  // Operation and Quote facts open in place with Details.
+  const details = swap.locator('.dex-v2-swap-details');
+  await expect(details).toBeHidden();
+  await swap.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(details).toBeVisible();
+  await expect(operationFacts(swap)).toContainText('Operation101');
+  await expect(details.getByText('You receive', { exact: true })).toBeVisible();
+  await swap.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(details).toBeHidden();
+
+  await reviewButton(swap).click();
+  await reviewDialog(page).getByRole('button', { name: 'Accept quote', exact: true }).click();
+  await expect(status(swap)).toHaveText('Settlement confirmed by the private receipt.');
+  // The tiles show the amounts of the verified private receipt.
+  await expect(swap.getByLabel('Paid amount', { exact: true })).toHaveText('0.000015');
+  await expect(swap.getByLabel('Received amount', { exact: true })).toHaveText('0.000016');
+  await expect(swap.locator('.dex-v2-amount-input')).toContainText('Refunded: 0.000005');
+  await expect(swap.getByText(privatePaidResult, { exact: true })).toBeVisible();
+  await expect(swap.locator('.dex-v2-swap-meta')).toContainText('Swap complete');
+  await expect(swap.getByRole('link', { name: 'View transaction', exact: true })).toBeVisible();
+  await expect(steps).toHaveAttribute('data-outcome', 'complete');
+  // The amount tiles, the settings row, the step bar and the main button keep their height in every state.
+  expect((await swap.locator('.dex-v2-current-amounts').boundingBox())!.height).toBeLessThanOrEqual(212);
+  await swap.getByRole('button', { name: 'New Quote', exact: true }).click();
+  await expect(swap.getByLabel('Maximum input', { exact: true })).toBeEnabled();
+  expect((await swap.boundingBox())!.height).toBeLessThanOrEqual(idleHeight + 1);
+});

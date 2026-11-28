@@ -192,8 +192,11 @@ describe('DexV2Page', () => {
     } as never} />);
     expect(markup).toMatch(/<button[^>]*><span>Get Quote<\/span>/);
     expect(markup).not.toMatch(/<button[^>]*disabled=""[^>]*><span>Get Quote<\/span>/);
-    // Owner decision 2026-11-18: while idle, Check current state sits in a collapsed row and the contract check is hidden.
-    expect(markup).toContain('Check current state</button>');
+    // Owner decision 2026-11-28 (CW-180): while idle, Check current state is an icon button next to the cost line and
+    // the contract check is hidden. The step bar shows no step as started before a swap starts.
+    expect(markup).toMatch(/<button[^>]*class="dex-v2-swap-check"[^>]*aria-label="Check current state"/);
+    expect(markup).not.toContain('Check current state</button>');
+    expect(markup).toContain('<ol class="dex-v2-swap-steps" aria-label="Swap steps" data-outcome="idle">');expect(markup.slice(markup.indexOf('<ol class="dex-v2-swap-steps"')).split('</ol>')[0]).not.toContain('aria-current');
     expect(markup).not.toContain('Check current contracts');
     expect(markup).not.toContain('Existing funding transaction hash');
     expect(getCurrentDexQuoteCapability).not.toHaveBeenCalled();
@@ -305,12 +308,13 @@ describe('DexV2Page', () => {
     expect(markup).toContain('aria-label="Switch Buy and Sell"');
     expect(markup).not.toContain('aria-label="Reverse price ratio"');
     expect(markup).toMatch(/<div class="dex-v2-swap-settings"><div class="dex-v2-execution-choice">[\s\S]*?aria-label="Swap mode"[\s\S]*?<summary><strong>Slippage<\/strong>/);
-    expect(markup.indexOf('<span>Get Quote</span>')).toBeLessThan(markup.indexOf('aria-label="Swap steps"'));
+    expect(markup.indexOf('<span>Get Quote</span>')).toBeLessThan(markup.indexOf('class="dex-v2-swap-cost"'));
+    expect(markup).toContain('wallet confirmations · gas applies even with no fill</p>');
     expect(markup).not.toContain('aria-label="Use the full balance"');
     expect(markup).toContain('<small>HBR</small>');
     expect(markup).toContain('<small>BCN</small>');
     expect(markup).toContain('<strong>Slippage</strong><span>0.5%</span>');
-    expect(markup).toMatch(/aria-label="Price limit"[^>]*placeholder="Optional"/);
+    expect(markup).toMatch(/aria-label="Price limit"[^>]*placeholder="No limit"/);
     expect(markup).toContain('Maximum buy price');
     expect(markup).toContain('aria-label="Maximum input"');
     expect(markup).toContain('aria-label="Minimum net output"');
@@ -366,8 +370,10 @@ describe('DexV2Page', () => {
     expect(markup).toContain('aria-label="Minimum net output"');
     expect(markup).toContain('aria-label="Price limit"');
     expect(markup).toContain('aria-label="Minimum input fill"');
-    expect(markup).toContain('0% allows partial fills');
-    expect(markup).toContain('100% requires a full fill');
+    expect(markup).toContain('<strong>Minimum fill</strong><small>0% allows a partial fill</small>');
+    expect(markup).toContain('<strong>You receive at least</strong><small>After fees</small>');
+    // CW-181: the protections show when the Slippage settings open; no second disclosure.
+    expect(markup).not.toContain('Advanced protections');
     expect(markup).not.toContain('aria-label="Minimum net price numerator"');
     expect(markup).not.toContain('aria-label="Minimum net price denominator"');
     expect(markup).toContain('aria-label="DEX daily sampled price history"');

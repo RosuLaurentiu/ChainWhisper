@@ -58,7 +58,6 @@ async function prepare(page: Page, asyncMode = false, tolerance = '0.5', price?:
   await slippage.getByRole('button', { name: 'Custom', exact: true }).click();
   await swap.getByLabel('Slippage percent').fill(tolerance);
   await swap.getByLabel('Maximum input', { exact: true }).fill('0.00002');
-  await slippage.locator('.dex-v2-extra-settings > summary').click();
   await swap.getByLabel('Minimum net output', { exact: true }).fill('0.000001');
   await swap.getByLabel('Minimum input fill', { exact: true }).fill('25');
   if (price !== undefined) await swap.getByLabel('Price limit', { exact: true }).fill(price);
@@ -72,7 +71,8 @@ async function review(page: Page, asyncMode = false, tolerance = '0.5', price?: 
   const dialog = page.getByRole('dialog', { name: 'Review private quote', exact: true });
   if (asyncMode) {
     await expect(status(swap)).toContainText('Quote preparation is in progress');
-    await expect(swap.getByRole('button', { name: 'Review and Accept', exact: true })).toBeDisabled();
+    // CW-180: while the asynchronous Quote is prepared the main button names that step and is not an action.
+    await expect(swap.getByRole('button', { name: 'Preparing quote', exact: true })).toBeDisabled();
     await control(page).set({ ready: true });
     await checkState(swap);
     await expect(status(swap)).toHaveText('Private Quote is READY for review.');

@@ -12,7 +12,7 @@ const html=(model:TransactionStepsModel)=>renderToStaticMarkup(<TransactionSteps
 describe('Swap steps model',()=>{
  it('shows every step as upcoming and only the title before the swap starts',()=>{
   const model=swap();
-  expect(model.outcome).toBe('idle');expect(model.title).toBe('4 signatures · 2 transactions · gas applies even with no fill');expect(model.detail).toBe('');
+  expect(model.outcome).toBe('idle');expect(model.title).toBe('6 wallet confirmations · gas applies even with no fill');expect(model.detail).toBe('');
   expect(states(model)).toEqual(['Sign:next','Approve:next','Quote:next','Confirm:next']);
  });
  it('marks the signature request as the step that waits for the wallet',()=>{
@@ -72,7 +72,7 @@ describe('Swap steps model',()=>{
 describe('Inline step track',()=>{
  it('renders the title and the track only, with no window or control',()=>{
   const out=html(swap());
-  expect(out).toContain('4 signatures · 2 transactions');expect(out).not.toContain('Approval if needed');
+  expect(out).toContain('6 wallet confirmations');expect(out).not.toContain('Approval if needed');
   expect(out).not.toContain('<button');expect(out).not.toContain('role="dialog"');
   expect(out.match(/<li /g)).toHaveLength(4);expect(out).not.toContain('aria-current');
   expect(out).toContain('<span class="tx-steps-label">Quote</span>');

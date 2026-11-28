@@ -6,7 +6,7 @@ import { CurrentSwapWorkspace } from './CurrentSwapWorkspace';
 import { currentCheapDexStages, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import { readCurrentDexDisplay, parseDexCandidateTokenAmount, formatDexCandidateTokenAmount } from '../../../lib/currentDexDisplay';
 import CurrentSharedTestTokenControls from './CurrentSharedTestTokenControls';
-import CurrentSwapProgress from './CurrentSwapProgress';
+import { CurrentSwapStatus, CurrentSwapStepBar } from './CurrentSwapActivity';
 import CurrentSwapSteps from './CurrentSwapSteps';
 import TransactionSteps from './TransactionSteps';
 import { currentDexQuoteInputPlan } from '../../../lib/currentDexQuoteInputPlan';
@@ -38,8 +38,10 @@ vi.mock('../../trading/hooks/useTradeActionConfirmationState', () => ({ default:
 type Props = { children?: ReactNode; onClick?: () => void; onChange?: (event: { target: { value: string } }) => void; disabled?: boolean; role?: string; href?: string; 'aria-label'?: string; 'aria-pressed'?: boolean; 'aria-current'?:string };
 // The shallow fixture must render the stateless progress view to observe its status and result.
 const presentation = (node: ReactNode): ReactNode =>
-  isValidElement<Parameters<typeof CurrentSwapProgress>[0]>(node) && node.type === CurrentSwapProgress
-    ? CurrentSwapProgress(node.props) : isValidElement<Parameters<typeof CurrentSwapSteps>[0]>(node)&&node.type===CurrentSwapSteps?presentation(CurrentSwapSteps(node.props))
+  // CW-180: the status area and the step bar of the swap panel hold the progress view.
+  isValidElement<Parameters<typeof CurrentSwapStatus>[0]>(node) && node.type === CurrentSwapStatus
+    ? CurrentSwapStatus(node.props) : isValidElement<Parameters<typeof CurrentSwapSteps>[0]>(node)&&node.type===CurrentSwapSteps?presentation(CurrentSwapSteps(node.props))
+    : isValidElement<Parameters<typeof CurrentSwapStepBar>[0]>(node)&&node.type===CurrentSwapStepBar?CurrentSwapStepBar(node.props)
       : isValidElement<Parameters<typeof TransactionSteps>[0]>(node)&&node.type===TransactionSteps?TransactionSteps(node.props):node;
 const elements = (input: ReactNode): ReactElement<Props>[] => {
   const node = presentation(input);
@@ -125,7 +127,7 @@ afterEach(() => { hooks.states = []; hooks.refs = []; hooks.effects = []; hooks.
 describe('prepared candidate swap view', () => {
   it('announces the selected private-input plan and conditional approval before starting',()=>{
     const f=fixture(),content=text(f.render());
-    expect(content).toContain(`${currentDexQuoteInputPlan(key).length} signatures · 2 transactions`);
+    expect(content).toContain(`${currentDexQuoteInputPlan(key).length + 2} wallet confirmations · gas applies even with no fill`);
     expect(content).not.toContain('Approval if needed');
     expect(f.getQuote).not.toHaveBeenCalled();expect(f.providerRequest).not.toHaveBeenCalled();
     expect(content).not.toContain('steps complete');
@@ -310,7 +312,7 @@ describe('prepared candidate swap view', () => {
     f.props.marketReference=reference;f.render();
     const scope=hooks.refs.find(ref=>typeof ref.current==='object'&&ref.current!==null&&'privacyReady' in ref.current)?.current;
     hooks.states[25]={scope,model:{summaryRows:[{label:'You receive',value:'19.9 ORBT'}]}};
-    expect(text(f.render())).toContain('Quoted receiveORBT19.9 ORBT');
+    expect(text(f.render())).toContain('Quoted receiveORBT19.9After fees');
     expect(text(f.render())).not.toContain('Estimate only.');
     expect(f.getQuote).not.toHaveBeenCalled();expect(f.getCapability).not.toHaveBeenCalled();expect(f.providerRequest).not.toHaveBeenCalled();
   });
@@ -412,14 +414,15 @@ describe('prepared candidate swap view', () => {
       throw new Error('Wallet signature rejected');
     });
     f.click('Get Quote');await vi.waitFor(()=>expect(f.status()).toContain('Wallet signature rejected'));
-    expect(text(f.render())).toContain('Sign: Stopped');expect(text(f.render())).toContain('Swap stopped');
+    // CW-180: a start that stops before any send leaves the form unlocked. The message shows in place; the step bar shows no step as started.
+    expect(text(f.render())).toContain('Sign: Not started');expect(text(f.render())).not.toContain('Swap stopped');
     expect(elements(f.render()).filter(e=>e.props['aria-current']==='step')).toHaveLength(0);
     expect(f.submitQuote).not.toHaveBeenCalled();
   });
   it('shows a cancelled private-input review without claiming a Quote or signature',async()=>{
     const f=admittedFundingFixture();f.prepareQuote.mockResolvedValue(null as never);f.click('Get Quote');
     await vi.waitFor(()=>expect(f.status()).toBe('Private input review cancelled. No Quote was sent.'));
-    expect(text(f.render())).toContain('No quote was submitted.');expect(text(f.render())).not.toContain('Sign: Complete');expect(text(f.render())).not.toContain('signatures complete');expect(f.submitQuote).not.toHaveBeenCalled();
+    expect(text(f.render())).toContain('Sign: Not started');expect(text(f.render())).not.toContain('signatures complete');expect(f.submitQuote).not.toHaveBeenCalled();
   });
   it('clears old signature progress when inputs are replaced and ignores late callbacks',async()=>{
     const f=admittedFundingFixture(),total=currentDexQuoteInputPlan(key).length;let finish!:()=>void,observe!:(event:CurrentDexQuoteInputProgress)=>void;
@@ -803,7 +806,7 @@ describe('prepared candidate swap view', () => {
     expect(tree.find(e => e.props['aria-label'] === 'Minimum net output')?.props).toMatchObject({ value: '0.9', disabled: true });
     expect(tree.find(e => e.type === 'button' && text(e.props.children) === (profile==='cheap-async'?'Multi-source':'Fast'))?.props['aria-pressed']).toBe(true);
     expect(text(f.render())).toContain('0.25%');
-    expect(text(f.render())).toContain('Sign: Complete');expect(text(f.render())).not.toContain('signatures · 2 transactions');
+    expect(text(f.render())).toContain('Sign: Complete');expect(text(f.render())).not.toContain('wallet confirmations');
     expect(text(f.render())).not.toContain('Quote and Accept each need');
     expect(f.providerRequest).not.toHaveBeenCalled(); expect(hooks.confirm).not.toHaveBeenCalled();
     expect(f.sender.submitSharedSwapApproval).not.toHaveBeenCalled();

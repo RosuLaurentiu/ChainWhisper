@@ -160,12 +160,16 @@ export default function TradingProductSwitch(props: TradingProductSwitchProps) {
           </div>
         </div>
         <div className="trading-market-change" data-price-state={activeProduct === 'dex' ? updating ? 'updating' : marketReference?.status ?? 'unavailable' : p2pMarket?.reference ? 'available' : 'unavailable'}>
-          {/* Owner decision 2026-11-18: on phones the live detail hides so the line fits one row; "Last Pool price" stays. */}
-          <span>{activeProduct === 'dex' ? <>COTI Testnet<span className="trading-market-change-detail">{lastKnown ? ' · Last Pool price' : ' · Live Pool reference'}</span></> : 'Market reference'}</span>
+          {/* CW-181: one short label on every network. The wallet control shows the network. The age of the live price
+              is a ring that empties over the 120 s that the price stays valid; its tooltip and name hold the seconds. */}
+          <span>{activeProduct === 'dex' ? lastKnown ? 'Last Pool price' : 'Pool price' : 'Market reference'}</span>
           <AppTooltip text={activeProduct === 'dex' ? 'Rounded Pool reference · excludes Limits' : p2pMarket?.reference?.title}>
             <strong>{activeProduct === 'dex' ? marketLabel : p2pMarket?.reference?.label ?? 'Price unavailable'}</strong>
           </AppTooltip>
-          {activeProduct === 'dex' && updating ? <AppTooltip text={`Pool price confirmed ${updatingAge}. Pools are changing; the price service publishes a new price at most every 5 minutes.`}><small aria-label="Pool price updating">{`Updating · ${updatingAge}`}</small></AppTooltip> : activeProduct === 'dex' && lastSampleTime ? <AppTooltip text={`${lastSampleTime} · Last recorded public Pool price. Current market price is not verified.`}><small>{`Recorded ${lastSampleLabel}`}</small></AppTooltip> : activeProduct === 'dex' && sampleAge !== null ? <AppTooltip text={marketReference?.status==='available'&&marketReference.checkedAt?'Valid for 120s after the last check':'Expires after 120s'}><small aria-label={marketReference?.status==='available'&&marketReference.checkedAt?'Market check age':'Market sample age'}>{sampleAge}s ago</small></AppTooltip> : null}
+          {activeProduct === 'dex' && updating ? <AppTooltip text={`Pool price confirmed ${updatingAge}. Pools are changing; the price service publishes a new price at most every 5 minutes.`}><small aria-label="Pool price updating">{`Updating · ${updatingAge}`}</small></AppTooltip> : activeProduct === 'dex' && lastSampleTime ? <AppTooltip text={`${lastSampleTime} · Last recorded public Pool price. Current market price is not verified.`}><small>{`Recorded ${lastSampleLabel}`}</small></AppTooltip> : activeProduct === 'dex' && sampleAge !== null ? <AppTooltip text={`${sampleAge}s ago · ${marketReference?.status==='available'&&marketReference.checkedAt?'valid for 120s after the last check':'expires after 120s'}`}><small className="trading-price-age" role="img" data-age={sampleAge >= 90 ? 'old' : undefined}
+            aria-label={`${marketReference?.status==='available'&&marketReference.checkedAt?'Market check age':'Market sample age'}: ${sampleAge}s`}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><circle cx="10" cy="10" r="7.5" pathLength={100} strokeDasharray="100" strokeDashoffset={Math.min(100, Math.round(sampleAge / 120 * 100))} /></svg>
+          </small></AppTooltip> : null}
         </div>
         <div className="trading-product-switch">
           <button

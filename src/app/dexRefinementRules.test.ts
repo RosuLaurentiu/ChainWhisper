@@ -109,22 +109,24 @@ describe('mobile refinement (owner decision 2026-11-18, audit items 1-5)', () =>
 
   it('is phone-only and leaves the bottom navigation unchanged', () => {
     expect(stylesheet('shell')).toContain('/* CW-097. Mobile refinement:');
-    mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change:not([data-price-state="last-known"]) .trading-market-change-detail {');
+    mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change > span {');
     mobileRule('shell', '.p2p-offers-list-head span');
     mobileRule('p2p', ':root body .app-shell .p2p-agent-composer {');
     mobileRule('p2p', 'details.p2p-offers-chart) { border-style: solid; }');
     mobileRule('dex', ':root body .app-shell-dex-v2 .dex-owner-detail:has(> .dex-owner-selection-empty) > :is(.dex-owner-heading, .dex-owner-selection-empty) {');
   });
 
-  it('keeps the market line in one row and keeps the Last Pool price detail', () => {
-    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change:not([data-price-state="last-known"]) .trading-market-change-detail {')).toContain('display: none;');
+  // CW-181: the label is "Pool price" or "Last Pool price" on every screen; no part of it hides on a phone.
+  it('keeps the market line in one row with its short Pool price label', () => {
+    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change > span {')).toContain('flex: 1 1 auto;');
+    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change[data-price-state="last-known"] > span {')).toContain('flex: 0 0 112px;');
+    expect(stylesheet('shell')).not.toContain('trading-market-change-detail');
   });
 
-  // CW-168: a recent published price uses data-price-state="updating". It is not "last-known", so its live detail
-  // hides on phones as the live state does, and its price keeps the live colour.
+  // CW-168: a recent published price uses data-price-state="updating". It is not "last-known", so it has the layout
+  // of the live state, and its price keeps the live colour.
   it('treats a recently published price as live in the one-row market line', () => {
-    const line = ':root body .app-shell-dex-v2 .trading-market-change:not([data-price-state="last-known"]) .trading-market-change-detail {';
-    expect(line).not.toContain('updating');
+    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change[data-price-state="last-known"] > span {')).not.toContain('updating');
     expect(stylesheet('shell')).toContain(':root body .app-shell .trading-market-change:is([data-price-state="available"], [data-price-state="updating"]) strong { color: #55d6af; }');
   });
 

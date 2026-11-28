@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findRule, stylesheet } from './cssRuleTestHelpers';
 
 // CW-096. A component test cannot see layout. These tests bind the Swap form rules that the local
-// preview measured: one segmented style, one amount box with the switch on its divider, one settings row.
+// preview measured: one segmented style, two amount tiles with the switch on the gap between them (CW-180), one settings row.
 // CW-158: each rule is looked up in the DEX stylesheet, with its @media condition where the rule binds one.
 const rule = (selectorPart: string, media?: string | null) => findRule(stylesheet('dex'), selectorPart, media);
 const SEGMENTED = ':is(.dex-v2-section-tabs, .dex-v2-current-side-toggle, .dex-v2-swap-mode-toggle, .dex-v2-setting-presets)';
@@ -20,16 +20,21 @@ describe('one segmented style in the Swap form', () => {
   });
 });
 
-describe('one amount box', () => {
-  it('draws one border around You send and Estimated receive with a divider between them', () => {
-    expect(rule('.dex-v2-current-swap .dex-v2-current-amounts {').text).toContain('border: 1px solid var(--border-default);');
-    expect(rule('.dex-v2-current-amounts > .dex-v2-quote-output {').text).toContain('border-top: 1px solid var(--border-subtle);');
+// Owner decision 2026-11-28 (CW-180): two filled tiles with no border replace the one bordered amount box.
+describe('two amount tiles', () => {
+  it('fills You send and Estimated receive as two tiles with no outer border', () => {
+    expect(rule('.dex-v2-current-swap .dex-v2-current-amounts {').text).toContain('border: 0;');
+    const tile = rule('.dex-v2-current-amounts > :is(.dex-v2-amount-input, .dex-v2-quote-output) {').text;
+    expect(tile).toContain('background: var(--surface-base);');
+    expect(tile).toContain('border: 1px solid transparent;');
+    expect(tile).toContain('grid-template-areas: "label held" "amount token";');
+    expect(rule('.dex-v2-current-amounts > .dex-v2-quote-output {').text).toContain('margin-top: 4px;');
   });
 
-  it('centers the 44 px Buy/Sell switch on the divider', () => {
+  it('centers the 44 px Buy/Sell switch on the 4 px gap between the tiles', () => {
     const button = rule('.dex-v2-current-amounts > .dex-v2-current-direction {').text;
     expect(button).toContain('height: 44px;');
-    expect(button).toContain('margin: -22px 0;');
+    expect(button).toContain('margin: -20px 0 -24px;');
     expect(button).toContain('transform: none;');
   });
 });

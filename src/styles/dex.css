@@ -591,6 +591,118 @@
 :root body .trade-action-confirm-details { margin: 0; border-top: 1px solid var(--border-default); }
 :root body .trade-action-confirm-details > summary { min-height: 44px; padding-block: 12px; color: var(--text-secondary); cursor: pointer; font-size: .8125rem; }
 :root body .trade-action-confirm-details > p { margin: 0; color: var(--text-secondary); font-size: .8125rem; line-height: 1.5; }
+/* CW-180. Swap progress shows inside the swap panel: one thin bar for each step above the main button, the step
+   name in the main button and one status area below it. Nothing covers the form. */
+:root body .app-shell .dex-v2-swap-steps { display: flex; gap: 4px; margin: 0 0 -4px; padding: 0; list-style: none; }
+/* Each step: its name over one thin bar (::after). */
+:root body .app-shell .dex-v2-swap-steps > li { flex: 1 1 0; display: grid; gap: 4px; min-width: 0; margin: 0; }
+:root body .app-shell .dex-v2-swap-steps > li > span:first-child {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root body .app-shell .dex-v2-swap-steps > li::after {
+  content: "";
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border-subtle);
+  transition: background-color 320ms ease-out;
+}
+:root body .app-shell .dex-v2-swap-steps > li[data-state="done"] > span:first-child { color: var(--text-secondary); }
+:root body .app-shell .dex-v2-swap-steps > li:is([data-state="active"], [data-state="wallet"], [data-state="stopped"]) > span:first-child { color: var(--text-primary); font-weight: 600; }
+:root body .app-shell .dex-v2-swap-steps > li[data-state="done"]::after { background: var(--brand-strong); }
+:root body .app-shell .dex-v2-swap-steps > li[data-state="active"]::after { background: var(--brand-strong); animation: dex-v2-swap-step 1.6s ease-in-out infinite; }
+:root body .app-shell .dex-v2-swap-steps > li[data-state="wallet"]::after { background: var(--warning); animation: dex-v2-swap-step 1.6s ease-in-out infinite; }
+:root body .app-shell .dex-v2-swap-steps > li[data-state="stopped"]::after { background: var(--danger); }
+:root body .app-shell .dex-v2-swap-steps[data-outcome="complete"] > li::after { background: var(--success); }
+@keyframes dex-v2-swap-step { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+/* The main button takes the width that the secondary swap actions leave. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-main-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-main-actions > .dex-v2-review-button { flex: 1 1 200px; width: auto; margin-top: 0; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-main-actions > .dex-v2-progress-actions { flex: 0 1 auto; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-main-actions > .dex-v2-progress-actions > button { background: var(--surface-base); }
+/* A step in progress: the main button names it. It is not an action, so it has the neutral surface. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-review-button.dex-v2-review-button[data-step] {
+  border-color: var(--border-default);
+  background: var(--surface-interactive);
+  color: var(--text-primary);
+  cursor: progress;
+  opacity: 1;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-review-button[data-step="wallet"] > svg { color: var(--warning); }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-spinner { color: var(--brand-strong); animation: coti-spin 0.85s linear infinite; }
+/* The status area: messages on the left, Details and the state check on the right. */
+:root body .app-shell .dex-v2-swap-status { display: grid; gap: 4px; min-width: 0; }
+/* The result and alerts take the full width below the status row. */
+:root body .app-shell .dex-v2-swap-status > p { margin: 0; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
+:root body .app-shell .dex-v2-swap-status > [role="alert"] { color: var(--warning); font-size: 0.8125rem; }
+:root body .app-shell .dex-v2-swap-status-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; }
+:root body .app-shell .dex-v2-swap-status-text { display: grid; gap: 2px; min-width: 0; }
+:root body .app-shell .dex-v2-swap-status-text > p { margin: 0; color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.4; overflow-wrap: anywhere; text-align: left; }
+:root body .app-shell .dex-v2-swap-status-text > .dex-v2-current-status { color: var(--text-primary); font-weight: 500; }
+:root body .app-shell .dex-v2-swap-status-text > .dex-v2-swap-cost { color: var(--text-tertiary); font-size: 0.75rem; }
+:root body .app-shell .dex-v2-swap-status-text > .dex-v2-swap-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--text-tertiary); font-size: 0.75rem; }
+:root body .app-shell :is(.dex-v2-swap-meta, .dex-v2-swap-details) > .dex-v2-progress-transaction { min-height: 0; font-size: 0.75rem; }
+:root body .app-shell .dex-v2-swap-status-tools { display: flex; align-items: center; gap: 4px; }
+:root body .app-shell .dex-v2-swap-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+:root body .app-shell .dex-v2-swap-details-toggle:hover { border-color: var(--border-default); color: var(--text-primary); }
+:root body .app-shell .dex-v2-swap-check {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 0;
+}
+:root body .app-shell .dex-v2-swap-check:hover:not(:disabled) { border-color: var(--border-default); color: var(--text-primary); }
+:root body .app-shell .dex-v2-swap-check:disabled { cursor: not-allowed; opacity: 0.55; }
+/* Operation and Quote facts open in place. The part has its own scroll. On a desktop screen its height follows
+   the screen height, so the open part adds no page scroll from 900 px (72 px there, 240 px at most). */
+:root body .app-shell .dex-v2-swap-details {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 6px;
+  background: var(--surface-base);
+  padding: 10px 12px;
+}
+:root body .app-shell .dex-v2-swap-details[hidden] { display: none; }
+@media (min-width: 920.02px) {
+  :root body .app-shell .dex-v2-swap-details { max-height: clamp(72px, calc(100dvh - 828px), 240px); }
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-details > p { margin: 0; color: var(--text-tertiary); font-size: 0.75rem; line-height: 1.45; }
+:root body .app-shell .dex-v2-swap-details > :is(.dex-v2-progress-facts, .dex-v2-current-facts) { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 0; border: 0; padding: 0; }
+:root body .app-shell .dex-v2-swap-details > :is(.dex-v2-progress-facts, .dex-v2-current-facts) > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+:root body .app-shell .dex-v2-swap-details > :is(.dex-v2-progress-facts, .dex-v2-current-facts) dt { color: var(--text-secondary); font-size: 0.75rem; }
+:root body .app-shell .dex-v2-swap-details > :is(.dex-v2-progress-facts, .dex-v2-current-facts) dd { margin: 0; color: var(--text-primary); font-size: 0.75rem; overflow-wrap: anywhere; text-align: right; }
+@media (prefers-reduced-motion: reduce) {
+  :root body .app-shell .dex-v2-swap-steps > li::after { animation: none; transition: none; }
+  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-spinner { animation: none; }
+}
+/* The closed test-token panel is one 44px row, so the default Swap view fits a 1440x900 screen. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap > .dex-v2-token-funding:not([open]) { margin: 0; padding-block: 0; }
 :root body .app-shell .dex-v2-progress-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 :root body .app-shell .dex-v2-progress-actions:empty { display: none; }
 :root body .app-shell .dex-v2-progress-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-raised); color: var(--text-primary); font: inherit; font-size: .8125rem; cursor: pointer; }
@@ -614,71 +726,128 @@
 :root body .app-shell .dex-v2-recovery-details input:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
 :root body .app-shell .dex-v2-recovery-details small { color: var(--text-secondary); line-height: 1.5; }
 :root body .app-shell .dex-v2-progress-transaction { display: inline-flex; align-items: center; width: fit-content; min-height: 32px; color: var(--brand-strong); font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; }
-/* One amount box: You send and Estimated receive share one border with a hairline between them.
-   The Buy/Sell switch sits on that hairline as a zero-height grid row. */
+/* CW-180. Two amount tiles with no border: the label and the balance on the first line, the amount and the token
+   on the second. The Buy/Sell switch sits on the gap between the tiles as a zero-height grid row. */
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts {
   display: grid;
   gap: 0;
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  background: var(--surface-base);
-}
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > :is(.dex-v2-amount-input, .dex-v2-quote-output) {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  min-height: 0;
-  padding: 12px 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > :is(.dex-v2-amount-input, .dex-v2-quote-output) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label held" "amount token";
+  align-items: center;
+  gap: 2px 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-base);
   box-shadow: none;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > .dex-v2-quote-output { border-top: 1px solid var(--border-subtle); }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > * > span:first-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > .dex-v2-quote-output {
+  grid-template-areas: "label held" "amount token" "note note";
+  margin-top: 4px;
 }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > .dex-v2-amount-input:focus-within { border-color: var(--border-emphasis); box-shadow: 0 0 0 1px var(--border-emphasis); }
+/* The tile border shows the focus of its one field. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > .dex-v2-amount-input > input:focus-visible { outline: 0; box-shadow: none; }
+/* The label and the token are children of one span; they take their own grid areas. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > * > span:first-child { display: contents; }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > * > span:first-child > strong {
+  grid-area: label;
   color: var(--text-secondary);
-  font-size: .875rem;
-  font-weight: 600;
+  font-size: .75rem;
+  font-weight: 500;
 }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts[data-delivered] > .dex-v2-quote-output > span:first-child > strong { color: var(--success); }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > * > span:first-child > small {
+  grid-area: token;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border-default);
+  padding: 0 12px;
+  border: 0;
   border-radius: 999px;
   background: var(--surface-interactive);
   color: var(--text-primary);
   font-size: .8125rem;
   font-weight: 600;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-balance {
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > * > :is(input, output) {
+  grid-area: amount;
+  min-width: 0;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 28px;
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-amount-balance, .dex-v2-amount-held) {
+  grid-area: held;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  min-height: 24px;
+  color: var(--text-secondary);
+  font-size: .75rem;
 }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-balance > small { color: var(--text-secondary); font-size: .75rem; overflow-wrap: anywhere; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-max:disabled { cursor: not-allowed; opacity: .55; }
+/* The App touch-size rule gives each button 44 px. The drawn part is smaller (::before), and the negative
+   margins keep the first tile line at 24 px. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-amount-max, .dex-v2-amount-refresh) {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-amount-max, .dex-v2-amount-refresh)::before { content: ""; position: absolute; z-index: -1; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-max {
+  margin-block: -10px;
+  padding: 0 10px;
+  color: var(--text-primary);
+  font-size: .75rem;
+  font-weight: 600;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-max::before { inset: 10px 0; border-radius: 999px; background: var(--brand-soft); }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-max:hover:not(:disabled)::before { background: var(--brand); }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-refresh {
+  display: inline-grid;
+  place-items: center;
+  margin: -10px -14px -10px -12px;
+  color: var(--text-tertiary);
+  padding: 0;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-refresh::before { inset: 9px; border-radius: 50%; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-refresh:hover:not(:disabled) { color: var(--text-primary); }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-refresh:hover:not(:disabled)::before { background: var(--surface-interactive); }
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-amount-max, .dex-v2-amount-refresh):disabled { cursor: not-allowed; opacity: .55; }
+/* One note line in every state, so the tile keeps its height. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-note { grid-area: note; display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 18px; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-note > small { color: var(--text-tertiary); font-size: .75rem; line-height: 1.5; }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-amounts > .dex-v2-current-direction {
   position: relative;
   z-index: 1;
   top: auto;
   left: auto;
   justify-self: center;
-  /* 44 px: the App touch-size minimum for every button. Half of it overlaps each box. */
+  /* 44 px: the App touch-size minimum. The ring has the page colour, so the switch reads as a cut in the 4 px gap
+     between the tiles. */
   width: 44px;
   height: 44px;
-  margin: -22px 0;
+  margin: -20px 0 -24px;
   padding: 0;
-  border: 1px solid var(--border-default);
+  border: 4px solid var(--surface-canvas);
   border-radius: 50%;
   background: var(--surface-interactive);
   transform: none;
@@ -718,10 +887,11 @@
   /* The height of a segmented control: 44 px buttons, 2 px padding and a 1 px border on each side.
      A fixed height, because the App touch-size rule sets min-height on every summary. */
   height: 50px;
-  padding: 0 12px;
-  border: 1px solid var(--border-default);
+  padding: 0 4px 0 12px;
+  /* CW-180: text with a chevron, no box, so the settings row has one boxed control. */
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--surface-base);
+  background: transparent;
   cursor: pointer;
 }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings > .dex-v2-current-advanced > summary :is(strong, span) { font-size: .8125rem; }
@@ -742,6 +912,97 @@
 }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings > .dex-v2-current-advanced[open] > summary { border: 0; border-radius: 0; }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings > .dex-v2-current-advanced[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+/* CW-181. The Slippage window. Open, it is one header row and one row of protections: the presets sit in the header
+   row next to the name, and the custom value is a field with its % unit. Each protection has its name, its field
+   with the unit and one short hint; on a wide panel the three share one row. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings { container-type: inline-size; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings > .dex-v2-current-advanced[open] > summary { padding-inline: 12px; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings > .dex-v2-current-advanced[open] > summary > strong { margin-right: auto; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-advanced > div { gap: 10px; padding: 12px; }
+/* With presets, the header row holds them. The header is then as wide as its name and chevron only, and the presets
+   start after it, so no control covers another. The selected preset shows the value; the header value hides. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-advanced:has(> div > .dex-v2-setting-presets) > div { border-top: 0; padding-top: 0; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-swap-settings > .dex-v2-current-advanced[open]:has(> div > .dex-v2-setting-presets) > summary { width: 96px; padding-inline: 12px 8px; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-advanced[open]:has(> div > .dex-v2-setting-presets) > summary > span { display: none; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-advanced > div > .dex-v2-setting-presets {
+  position: relative;
+  z-index: 1;
+  /* The header row is 50 px high; the presets (44 px) sit in it after the 96 px header. */
+  margin: -47px 0 3px 96px;
+  /* The custom field needs more width than a preset: its value and the % unit. */
+  grid-template-columns: repeat(3, minmax(44px, 1fr)) minmax(72px, 1.3fr);
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-setting-custom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--surface-interactive);
+  box-shadow: inset 0 -2px var(--brand-strong);
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: text;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-setting-custom:focus-within { outline: 2px solid #c4b5fd; outline-offset: -2px; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+  color: var(--text-primary);
+  padding: 0;
+  text-align: right;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-setting-custom > input { font: inherit; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input::placeholder { color: var(--text-tertiary); font-weight: 500; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input:disabled { opacity: .55; }
+/* Narrow panel: one protection in each row, the name and hint on the left, the field on the right. */
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protections { display: grid; gap: 8px; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 150px);
+  grid-template-areas: "name field" "hint field";
+  align-items: center;
+  gap: 2px 12px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child { display: contents; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child > strong { grid-area: name; align-self: end; color: var(--text-primary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child > small { grid-area: hint; align-self: start; color: var(--text-tertiary); font-size: .75rem; line-height: 1.35; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field {
+  grid-area: field;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  padding: 0 12px;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field:focus-within { border-color: var(--border-emphasis); box-shadow: 0 0 0 1px var(--border-emphasis); }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field > input { font: 600 .9375rem "Space Grotesk", sans-serif; }
+:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field > small { flex: 0 0 auto; color: var(--text-secondary); font-size: .75rem; white-space: nowrap; }
+/* Wide panel: the three protections share one row; each has its name above the field and its hint below. */
+@container (min-width: 440px) {
+  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "field" "hint"; align-items: start; gap: 4px; }
+  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child > strong { align-self: start; font-size: .75rem; color: var(--text-secondary); }
+}
 :root body .app-shell-dex-v2 section.dex-v2-current-pool .dex-v2-pool-amounts-section .dex-v2-current-fields label {
   display: grid;
   gap: 6px;
@@ -1327,12 +1588,7 @@
 }
 
 .app-shell-dex-v2 .dex-v2-current-status { margin: 0; text-align: center; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-progress.is-idle { padding: 0; margin: 0; border: 0; background: transparent; box-shadow: none; }
 /* Pending, verified and recovery states share one boundary and one set of facts. */
-:root body .app-shell .dex-v2-current-progress { display: grid; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--surface-base); }
-:root body .app-shell .dex-v2-current-progress > p { margin: 0; color: var(--text-secondary); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
-:root body .app-shell .dex-v2-current-progress .dex-v2-current-status { color: var(--text-primary); font-size: .875rem; font-weight: 500; text-align: left; }
-:root body .app-shell .dex-v2-current-progress .dex-v2-current-result { color: var(--text-primary); }
 :root body .app-shell .dex-v2-progress-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
 :root body .app-shell .dex-v2-progress-facts > div { display: grid; gap: 4px; min-width: 0; }
 :root body .app-shell .dex-v2-progress-facts dt { color: var(--text-secondary); font-size: .75rem; }
@@ -1424,17 +1680,6 @@
   border-color: var(--border-default);
   border-radius: 4px;
   box-shadow: none;
-}
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-amount-max {
-  flex: 0 0 auto;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--brand-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: .75rem;
-  font-weight: 600;
 }
 
 @media (min-width: 920.02px) {
@@ -1568,6 +1813,11 @@
 .dex-market-history-data table { min-width: 570px; width: 100%; border-collapse: collapse; }
 .dex-market-history-data th, .dex-market-history-data td { padding: 8px; border-bottom: 1px solid var(--approved-border-soft); text-align: left; }
 .dex-market-history-data caption { text-align: left; padding: 8px; }
+/* CW-181: the chart notes and the data table open with the table control of the chart header. */
+.dex-market-history-data { border-top: 1px solid var(--border-subtle); padding-top: 8px; }
+.dex-market-history-data[hidden] { display: none; }
+.dex-market-history-notes { display: grid; gap: 4px; padding: 0 0 8px; }
+.dex-market-history-notes > p { margin: 0; }
 /* Chart data, source disclosures and all chart controls remain available. */
 :root body .app-shell .dex-market-chart {
   background: var(--surface-canvas);
@@ -1604,8 +1854,10 @@
     height: clamp(758px, calc(100dvh - 142px), 898px);
     margin-top: -48px;
   }
+  /* 191px: the header rows above the chart, the page padding and the 1px line under the DEX tabs (CW-180). With 190px
+     the page was 1px longer than the screen and showed a scroll bar. */
   :root body .app-shell .dex-market-chart:not(.is-expanded) {
-    height: calc(100dvh - 190px);
+    height: calc(100dvh - 191px);
     min-height: 560px;
     max-height: 980px;
   }
@@ -1722,7 +1974,6 @@
 .app-shell-dex-v2 .dex-v2-empty-state { align-self: center; text-align: center; padding: 28px 12px; border: 1px dashed var(--approved-border); border-radius: 9px; color: #b7b2c4; }
 .app-shell-dex-v2 .dex-v2-empty-state h3 { font-size: 1rem; color: #eee8f6; }
 .app-shell-dex-v2 .dex-v2-pending-card { border: 1px solid #6f4fa0; padding: 18px; border-radius: 9px; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-current-actions + .current-swap-steps { margin-top: -2px; }
 
 @media (max-width: 920px) {
   :root body .app-shell-dex-v2 .dex-view-navigation > .dex-agent-link {

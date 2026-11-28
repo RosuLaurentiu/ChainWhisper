@@ -5,9 +5,8 @@ test.describe('private liquidity', () => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto('/dex');
     const swap = page.getByRole('region', { name: 'Private Swap', exact: true });
-    // Advanced protections are inside the Slippage settings.
+    // The protections are inside the Slippage settings.
     await swap.locator('.dex-v2-current-advanced > summary').click();
-    await swap.locator('.dex-v2-extra-settings > summary').click();
     await expect(swap.getByRole('button', { name: 'Fast', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(swap.getByText('Pools only', { exact: true })).toBeVisible();
     await expect(swap.getByLabel('Price limit', { exact: true })).toHaveValue('');

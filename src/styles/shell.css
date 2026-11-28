@@ -1761,6 +1761,25 @@ button:not(:disabled):active,
 :root body .app-shell .trading-market-change[data-price-state="stale"] strong,
 :root body .app-shell .trading-market-change[data-price-state="unavailable"] strong { color: #f6c466; }
 :root body .app-shell .trading-market-change:is([data-price-state="available"], [data-price-state="updating"]) strong { color: #55d6af; }
+/* CW-181. The age of the live Pool price is a ring next to the price. It empties over the 120 s that the price stays
+   valid and turns to the warning colour for the last 30 s. */
+:root body .app-shell .trading-market-change:has(> .trading-price-age) { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+:root body .app-shell .trading-market-change:has(> .trading-price-age) > span { grid-column: 1 / -1; }
+:root body .app-shell .trading-price-age { display: inline-grid; place-items: center; width: 18px; height: 18px; }
+:root body .app-shell .trading-price-age > svg { width: 18px; height: 18px; transform: rotate(-90deg); }
+:root body .app-shell .trading-price-age circle { fill: none; stroke-width: 2.5; }
+:root body .app-shell .trading-price-age circle:first-child { stroke: var(--border-subtle); }
+:root body .app-shell .trading-price-age circle:last-child {
+  stroke: #55d6af;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear, stroke 300ms ease-out;
+  animation: trading-price-age 2.4s ease-in-out infinite;
+}
+:root body .app-shell .trading-price-age[data-age="old"] circle:last-child { stroke: var(--warning); }
+@keyframes trading-price-age { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  :root body .app-shell .trading-price-age circle:last-child { animation: none; transition: none; }
+}
 :root body .app-shell .trading-market-token-details { margin-top: 12px; border-top: 1px solid var(--border-subtle); }
 :root body .app-shell .trading-market-token-details > summary { min-height: 40px; padding-block: 10px; display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; }
 /* CW-097. Market bar: owner decision 2026-11-18 removes the line right of the live price block. The DEX / P2P
@@ -2044,11 +2063,10 @@ button:not(:disabled):active,
   }
   :root body .app-shell-dex-v2 .trading-market-change > span { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
   :root body .app-shell-dex-v2 .trading-market-change > :is(strong, small) { flex: 0 0 auto; white-space: nowrap; }
-  :root body .app-shell-dex-v2 .trading-market-change:not([data-price-state="last-known"]) .trading-market-change-detail { display: none; }
   :root body .app-shell-dex-v2 .trading-market-change small { font-size: .75rem; }
   :root body .app-shell .trading-market-pair strong { font-size: .85rem; }
-  /* Last recorded price: the long "Recorded <date>" text wraps on the right so "COTI Testnet · Last Pool price" keeps
-     room; both stay inside the 36 px row. */
+  /* Last recorded price: the long "Recorded <date>" text wraps on the right so "Last Pool price" keeps room; both
+     stay inside the 36 px row. */
   :root body .app-shell-dex-v2 .trading-market-change[data-price-state="last-known"] > span { flex: 0 0 112px; min-width: 0; font-size: .75rem; }
   :root body .app-shell-dex-v2 .trading-market-change[data-price-state="last-known"] > small { flex: 1 1 0; min-width: 0; white-space: normal; text-align: right; line-height: 1.2; }
 }

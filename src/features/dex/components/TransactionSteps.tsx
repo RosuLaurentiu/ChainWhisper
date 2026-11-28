@@ -15,7 +15,7 @@ export type TransactionStepsModel = Readonly<{
   steps: readonly Readonly<{ label: string; state: StepState }>[];
 }>;
 
-const STATE_TEXT: Record<StepState, string> = { done: 'Complete', active: 'Current step', wallet: 'Waiting for your wallet', next: 'Not started', stopped: 'Stopped' };
+export const STEP_STATE_TEXT: Record<StepState, string> = { done: 'Complete', active: 'Current step', wallet: 'Waiting for your wallet', next: 'Not started', stopped: 'Stopped' };
 
 /** Inline step track for multi-step flows: one status line and one node per step. No window, no control. */
 export default function TransactionSteps({ label, model, className }: { label: string; model: TransactionStepsModel; className?: string }) {
@@ -27,7 +27,7 @@ export default function TransactionSteps({ label, model, className }: { label: s
         <span className="tx-steps-node" aria-hidden="true">{step.state === 'done' ? <Check size={10} strokeWidth={3.5} />
           : step.state === 'wallet' ? <Wallet size={10} strokeWidth={2.5} /> : step.state === 'stopped' ? <X size={10} strokeWidth={3.5} /> : index + 1}</span>
         <span className="tx-steps-label">{step.label}</span>
-        <span className="sr-only">: {STATE_TEXT[step.state]}</span>
+        <span className="sr-only">: {STEP_STATE_TEXT[step.state]}</span>
       </li>)}
     </ol>
   </section>;

@@ -107,7 +107,6 @@ test.describe('shared Trading Agent workspace', () => {
       await expect(page.locator('vite-error-overlay')).toHaveCount(0);
       await expect(swap.getByRole('button', { name: 'Fast', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await swap.locator('.dex-v2-current-advanced > summary').click();
-      await swap.locator('.dex-v2-extra-settings > summary').click();
       await expect(swap.getByText('Pools only', { exact: true })).toBeVisible();
       await swap.getByLabel('Minimum input fill', { exact: true }).fill('123');
       await expect(swap.getByLabel('Minimum input fill', { exact: true })).toHaveValue('123');
@@ -164,7 +163,6 @@ test.describe('shared Trading Agent workspace', () => {
     await expect(quote).toBeEnabled();
     await fixture.getByLabel('Maximum input', { exact: true }).fill('1');
     await fixture.locator('.dex-v2-current-advanced > summary').click();
-    await fixture.locator('.dex-v2-extra-settings > summary').click();
     await fixture.getByLabel('Price limit', { exact: true }).fill('1');
     await quote.click();
     const counts = () => page.evaluate(() => (window as unknown as { readTrialCounts: () => { checks: number; quoteCalls: number } }).readTrialCounts());

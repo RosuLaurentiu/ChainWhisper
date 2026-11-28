@@ -8,6 +8,8 @@ export type CurrentSwapStepInput=Readonly<{
  work?:Readonly<{completed?:number;total:number}>;reviewReady:boolean;delivered:boolean;scopeChanged:boolean;cancelledBeforeQuote?:boolean;
 }>;
 const ACTIVE_ROW:Record<string,string>={'Private inputs':'Sign','Token approval':'Approve','Request Quote':'Quote','Prepare Quote':'Quote','Review Quote':'Confirm','Accept':'Confirm','Complete swap':'Complete'};
+/** The cost line of a swap that has not started: the signatures of the private inputs and the Quote and Accept transactions (CW-181). */
+export const swapCostLine=(signatures:number)=>`${signatures+2} wallet confirmations · gas applies even with no fill`;
 /** Counts and states come from the existing wallet, receipt and private-state callbacks. */
 export function currentSwapStepsModel({inputs,restored,privacyReady,approval,quote,accept,stage,work,reviewReady,delivered,scopeChanged,cancelledBeforeQuote}:CurrentSwapStepInput):TransactionStepsModel{
  const stopped=scopeChanged||cancelledBeforeQuote||['error','expired','reverted','released','observed-expired'].includes(stage);
@@ -21,7 +23,7 @@ export function currentSwapStepsModel({inputs,restored,privacyReady,approval,quo
   ['Sign',...(approval!=='not-needed'?['Approve']:[]),'Quote','Confirm',...(delivered||stage==='settlement-pending'?['Complete']:[])];
  const title=scopeChanged?'Wallet or inputs changed':cancelledBeforeQuote?'Cancelled':delivered?(stage==='released'?'Refund confirmed':'Swap complete'):stopped?'Swap stopped':
   active==='Token approval'?'Approve token':active==='Request Quote'?'Getting your quote':active==='Prepare Quote'?'Preparing quote':active==='Review Quote'?'Quote ready':active==='Accept'?'Confirm swap':active==='Complete swap'?'Completing swap':
-  inputs.requesting?`Signature ${Math.min(inputs.completed+1,inputs.total)} of ${inputs.total}`:stage==='preparing'?'Preparing quote':restored?'Quote restored':`${inputs.total} signatures · 2 transactions · gas applies even with no fill`;
+  inputs.requesting?`Signature ${Math.min(inputs.completed+1,inputs.total)} of ${inputs.total}`:stage==='preparing'?'Preparing quote':restored?'Quote restored':swapCostLine(inputs.total);
  // Before the swap starts the title is enough; the track shows the steps.
  const detail=idle||delivered?'':scopeChanged?'Check your wallet and swap status.':cancelledBeforeQuote?'No quote was submitted.':stopped?'Check swap status before continuing.':
   inputs.requesting?'Confirm in your wallet':
@@ -43,6 +45,9 @@ export function currentSwapStepsModel({inputs,restored,privacyReady,approval,quo
  });
  return {title,detail,outcome,steps};
 }
+/** The model of a swap that has not started: every step waits. The swap panel shows it while the form is unlocked (CW-180). */
+export const idleSwapStepsModel=(input:CurrentSwapStepInput):TransactionStepsModel=>currentSwapStepsModel({...input,stage:'idle',restored:false,
+ inputs:{completed:0,total:input.inputs.total,requesting:false},approval:'conditional',quote:'next',accept:'next',reviewReady:false,delivered:false,scopeChanged:false,cancelledBeforeQuote:false});
 /** `status` is still passed by DexV2Page; the swap status message shows next to the form, so the track does not repeat it. */
 export default function CurrentSwapSteps(props:CurrentSwapStepInput&{status?:string|null}){
  return <TransactionSteps label="Swap steps" className="current-swap-steps" model={currentSwapStepsModel(props)} />;
