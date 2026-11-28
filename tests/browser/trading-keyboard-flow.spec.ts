@@ -90,24 +90,34 @@ test.describe('Trading keyboard acceptance flow', () => {
     await more.focus();
     await more.press('Enter');
     const walletMenu = page.getByRole('menu', { name: 'Wallet' });
-    const network = walletMenu.getByRole('menuitem', { name: /Network/i });
-    // While privacy is locked the menu starts on its privacy action, which is outside the utility rows.
-    // The arrow-key check starts at Network, the first utility row.
-    await expect(walletMenu.getByRole('menuitem').first()).toBeFocused();
+    // CW-179: the menu starts on the copy action of the wallet row. The Network row of this build shows the
+    // network and is not a menu item, so the arrow-key check starts at the row before Notifications.
+    const first = walletMenu.getByRole('menuitem').first();
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAccessibleName('Copy wallet address');
+    const notifications = walletMenu.getByRole('button', { name: /^Notifications/ });
+    const sound = walletMenu.getByRole('switch', { name: /Turn notification sound/i });
     // App finding (CW-170): when the privacy state settles while the menu is open, focus returns to the
     // first item. The sequence repeats until one pass completes without that reset.
     await expect(async () => {
-    await network.focus();
-    await expect(network).toBeFocused({ timeout: 1000 });
-    await network.press('ArrowDown');
-    expect(await page.evaluate(() => ({
-      ariaLabel: document.activeElement?.getAttribute('aria-label'),
-      role: document.activeElement?.getAttribute('role'),
-      text: document.activeElement?.textContent?.replace(/\s+/gu, ' ').trim()
-    }))).toEqual({ ariaLabel: null, role: null, text: 'NotificationsAll caught up' });
+    await first.focus();
+    for (let step = 0; step < 6 && !await notifications.evaluate(element => element === document.activeElement); step += 1) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await expect(notifications).toBeFocused({ timeout: 1000 });
     await page.keyboard.press('ArrowDown');
-    await expect(walletMenu.getByRole('switch', { name: /Turn notification sound/i })).toBeFocused({ timeout: 1000 });
+    await expect(sound).toBeFocused({ timeout: 1000 });
+    // Arrow keys stay in the menu: the step after the last item is the first item.
+    await walletMenu.getByRole('menuitem', { name: 'Disconnect' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(first).toBeFocused({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
+    // Tab closes the menu and puts focus on its button.
+    await page.keyboard.press('Tab');
+    await expect(walletMenu).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await more.press('Enter');
+    await expect(walletMenu).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
     await expect(walletMenu).toHaveCount(0);

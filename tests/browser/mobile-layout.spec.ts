@@ -441,7 +441,7 @@ test.describe('mobile layout polish', () => {
     await expect(page.locator('.top-header').getByRole('button', { name: /Copy wallet address/ })).toBeVisible();
     await expect(page.getByText('-- COTI', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Open Wallet menu', exact: true }).click();
-    await expect(page.getByRole('menu', { name: 'Wallet' }).getByRole('menuitem', { name: /Network/ })).toBeVisible();
+    await expect(page.getByRole('menu', { name: 'Wallet' }).getByText('Network', { exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 

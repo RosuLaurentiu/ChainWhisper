@@ -639,6 +639,21 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
       setNetworkSwitching(false);
     }
   }, [getConnectedProvider, networkSwitching]);
+  // CW-179: the wallet uses another network. Ask it to use the App network; the App network does not change.
+  const handleSwitchWalletNetwork = useCallback(async () => {
+    const provider = getConnectedProvider();
+    if (!provider || networkSwitching) return;
+    setNetworkSwitching(true);
+    setWalletOnboardingError('');
+    try {
+      await ensureCotiNetwork(provider);
+      await refreshWalletState(provider);
+    } catch (switchError) {
+      setWalletOnboardingError(getProviderErrorMessage(switchError, `The wallet did not switch to ${COTI_NETWORK.shortName}.`));
+    } finally {
+      setNetworkSwitching(false);
+    }
+  }, [ensureCotiNetwork, getConnectedProvider, networkSwitching, refreshWalletState, setWalletOnboardingError]);
   const generatedGroupJoinCodeForContext = getGeneratedGroupJoinCodeForContext(
     generatedGroupJoinCode,
     activeGroupId,
@@ -4345,6 +4360,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         setChatWalletMenuOpen(false);
         openCurrentAppHelp();
       }}
+      onSwitchWalletNetwork={() => {
+        setChatWalletMenuOpen(false);
+        void handleSwitchWalletNetwork();
+      }}
     />
   );
   const {
@@ -4363,6 +4382,14 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     injectedWalletOptions,
     isMobileLayout: isMobileNav,
     lastCopiedKey,
+    networkMismatch: walletUtilityNetworkMismatch,
+    networkName: COTI_NETWORK.shortName,
+    networkSwitching,
+    onOpenHelp: () => {
+      setChatWalletMenuOpen(false);
+      openCurrentAppHelp();
+    },
+    onSwitchNetwork: () => { void handleSwitchWalletNetwork(); },
     ownerAesReady,
     onAccountOnboarding: browserWalletSession && canUseAccountOnboarding(browserWalletSession)
       ? async () => {

@@ -170,7 +170,11 @@ test.describe('route wallet header policy', () => {
       await expect(page.locator('.sound-toggle-btn')).toHaveCount(0);
       await page.getByRole('button', { name: 'Open Wallet menu' }).click();
       const walletMenu = page.getByRole('menu', { name: 'Wallet' });
-      await expect(walletMenu.getByRole('menuitem', { name: /Network/i })).toBeVisible();
+      // CW-179: the menu starts with the wallet and a copy action; the Network row shows the network of this build.
+      await expect(walletMenu.getByRole('menuitem', { name: 'Copy wallet address' })).toBeVisible();
+      await expect(walletMenu.getByText('Privacy', { exact: true })).toBeVisible();
+      await expect(walletMenu.getByText('Network', { exact: true })).toBeVisible();
+      await expect(walletMenu.getByText('Coming soon')).toHaveCount(0);
       await expect(walletMenu.getByText('Notifications', { exact: true })).toBeVisible();
       await expect(walletMenu.getByRole('switch', { name: /Turn notification sound/i })).toBeVisible();
       await expect(walletMenu.getByRole('menuitem', { name: 'Help' })).toBeVisible();
