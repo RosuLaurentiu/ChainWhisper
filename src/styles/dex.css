@@ -1988,3 +1988,63 @@
     font-weight: 700;
   }
 }
+
+/* CW-182. Get test tokens, compact. The structure of the owner decision of 2026-11-18 stays: one check button, one row
+   for each token, one Details, confirmation tools under Status and recovery. The guidance and the check button share
+   one row, each token row is 44 px, and Details, Status and recovery and the Test COTI link share one footer row.
+   Buttons have one quiet pill style: the App touch size (44 px) holds a 32 px drawn part (::before). */
+:root body .app-shell-dex-v2 .dex-v2-token-funding[open] > summary { margin-bottom: 4px; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; container-type: inline-size; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-guidance { order: 1; flex: 1 1 0; min-width: 0; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-guidance > p { margin: 0; color: var(--text-secondary); font-size: .8125rem; line-height: 1.4; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-tools:not(.dex-v2-beta-token-footer) { order: 2; flex: 0 0 auto; margin-left: auto; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-guidance:empty { display: none; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-grid { order: 3; flex: 0 0 100%; margin-top: 0; border-radius: 6px; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-grid > .dex-v2-beta-token-card { min-height: 44px; padding: 0 6px 0 12px; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > header { display: flex; flex-direction: row; align-items: baseline; gap: 8px; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > header strong { font-size: .875rem; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card :is(header span, .dex-v2-beta-token-status) { color: var(--text-secondary); font-size: .8125rem; line-height: 1.35; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding :is(.dex-v2-beta-token-details, .dex-v2-beta-token-recovery) { order: 4; flex: 0 0 auto; margin-top: 0; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-recovery { order: 5; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding :is(.dex-v2-beta-token-details, .dex-v2-beta-token-recovery)[open] { flex-basis: 100%; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding :is(.dex-v2-beta-token-details, .dex-v2-beta-token-recovery) > summary { gap: 8px; padding-inline: 0; color: var(--text-secondary); font-size: .8125rem; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-footer { order: 6; flex: 0 1 auto; margin: 0 0 0 auto; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-footer a { color: var(--brand-strong); font-size: .8125rem; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens > p[role="status"] { order: 7; flex: 0 0 100%; margin: 0; color: var(--text-secondary); font-size: .8125rem; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens > p[role="status"]:empty { display: none; }
+/* With no guidance, the result message takes its place in the first row. */
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens:has(> .dex-v2-beta-token-guidance:empty) > p[role="status"] { order: 1; flex: 1 1 0; min-width: 0; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens button:not(.dex-v2-review-button) {
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0 14px;
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens button:not(.dex-v2-review-button)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: transparent;
+}
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens button:not(.dex-v2-review-button):hover:not(:disabled)::before { border-color: var(--border-emphasis); }
+/* A claim that the wallet can make now has the brand tint; a disabled one has the outline only. */
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > button:not(:disabled)::before { border-color: var(--brand-strong); background: var(--brand-soft); }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > button:hover:not(:disabled)::before { background: var(--brand); }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens button:not(.dex-v2-review-button):disabled { color: var(--text-tertiary); opacity: 1; }
+:root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-tokens button:not(.dex-v2-review-button):disabled::before { border-color: var(--border-subtle); }
+/* Narrow panel: the status sits under the symbol, so the claim button keeps its one line. */
+@container (max-width: 420px) {
+  :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-grid > .dex-v2-beta-token-card { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding-block: 4px; }
+  :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > header { grid-column: 1; grid-row: 1; }
+  :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > .dex-v2-beta-token-status { grid-column: 1; grid-row: 2; }
+  :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > button { grid-column: 2; grid-row: 1 / span 2; }
+}

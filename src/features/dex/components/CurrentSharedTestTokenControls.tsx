@@ -197,6 +197,7 @@ export default function CurrentSharedTestTokenControls({ sharedWalletSession, di
               : !current?.funds ? 'Check balances and refills before claiming tokens.' : '');
   // Owner decision 2026-11-18: one check button (private read when privacy is unlocked, else the public read),
   // one row per token, one Details for the panel, and confirmation tools under Status and recovery.
+  // CW-182: the same parts in a compact layout; see the CW-182 block of dex.css.
   const canReveal = privacyReady && Boolean(getFunds);
   const checkAll = () => { void (canReveal ? reveal() : check()); };
   const recoveryOpen = Boolean(!otherAction && (blocked || pending || hasPending));
@@ -241,6 +242,13 @@ export default function CurrentSharedTestTokenControls({ sharedWalletSession, di
           {' · '}{token.address}</dd></div>;
       })}</dl>
     </details>
+    {!(ownerRecovery && onInspect) ? <details className="dex-v2-beta-token-recovery" open={recoveryOpen || undefined}><summary>Status and recovery</summary>
+      <button type="button" disabled={!connected || !privacyReady || !getSender || busy || disabled || Boolean(otherAction)} onClick={() => { void reconcile(); }}>Check confirmation</button>
+      {recoveryOpen ? <><label>Existing beta funding transaction hash<input aria-label="Existing beta funding transaction hash" value={recoveryHash}
+        disabled={!connected || busy || disabled} onChange={event => setRecoveryHash(event.target.value)} placeholder="0x…" /></label>
+      <p>Enter the existing claim hash. Do not resend.</p></> : null}
+    </details> : null}
+    {/* CW-182: the footer follows Status and recovery; the three share one row. */}
     <div className="dex-v2-beta-token-tools dex-v2-beta-token-footer">{ownerRecovery && onInspect ? <button type="button" disabled={!connected || busy || disabled} onClick={() => {
       try { const target = readOwnerRecovery(readCurrentDexPendingAttempt(currentDexPendingStorage(recordScope))); if (target) onInspect(target.view); }
       catch (cause) { setResult({ scope: scope.current, message: cause instanceof Error ? cause.message : 'Saved action unavailable. Do not resend.' }); }
@@ -251,12 +259,6 @@ export default function CurrentSharedTestTokenControls({ sharedWalletSession, di
       }}>Open top-up recovery</button> : null}
       <a href={OFFICIAL_COTI_TESTNET_FAUCET_URL} target="_blank" rel="noopener noreferrer">Get Test COTI for gas</a>
     </div>
-    {!(ownerRecovery && onInspect) ? <details className="dex-v2-beta-token-recovery" open={recoveryOpen || undefined}><summary>Status and recovery</summary>
-      <button type="button" disabled={!connected || !privacyReady || !getSender || busy || disabled || Boolean(otherAction)} onClick={() => { void reconcile(); }}>Check confirmation</button>
-      {recoveryOpen ? <><label>Existing beta funding transaction hash<input aria-label="Existing beta funding transaction hash" value={recoveryHash}
-        disabled={!connected || busy || disabled} onChange={event => setRecoveryHash(event.target.value)} placeholder="0x…" /></label>
-      <p>Enter the existing claim hash. Do not resend.</p></> : null}
-    </details> : null}
     <p role="status">{current?.message || (busy ? 'Checking test tokens…' : '')}</p>
     <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)} />
   </section>;
