@@ -2,7 +2,6 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as poolInputs from '../../../lib/currentDexPoolFunding';
 import CurrentPoolWorkspace, { currentPoolIntent } from './CurrentPoolWorkspace';
-import PrivacyLockedNotice from '../../../shared/components/PrivacyLockedNotice';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import { readCurrentDexDisplay } from '../../../lib/currentDexDisplay';
 import { CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY } from '../../../lib/currentDexC1SwapPolicy';
@@ -117,39 +116,43 @@ describe('prepared Pool creation view', () => {
     expect(f.button('Preview deposit').props.disabled).toBe(false);
     f.props.sharedWalletSession = { ...f.props.sharedWalletSession, sessionOnboardInfo: {} };
     expect(f.button('Preview deposit').props.disabled).toBe(true);
-    const notice = () => elements(f.render()).find(element => element.type === PrivacyLockedNotice) as ReactElement<{ message: string; onUnlock?: () => unknown }> | undefined;
-    expect(notice()?.props.message).toBe('Your deposit preview is locked.');
-    expect(notice()?.props.onUnlock).toBeUndefined();
+    // CW-184: the locked state has no separate box; the status line names it and the main button unlocks.
+    const unlock = () => elements(f.render()).find(element => element.type === 'button' && text(element.props.children) === 'Unlock privacy');
+    expect(text(f.render())).toContain('Unlock privacy to preview your deposit.');
+    expect(unlock()).toBeUndefined();
     expect(text(f.render())).not.toContain('Unlock privacy with MetaMask');
     const unlockPrivacy = vi.fn(async () => undefined);
     f.props.sharedWalletSession = { ...f.props.sharedWalletSession, actions: { ...f.props.sharedWalletSession.actions, unlockPrivacy } } as SharedWalletSession;
-    notice()!.props.onUnlock!();
+    expect(elements(f.render()).some(element => element.type === 'button' && text(element.props.children) === 'Preview deposit')).toBe(false);
+    unlock()!.props.onClick!();
     expect(unlockPrivacy).toHaveBeenCalledTimes(1);
     expect(f.getPool).not.toHaveBeenCalled(); expect(f.getSender).not.toHaveBeenCalled(); expect(f.request).not.toHaveBeenCalled();
   });
   it('shows scoped creation steps without treating recovery as a ready position', () => {
     const f = fundingFixture(); hooks.states[10] = null;
     const current = () => text(elements(f.render()).find(element => element.props['aria-current'] === 'step')!);
-    expect(current()).toBe('1Preview');
+    // CW-184: the step bar gives each step its name and its state as text.
+    expect(current()).toBe('Preview: Current step');
     const preview = { amounts: { operation: 'add', used0: 1n, used1: 1n, unused0: 0n, unused1: 0n, mintedShares: 1n, ownedShares: 1n, toleranceN: 1n, toleranceD: 200n } };
     hooks.states[9] = { value: preview, scope: f.scope };
-    expect(current()).toBe('2Approve (0/2)');
+    expect(current()).toBe('Approve (0/2): Current step');
     hooks.states[10] = { value: f.funding, scope: f.scope };
-    expect(current()).toBe('2Approve (0/2)');
-    hooks.states[11] = [true, false]; expect(current()).toBe('2Approve (1/2)');
-    hooks.states[11] = [true, true]; expect(current()).toBe('3Deposit');
+    expect(current()).toBe('Approve (0/2): Current step');
+    hooks.states[11] = [true, false]; expect(current()).toBe('Approve (1/2): Current step');
+    hooks.states[11] = [true, true]; expect(current()).toBe('Deposit: Current step');
     hooks.states[13] = { phase: 'fund', scope: f.scope, recover: vi.fn() };
-    expect(current()).toBe('3Deposit');
+    expect(current()).toBe('Deposit: Current step');
     hooks.states[13] = null; hooks.states[10] = null; hooks.states[15] = 42n; hooks.refs[4].current = f.scope;
-    expect(current()).toBe('Done · Complete');
-    expect(text(f.render())).toContain('Approve · Complete');
-    hooks.states[6] = true; expect(current()).not.toContain('Done');
-    hooks.states[6] = false; hooks.states[16] = true; expect(current()).not.toContain('Done');
+    expect(elements(f.render()).some(element => element.props['aria-current'] === 'step')).toBe(false);
+    expect(text(f.render())).toContain('Done: Complete');
+    expect(text(f.render())).toContain('Approve: Complete');
+    hooks.states[6] = true; expect(text(f.render())).not.toContain('Done: Complete');
+    hooks.states[6] = false; hooks.states[16] = true; expect(text(f.render())).not.toContain('Done: Complete');
     hooks.states[10] = { value: f.funding, scope: f.scope }; hooks.states[17] = true;
     expect(elements(f.render()).some(element => element.props['aria-current'] === 'step')).toBe(false);
     expect(text(f.render())).toContain('Deposit stopped. Unused approvals cleared.');
     f.props.sharedWalletSession = { ...f.props.sharedWalletSession, walletAddress: `0x${'33'.repeat(20)}` };
-    expect(current()).toBe('1Preview');
+    expect(current()).toBe('Preview: Current step');
   });
   it.each(['unchanged', 'owner', 'pair'] as const)('handles a submitted preview when scope is %s during confirmation', async change => {
     hooks.allowNative = true; const f = fundingFixture(); hooks.states[10] = null;
@@ -256,9 +259,9 @@ describe('prepared Pool creation view', () => {
     const tree = f.render();
     expect(elements(tree).filter(element => element.type === 'input' && element.props['aria-label']?.endsWith('Pool budget')).map(element => element.props['aria-label']))
       .toEqual(pair.tokens.map(token => `${token.label} Pool budget`));
-    expect(text(tree)).toContain(`Starting price *${pair.tokens[0].label}/${pair.tokens[1].label}`);
+    expect(text(tree)).toContain(`Starting price${pair.tokens[0].label}/${pair.tokens[1].label}`);
     f.props.priceDisplayInverted = true;
-    expect(text(f.render())).toContain(`Starting price *${pair.tokens[1].label}/${pair.tokens[0].label}`);
+    expect(text(f.render())).toContain(`Starting price${pair.tokens[1].label}/${pair.tokens[0].label}`);
     expect(f.getPool).not.toHaveBeenCalled(); expect(f.getSender).not.toHaveBeenCalled();
   });
   // Owner decision 2026-11-18: the price and one amount fill the other amount; two amounts with no price fill the price.
@@ -269,7 +272,8 @@ describe('prepared Pool creation view', () => {
       Props & { value: string; onChange: (event: { target: { value: string } }) => void };
     const [quote, base] = [`${pair.tokens[0].label} Pool budget`, `${pair.tokens[1].label} Pool budget`];
     const order = elements(f.render()).filter(element => element.type === 'input').map(element => element.props['aria-label']);
-    expect(order.indexOf('Pool starting price')).toBeLessThan(order.indexOf(quote));
+    // Owner decision 2026-11-28 (CW-184): the amount tiles come first; the price row follows them.
+    expect(order.indexOf('Pool starting price')).toBeGreaterThan(order.indexOf(quote));
     field('Pool starting price').onChange({ target: { value: '2' } });
     field(base).onChange({ target: { value: '10' } });
     expect(field(quote).value).toBe('20');
@@ -306,7 +310,7 @@ describe('prepared Pool creation view', () => {
     f.props.priceDisplayInverted = false;
     expect(text(f.render())).toContain('Live Pool price, rounded.');
     // CW-140.08: with a live price the field is the deposit price, not only a starting price.
-    expect(text(f.render())).toContain(`Price *`);
+    expect(text(f.render())).not.toContain('Starting price');
     // A reference for another pair is not used.
     (f.props as { marketReference?: CurrentDexMarketReference }).marketReference =
       currentDexMarketReference({ status: 'empty', snapshot: await readCurrentDexDailyPrice({ provider: history.provider,

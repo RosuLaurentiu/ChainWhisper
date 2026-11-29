@@ -614,7 +614,9 @@
 :root body .app-shell .dex-v2-swap-steps > li[data-state="done"] > span:first-child { color: var(--text-secondary); }
 :root body .app-shell .dex-v2-swap-steps > li:is([data-state="active"], [data-state="wallet"], [data-state="stopped"]) > span:first-child { color: var(--text-primary); font-weight: 600; }
 :root body .app-shell .dex-v2-swap-steps > li[data-state="done"]::after { background: var(--brand-strong); }
-:root body .app-shell .dex-v2-swap-steps > li[data-state="active"]::after { background: var(--brand-strong); animation: dex-v2-swap-step 1.6s ease-in-out infinite; }
+:root body .app-shell .dex-v2-swap-steps > li[data-state="active"]::after { background: var(--brand-strong); }
+/* The current step moves only while the action runs. An idle form can mark its first step (Add liquidity). */
+:root body .app-shell .dex-v2-swap-steps[data-outcome="running"] > li[data-state="active"]::after { animation: dex-v2-swap-step 1.6s ease-in-out infinite; }
 :root body .app-shell .dex-v2-swap-steps > li[data-state="wallet"]::after { background: var(--warning); animation: dex-v2-swap-step 1.6s ease-in-out infinite; }
 :root body .app-shell .dex-v2-swap-steps > li[data-state="stopped"]::after { background: var(--danger); }
 :root body .app-shell .dex-v2-swap-steps[data-outcome="complete"] > li::after { background: var(--success); }
@@ -2086,4 +2088,126 @@
   :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > header { grid-column: 1; grid-row: 1; }
   :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > .dex-v2-beta-token-status { grid-column: 1; grid-row: 2; }
   :root body .app-shell-dex-v2 .dex-v2-token-funding .dex-v2-beta-token-card > button { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* CW-184. The Add liquidity form uses the swap panel design (owner decision 2026-11-28): amount tiles first, one row
+   for the price and the Pool spread, the step bar above the main button, one status row and one footer row. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer { display: grid; gap: 10px; border: 0; background: transparent; box-shadow: none; padding: 6px 0 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-section { margin: 0; border: 0; padding: 0; }
+/* Two amount tiles: the name on the first line, the amount and the token pill on the second. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section { display: grid; gap: 4px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section .dex-v2-current-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section .dex-v2-current-fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label label" "amount token";
+  align-items: center;
+  gap: 2px 10px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-base);
+  padding: 10px 14px;
+}
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section .dex-v2-current-fields label:focus-within { border-color: var(--border-emphasis); box-shadow: 0 0 0 1px var(--border-emphasis); }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section label > span { display: contents; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section label > span > strong {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--text-secondary);
+  font-size: .75rem;
+  font-weight: 500;
+}
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section label > span > small {
+  grid-area: token;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border-radius: 999px;
+  background: var(--surface-interactive);
+  color: var(--text-primary);
+  padding: 0 12px;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section label > input {
+  grid-area: amount;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+  color: var(--text-primary);
+  padding: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.625rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+/* The two hints are tile notes: 12 px, as the note line of the swap tiles. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section .dex-v2-activation-note { margin: 0; color: var(--text-tertiary); font-size: .75rem; line-height: 1.5; }
+/* The terms: price and spread in the first row, the price hint and the tolerance control in the second. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-terms { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section { display: contents; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > label { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > label > span { display: contents; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > label strong { order: 1; flex: 0 0 auto; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > label input {
+  order: 2;
+  flex: 0 1 132px;
+  min-width: 0;
+  width: 132px;
+  min-height: 44px;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  padding: 0 10px;
+  font: 600 .9375rem "Space Grotesk", sans-serif;
+  text-align: right;
+}
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > label small { order: 3; flex: 0 0 auto; color: var(--text-secondary); font-size: .75rem; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > p { grid-column: 1; grid-row: 2; margin: 0; color: var(--text-tertiary); font-size: .75rem; line-height: 1.5; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-fee-section { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 8px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-fee-section > header { display: flex; align-items: center; gap: 2px; margin: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-fee-section > header h3 { margin: 0; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-fee-section select { width: auto; min-height: 44px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings { grid-column: 2; grid-row: 2; justify-self: end; margin: 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings[open] { grid-column: 1 / -1; grid-row: 3; justify-self: stretch; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings > summary { min-height: 44px; gap: 6px; border: 0; background: transparent; padding: 0; color: var(--text-secondary); font-size: .8125rem; }
+/* The compact summary shows the value only: "Tolerance 1%". */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings > summary > :is(svg:first-child, strong) { display: none; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings > div { padding: 0 0 4px; }
+/* The open tolerance field: the name on the left, the field with the field style of the Slippage window on the right. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings > div > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings > div > label > span { color: var(--text-primary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings > div > label > input { flex: 0 1 150px; min-width: 0; width: 150px; min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-raised); color: var(--text-primary); padding: 0 12px; font: 600 .9375rem "Space Grotesk", sans-serif; text-align: right; }
+/* The main button takes the width that other buttons of its row leave. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-swap-main-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-swap-main-actions > .dex-v2-review-button { flex: 1 1 200px; width: auto; margin-top: 0; font-size: .875rem; font-weight: 700; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-swap-main-actions > .dex-v2-current-fields { flex: 1 1 100%; }
+/* The status row: the message and the cost note on the left, the Pool status check on the right. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-status-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-status-row > div { display: grid; gap: 2px; min-width: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-status-row p { margin: 0; text-align: left; overflow-wrap: anywhere; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-status-row .dex-v2-pool-preview-note { color: var(--text-tertiary); }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-status-row > .dex-v2-current-pool-status { width: auto; margin: 0; }
+/* The footer row: Status and recovery on the left, How liquidity works on the right; an open one takes the full width. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-footer { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 16px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-footer > details { flex: 0 0 auto; margin: 0; border: 0; padding: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-footer > details[open] { flex-basis: 100%; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-footer > details > summary { min-height: 44px; gap: 6px; padding: 0; color: var(--text-secondary); font-size: .8125rem; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-footer > .dex-v2-pool-help { margin-left: auto; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-footer > .dex-v2-pool-help[open] { margin-left: 0; }
+/* Phone: the spread takes its own row under the price. */
+@media (max-width: 520px) {
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-terms { grid-template-columns: minmax(0, 1fr); }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-fee-section { grid-column: 1; grid-row: 3; }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings { grid-column: 1; grid-row: 4; justify-self: start; }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings[open] { grid-row: 4; }
 }

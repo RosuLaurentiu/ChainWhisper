@@ -4,7 +4,7 @@ import TokenApprovalChoice, { useTokenApprovalMode } from '../../wallet/TokenApp
 import { MAX_TOKEN_ALLOWANCE } from '../../../lib/tokenAllowance';
 import { COTI_TESTNET_NETWORK } from '../../../lib/chainWhisperNetworks';
 import { useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Info, LockKeyhole, Settings2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, Info, LockKeyhole, RefreshCw, Settings2 } from 'lucide-react';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import { assertCurrentPoolFundingNativeAdmission } from '../../../lib/currentDexPoolSubmission';
 import { usesPackedPoolInputs } from '../../../lib/currentDexPoolFunding';
@@ -19,9 +19,9 @@ import { isVerifiedCurrentDexMarketReference, type CurrentDexMarketReference } f
 import type { CurrentPoolPreparedPreview } from '../../wallet/currentDexPoolFundingCapability';
 import TradeActionConfirmModal from '../../trading/components/TradeActionConfirmModal';
 import useTradeActionConfirmationState from '../../trading/hooks/useTradeActionConfirmationState';
-import PrivacyLockedNotice from '../../../shared/components/PrivacyLockedNotice';
 import './CurrentPoolWorkspace.css';
 import './TransactionSteps.css';
+import { TransactionStepBar, type TransactionStepsModel } from './TransactionSteps';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 export const CURRENT_POOL_SPREADS = ['0.1', '0.3', '0.5', '1', '2', '5', '10'] as const;
@@ -606,31 +606,35 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
           onClick={() => { void clearRecoveredApproval(index); }}>Clear unused {tokenLabels[index]} approval</button>)}
       </details> : null}
   </>;
+  // CW-184: the steps as the compact bar of the swap panel. The current step is marked; its bar moves only while the deposit runs.
+  const poolStepsModel: TransactionStepsModel = { title: '', detail: '', outcome: ready ? 'complete' : stopped ? 'stopped' : step > 0 || busy ? 'running' : 'idle',
+    steps: steps.map((label, index) => ({ label, state: index < step || (index === 3 && ready) ? 'done' : index === step ? 'active' : 'next' })) };
+  // The main button is the next action: connect the wallet, unlock privacy, then preview.
+  const entryButton = !sharedWalletSession?.walletAddress && sharedWalletSession?.actions?.connectBrowserWallet
+    ? <button className="dex-v2-review-button" type="button" disabled={busy} onClick={() => { void sharedWalletSession.actions!.connectBrowserWallet(sharedWalletSession.browserWalletId || undefined).catch(() => undefined); }}>Connect wallet</button>
+    : connected && !privacyReady && sharedWalletSession?.actions?.unlockPrivacy
+      ? <button className="dex-v2-review-button" type="button" disabled={busy || blocked || savedActionPending} onClick={() => { void sharedWalletSession.actions!.unlockPrivacy().catch(() => undefined); }}>Unlock privacy</button> : null;
   return <>
     <section className="dex-v2-pool-composer dex-v2-current-pool" aria-label="Current private Pool creation">
-      <header className="dex-v2-composer-heading"><h2>Add liquidity</h2><span className="dex-v2-pool-privacy-label"><LockKeyhole size={18} aria-hidden="true" />Private position</span></header>
-      {/* Owner decision 2026-11-18: the same step track as Swap (TransactionSteps markup and styles). */}
-      <section className="tx-steps dex-v2-pool-tx-steps" aria-label="Add liquidity steps"><ol className="tx-steps-track">{steps.map((label, index) => {
-        const done = index < step || (index === 3 && ready);
-        return <li key={index} data-state={done ? 'done' : index === step ? 'active' : 'next'} aria-current={index === step ? 'step' : undefined}>
-          <span className="tx-steps-node" aria-hidden="true">{done ? <Check size={10} strokeWidth={3.5} /> : index + 1}</span>
-          <span className="tx-steps-label">{label}</span>{done ? <span className="sr-only"> · Complete</span> : null}</li>;
-      })}</ol></section>
+      <header className="dex-v2-composer-heading sr-only"><h2>Add liquidity</h2><span className="dex-v2-pool-privacy-label"><LockKeyhole size={18} aria-hidden="true" />Private position</span></header>
       {stopped ? <p role="status">Deposit stopped. Unused approvals cleared.</p> : null}
-      {/* Owner decision 2026-11-18: the price comes first; it and one amount fill the other amount. */}
-      <section className="dex-v2-pool-section dex-v2-pool-price-section">
-          <label><span><strong>{livePoolPrice !== null ? 'Price' : 'Starting price'} <span aria-hidden="true">*</span></strong><small>{priceUnits}</small></span><input aria-label="Pool starting price" inputMode="decimal" placeholder="0.00" required
-            value={effectivePrice} disabled={fieldsDisabled} onChange={event => editPrice(event.target.value)} /></label>
-          <p>{livePoolPrice !== null ? 'Live Pool price, rounded. It fills the other amount. It sets the starting price only if this spread has no liquidity yet.'
-            : 'Fills the other amount. It sets the starting price only if this Pool has no liquidity yet.'}</p>
-      </section>
+      {/* CW-184 (owner decision 2026-11-28): the swap panel design. The two amounts come first as tiles. The price and
+          one amount fill the other amount (owner decision 2026-11-18). */}
       <section className="dex-v2-pool-section dex-v2-pool-amounts-section">
-        <header><h3>Deposit amounts</h3></header>
+        <header className="sr-only"><h3>Deposit amounts</h3></header>
         <div className="dex-v2-current-fields">
-          <label><span>{tokenLabels[0]}</span><input aria-label={`${tokenLabels[0]} Pool budget`} inputMode="decimal" placeholder="0" value={budget0} disabled={fieldsDisabled} onChange={event => editAmount(0, event.target.value)} /></label>
-          <label><span>{tokenLabels[1]}</span><input aria-label={`${tokenLabels[1]} Pool budget`} inputMode="decimal" placeholder="0" value={budget1} disabled={fieldsDisabled} onChange={event => editAmount(1, event.target.value)} /></label>
+          <label><span><strong>You deposit</strong><small>{tokenLabels[0]}</small></span><input aria-label={`${tokenLabels[0]} Pool budget`} inputMode="decimal" placeholder="0" value={budget0} disabled={fieldsDisabled} onChange={event => editAmount(0, event.target.value)} /></label>
+          <label><span><strong>You deposit</strong><small>{tokenLabels[1]}</small></span><input aria-label={`${tokenLabels[1]} Pool budget`} inputMode="decimal" placeholder="0" value={budget1} disabled={fieldsDisabled} onChange={event => editAmount(1, event.target.value)} /></label>
         </div>
-        <p className="dex-v2-activation-note">Enter one amount and the price, or both amounts. Unused amounts stay in your wallet.</p>
+        <p className="dex-v2-activation-note">Enter one amount; the price fills the other. Unused amounts stay in your wallet.</p>
+      </section>
+      {/* One row for the price and the Pool spread; the price hint and the tolerance control share the next row. */}
+      <div className="dex-v2-pool-terms">
+      <section className="dex-v2-pool-section dex-v2-pool-price-section">
+          <label><span><strong>{livePoolPrice !== null ? 'Price' : 'Starting price'}</strong><small>{priceUnits}</small></span><input aria-label="Pool starting price" inputMode="decimal" placeholder="0.00" required
+            value={effectivePrice} disabled={fieldsDisabled} onChange={event => editPrice(event.target.value)} /></label>
+          <p>{livePoolPrice !== null ? 'Live Pool price, rounded. It sets the starting price only if this spread has no liquidity yet.'
+            : 'It sets the starting price only if this Pool has no liquidity yet.'}</p>
       </section>
       <section className="dex-v2-pool-section dex-v2-pool-fee-section">
         <header><h3>Pool spread</h3><details className="dex-v2-pool-spread-info"><summary aria-label="About Pool spread"><Info size={17} aria-hidden="true" /></summary><p>Fixed for this Pool. The protocol fee is separate. To change spread, withdraw and deposit again.</p></details></header>
@@ -640,15 +644,19 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       <details className="dex-v2-setup dex-v2-pool-settings"><summary><Settings2 size={18} aria-hidden="true" /><strong>Settings</strong><span>Tolerance {tolerance}%</span><ChevronDown size={16} aria-hidden="true" /></summary><div>
           <label><span>Funding tolerance (%)</span><input aria-label="Pool funding tolerance" inputMode="decimal" value={tolerance} disabled={fieldsDisabled} onChange={event => setTolerance(event.target.value)} /></label>
       </div></details>
+      </div>
       {preview && previewWalletCurrent ? <aside className="dex-v2-strategy-preview" aria-label="Authenticated Pool preview">
         <header><span>PRIVATE PREVIEW</span><h2>{preview.value.amounts.operation === 'initialize' ? 'Initialize this Pool' : 'Add to this Pool'}</h2></header>
         <dl>{cardRows(preview.value.amounts).map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>
         {!validPreview ? <p role="alert">Pool terms or wallet session changed. Request a new preview.</p> : null}
       </aside> : null}
+      {/* The step bar with the step names, then the main button. The main button is the next action. */}
+      {TransactionStepBar({ label: 'Add liquidity steps', model: poolStepsModel })}
+      <div className="dex-v2-swap-main-actions">
       {preparedCandidate ? <>
         {canStartNewDeposit ? <button className="dex-v2-review-button" type="button" disabled={newDepositDisabled}
           onClick={startNewDeposit}>New deposit<ArrowRight size={21} aria-hidden="true" /></button> : null}
-        {!canStartNewDeposit && !validPreview && !validFunding && !scopedNft ? <button className="dex-v2-review-button" type="button"
+        {!canStartNewDeposit && !validPreview && !validFunding && !scopedNft ? entryButton ?? <button className="dex-v2-review-button" type="button"
           disabled={!connected || !privacyReady || !previewInputsValid || busy || blocked || savedActionPending || Boolean(funding) || nftId !== null}
           onClick={() => { void prepare(); }}>Preview deposit<ArrowRight size={21} aria-hidden="true" /></button> : null}
         {validPreview && !validFunding ? <button className="dex-v2-review-button" type="button"
@@ -660,25 +668,31 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
           <button className="dex-v2-review-button" type="button" disabled={!connected || busy || blocked || savedActionPending}
             onClick={() => { void approve(approvals[0] ? 1 : 0); }}>Approve exact {tokenLabels[approvals[0] ? 1 : 0]}</button> : null}
       </> : <>
-      <button className="dex-v2-review-button" type="button" disabled={!connected || !privacyReady || !previewInputsValid || busy || blocked || savedActionPending || Boolean(funding) || nftId !== null || validPreview} onClick={() => { void prepare(); }}>Preview deposit<ArrowRight size={21} aria-hidden="true" /></button>
+      {entryButton ?? <button className="dex-v2-review-button" type="button" disabled={!connected || !privacyReady || !previewInputsValid || busy || blocked || savedActionPending || Boolean(funding) || nftId !== null || validPreview} onClick={() => { void prepare(); }}>Preview deposit<ArrowRight size={21} aria-hidden="true" /></button>}
       {funding && validFunding ? <div className="dex-v2-current-fields">{([0, 1] as const).map(index => <button key={index} type="button"
         disabled={!connected || busy || blocked || savedActionPending || unfundedFailed || attemptComplete || approvals[index]} onClick={() => { void approve(index); }}>
         {approvals[index] ? `${tokenLabels[index]} approval verified` : `Approve exact ${tokenLabels[index]}`}</button>)}</div> : null}
       {preview || funding ? <button className="dex-v2-review-button" type="button" disabled={!connected || busy || blocked || savedActionPending || unfundedFailed || (!validPreview && !validFunding) || (Boolean(funding && validFunding) && !approvals.every(Boolean))}
         onClick={() => { void fund(); }}>{preparedCandidate && !validFunding ? 'Review funding and approvals' : 'Review and fund Pool'}<ArrowRight size={21} aria-hidden="true" /></button> : null}
       </>}
-      {!validPreview && !validFunding && !scopedNft ? <p className="dex-v2-pool-preview-note">Network gas applies · No tokens move</p> : null}
-      {!(messageScope.current === scope.current && message) && connected && !privacyReady
-        ? <PrivacyLockedNotice message="Your deposit preview is locked." disabled={busy}
-          onUnlock={sharedWalletSession?.actions?.unlockPrivacy ? () => sharedWalletSession.actions!.unlockPrivacy() : undefined} />
-        : <p className="dex-v2-activation-note" role="status">{(messageScope.current === scope.current && message) || (connected ? !previewInputsValid ? 'Enter both deposit amounts and a valid price and tolerance.' : 'Review your deposit before any tokens move.' : 'Connect your wallet on COTI Testnet to prepare this Pool.')}</p>}
-      {connected ? <button className="dex-v2-current-pool-status" type="button" disabled={busy} onClick={() => { void refresh(); }}>{positionPending?'Open the position':'Check Pool status'}</button> : null}
+      </div>
+      {/* The status row: the message and the cost note, then the Pool status check. */}
+      <div className="dex-v2-pool-status-row">
+        <div>
+          <p className="dex-v2-activation-note" role="status">{(messageScope.current === scope.current && message) || (connected ? !privacyReady ? 'Unlock privacy to preview your deposit.' : !previewInputsValid ? 'Enter both deposit amounts and a valid price and tolerance.' : 'Review your deposit before any tokens move.' : 'Connect your wallet on COTI Testnet to prepare this Pool.')}</p>
+          {!validPreview && !validFunding && !scopedNft ? <p className="dex-v2-pool-preview-note">Network gas applies · No tokens move</p> : null}
+        </div>
+        {connected ? positionPending ? <button className="dex-v2-current-pool-status" type="button" disabled={busy} onClick={() => { void refresh(); }}>Open the position</button>
+          : <AppTooltip text="Check Pool status"><button className="dex-v2-swap-check" type="button" disabled={busy} onClick={() => { void refresh(); }}><RefreshCw size={16} aria-hidden="true" /><span className="sr-only">Check Pool status</span></button></AppTooltip> : null}
+      </div>
+      <div className="dex-v2-pool-footer">
+      {preparedCandidate ? <details className="dex-v2-setup"><summary>Status and recovery</summary>{recovery}</details> : recovery}
       <details className="dex-v2-pool-help"><summary>How liquidity works<ChevronDown size={16} aria-hidden="true" /></summary><div>
         <p>Shared Full Range Pool. Your shares belong to a position NFT, not an LP token.</p>
         <p>Preview costs network gas but moves no tokens and creates no position. Deposit needs separate review, private balances and token approvals for both tokens.</p>
         <p>A starting price is required for preview. An existing Pool uses its reserve ratio.</p>
       </div></details>
-      {preparedCandidate ? <details className="dex-v2-setup"><summary>Status and recovery</summary>{recovery}</details> : recovery}
+      </div>
       {savedActionPending ? <p role="alert">{positionPending?'A position needs your attention before another deposit. Open the position to check its status. Nothing is resent.':'A saved action needs a status check. Open its status and recovery in History before a new deposit.'}</p> : null}
       {transactionHash ? <p className="dex-v2-activation-note dex-v2-pool-transaction">Transaction <AppTooltip text={transactionHash}><a href={`${COTI_TESTNET_NETWORK.blockExplorerUrl}/tx/${transactionHash}`}
         target="_blank" rel="noreferrer" aria-label={`View transaction ${transactionHash}`}>{transactionHash.slice(0, 6)}…{transactionHash.slice(-4)}</a></AppTooltip>

@@ -32,7 +32,9 @@ test.describe('private liquidity', () => {
     await expect(pool.getByLabel('Pool spread', { exact: true }).getByRole('option')).toHaveText(['0.1%', '0.3%', '0.5%', '1%', '2%', '5%', '10%']);
     await pool.getByLabel('Pool spread', { exact: true }).selectOption('2');
     await expect(pool.getByLabel('Pool spread', { exact: true })).toHaveValue('2');
-    await expect(pool.getByRole('button', { name: 'Preview deposit' })).toBeDisabled();
+    // CW-184: with no wallet the main button is the next action, Connect wallet; Preview deposit follows it.
+    await expect(pool.getByRole('button', { name: 'Connect wallet', exact: true })).toBeEnabled();
+    await expect(pool.getByRole('button', { name: 'Preview deposit' })).toHaveCount(0);
   });
 
   test('keeps swap and Pool protection fields free of horizontal overflow on mobile', async ({ page }) => {
