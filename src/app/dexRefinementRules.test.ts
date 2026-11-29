@@ -37,11 +37,14 @@ describe('one disclosure marker on DEX pages', () => {
 });
 
 describe('Limit entry and main button', () => {
-  it('puts amount and price in one box with a hairline, as the Swap amount box', () => {
-    expect(tokenRule('dex', '.dex-v2-limit-entry {')).toContain('border: 1px solid var(--border-default);');
-    expect(tokenRule('dex', '.dex-v2-limit-entry {')).toContain('border-radius: 6px;');
-    expect(tokenRule('dex', '.dex-v2-limit-entry > .dex-v2-limit-price-field {')).toContain('border-top: 1px solid var(--border-subtle);');
-    expect(tokenRule('dex', '.dex-v2-limit-entry input {')).toContain('font-size: 1.75rem;');
+  // Owner decision 2026-11-28 (CW-183): the Limit form uses the swap panel design.
+  it('puts amount and price in two filled tiles with no border, as the Swap amount tiles', () => {
+    expect(tokenRule('dex', '.dex-v2-limit-entry {')).toContain('border: 0;');
+    const tile = tokenRule('dex', '.dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) {');
+    expect(tile).toContain('background: var(--surface-base);');
+    expect(tile).toContain('border: 1px solid transparent;');
+    expect(tokenRule('dex', '.dex-v2-limit-entry > .dex-v2-limit-price-field {')).toContain('"note note"');
+    expect(tokenRule('dex', '.dex-v2-limit-entry input {')).toContain('font-size: 1.625rem;');
   });
 
   it('keeps the primary fill on the Limit main button: the secondary rule skips .dex-v2-review-button', () => {

@@ -951,7 +951,7 @@
   cursor: text;
 }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-setting-custom:focus-within { outline: 2px solid #c4b5fd; outline-offset: -2px; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input {
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input {
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
@@ -964,11 +964,11 @@
   text-align: right;
 }
 :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-setting-custom > input { font: inherit; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input::placeholder { color: var(--text-tertiary); font-weight: 500; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input:disabled { opacity: .55; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input::placeholder { color: var(--text-tertiary); font-weight: 500; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) :is(.dex-v2-setting-custom, .dex-v2-protection-field) > input:disabled { opacity: .55; }
 /* Narrow panel: one protection in each row, the name and hint on the left, the field on the right. */
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protections { display: grid; gap: 8px; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection {
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protections { display: grid; gap: 8px; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 150px);
   grid-template-areas: "name field" "hint field";
@@ -979,10 +979,10 @@
   background: transparent;
   padding: 0;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child { display: contents; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child > strong { grid-area: name; align-self: end; color: var(--text-primary); font-size: .8125rem; font-weight: 600; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child > small { grid-area: hint; align-self: start; color: var(--text-tertiary); font-size: .75rem; line-height: 1.35; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field {
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection > span:first-child { display: contents; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection > span:first-child > strong { grid-area: name; align-self: end; color: var(--text-primary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection > span:first-child > small { grid-area: hint; align-self: start; color: var(--text-tertiary); font-size: .75rem; line-height: 1.35; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection-field {
   grid-area: field;
   display: flex;
   align-items: center;
@@ -994,14 +994,14 @@
   background: var(--surface-raised);
   padding: 0 12px;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field:focus-within { border-color: var(--border-emphasis); box-shadow: 0 0 0 1px var(--border-emphasis); }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field > input { font: 600 .9375rem "Space Grotesk", sans-serif; }
-:root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection-field > small { flex: 0 0 auto; color: var(--text-secondary); font-size: .75rem; white-space: nowrap; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection-field:focus-within { border-color: var(--border-emphasis); box-shadow: 0 0 0 1px var(--border-emphasis); }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection-field > input { font: 600 .9375rem "Space Grotesk", sans-serif; }
+:root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection-field > small { flex: 0 0 auto; color: var(--text-secondary); font-size: .75rem; white-space: nowrap; }
 /* Wide panel: the three protections share one row; each has its name above the field and its hint below. */
 @container (min-width: 440px) {
-  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "field" "hint"; align-items: start; gap: 4px; }
-  :root body .app-shell-dex-v2 .dex-v2-current-swap .dex-v2-protection > span:first-child > strong { align-self: start; font-size: .75rem; color: var(--text-secondary); }
+  :root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  :root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "field" "hint"; align-items: start; gap: 4px; }
+  :root body .app-shell-dex-v2 :is(.dex-v2-current-swap, .dex-v2-current-limit) .dex-v2-protection > span:first-child > strong { align-self: start; font-size: .75rem; color: var(--text-secondary); }
 }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool .dex-v2-pool-amounts-section .dex-v2-current-fields label {
   display: grid;
@@ -1398,39 +1398,78 @@
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-fill-note { color: var(--text-secondary); font-size: .8rem; }
 /* CW-140.08: notes and status lines in the DEX forms read at 14 px or more. The chart keeps its own sizes. */
 :root body .app-shell-dex-v2 .dex-v2-form-column :is(p, [role="status"], [role="alert"]):not(.sr-only) { font-size: max(.875rem, 14px); }
-/* Limit: amount and price share one box with a hairline, as the Swap amount box; token labels are chips. */
+/* CW-183. The Limit form uses the swap panel design: two filled tiles with no border, the token and the pair as
+   pills, and the fill note inside the price tile. */
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry {
   display: grid;
-  overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  background: var(--surface-base);
-}
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) {
-  padding: 12px 14px;
+  gap: 4px;
+  overflow: visible;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > .dex-v2-limit-price-field { border-top: 1px solid var(--border-subtle); }
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > * > span > strong { color: var(--text-secondary); font-size: .875rem; font-weight: 600; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label label" "amount token";
+  align-items: center;
+  gap: 2px 10px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-base);
+  box-shadow: none;
+}
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > .dex-v2-limit-price-field { grid-template-areas: "label label" "amount token" "note note"; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field):focus-within { border-color: var(--border-emphasis); box-shadow: 0 0 0 1px var(--border-emphasis); }
+/* The label and the token are children of one span; they take their own grid areas. */
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > * > span { display: contents; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > * > span > strong {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--text-secondary);
+  font-size: .75rem;
+  font-weight: 500;
+}
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > * > span > small {
+  grid-area: token;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border-default);
+  padding: 0 12px;
+  border: 0;
   border-radius: 999px;
   background: var(--surface-interactive);
   color: var(--text-primary);
   font-size: .8125rem;
   font-weight: 600;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry input { min-height: 44px; font-size: 1.75rem; line-height: 1.25; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry input { grid-area: amount; min-width: 0; min-height: 44px; font-family: "Space Grotesk", sans-serif; font-size: 1.625rem; font-weight: 650; line-height: 1.2; }
+/* The tile border shows the focus of its one field. */
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry input:focus-visible { outline: 0; box-shadow: none; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry .dex-v2-limit-fill-note { grid-area: note; min-height: 18px; color: var(--text-tertiary); font-size: .75rem; line-height: 1.5; }
+/* The allowance button and the main button share one row, as the secondary swap actions do. */
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-swap-main-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-swap-main-actions > .dex-v2-review-button { flex: 1 1 200px; width: auto; margin-top: 0; font-size: .875rem; font-weight: 700; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-swap-main-actions > button:not(.dex-v2-review-button) { flex: 0 1 auto; font-size: .8125rem; font-weight: 600; }
+/* Phone: the allowance button takes its own full row above the main button. */
+@media (max-width: 520px) {
+  :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-swap-main-actions > button:not(.dex-v2-review-button) { flex: 1 1 100%; }
+}
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-step-note { margin: 0; min-height: 20px; color: var(--text-tertiary); }
+/* Advanced order settings and Status and recovery are plain rows with no divider lines. */
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] > .dex-v2-panel-fields > :is(.dex-v2-setup, .dex-owner-footer) { margin: 0; border: 0; padding: 0; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] > .dex-v2-panel-fields > :is(.dex-v2-setup, .dex-owner-footer) > summary { min-height: 44px; padding-block: 0; color: var(--text-secondary); font-size: .8125rem; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] > .dex-v2-panel-fields > .dex-v2-setup > div { gap: 8px; padding: 0 0 8px; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] > .dex-v2-panel-fields > .dex-v2-setup > div > p { color: var(--text-tertiary); }
 
 @media (min-width: 920.02px) and (max-height: 700px) {
   :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] > .dex-v2-panel-fields { gap: 8px; }
-  :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) { gap: 4px; padding: 8px 14px; }
+  :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) { padding: 8px 14px; }
 }
 
 @media (max-width: 920px) {

@@ -18,7 +18,7 @@ import useTradeActionConfirmationState from '../../trading/hooks/useTradeActionC
 import './CurrentPoolPositionsWorkspace.css';
 import CurrentOwnedLimits from './CurrentOwnedLimits';
 import CurrentLimitFills from './CurrentLimitFills';
-import CurrentLimitSteps from './CurrentLimitSteps';
+import CurrentLimitSteps, { currentLimitStepsModel, type CurrentLimitStepInput } from './CurrentLimitSteps';
 import { currentDexPendingStorage,readCurrentDexPendingAttempt } from '../../../lib/currentDexPendingAttempt';
 import { getProviderErrorMessage,isProviderActionRejected } from '../../../lib/appShared/core';
 export const currentLimitIntent=(sellToken0:boolean,amount:string,price:string,minimum:string)=>{
@@ -250,6 +250,10 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     {message?.scope===scope.current&&/another owner adapter/.test(message.text)?<p>{message.text}</p>:null}
     {hash&&message?.scope===scope.current?<p style={{overflowWrap:'anywhere'}}>Transaction {hash}</p>:null}
     </details>    </>;
+  const limitSteps:CurrentLimitStepInput={approvalStep:ownedDiscovery,approved:approvedScope===scope.current,created:creation?.scope===scope.current,
+    verified:verified?.scope===scope.current,live:pending?.scope===scope.current&&['limit-approval','limit-create','limit-snapshot'].includes(pending.phase)
+      ?pending.phase as 'limit-approval'|'limit-create'|'limit-snapshot':null};
+  const limitStepsModel=currentLimitStepsModel(limitSteps);
   return<section className="dex-v2-test-form dex-v2-current-pool-positions dex-v2-current-limit dex-owner-workspace" aria-busy={busy} aria-label={view==='create'?'Create limit order':'Manage limit orders'}>
     <div className="dex-v2-panel-fields" hidden={view!=='create'}>
     <header className="sr-only"><h2>Limit order</h2></header>
@@ -257,21 +261,25 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       {(['buy','sell']as const).map(side=><button key={side} type="button" aria-pressed={displayedSide===side} disabled={busy||blocked||savedActionPending} onClick={()=>setDirection(pair?(side==='sell'?baseIndex===0:baseIndex!==0):resolveCanonicalTradeActionSide(side,priceDisplayInverted)==='buy')}>{side==='buy'?'Buy':'Sell'} {displayedBase}</button>)}
     </div>
     <div className="dex-v2-limit-entry"><label className="dex-v2-limit-amount-field"><span><strong>You send</strong><small>{sold}</small></span><input aria-label="Limit offered budget" inputMode="decimal" placeholder="0" value={amount} disabled={busy||blocked} onChange={e=>setAmount(e.target.value)}/></label>
-    <label className="dex-v2-limit-price-field"><span><strong>Limit price</strong><small>{displayedQuote}/{displayedBase}</small></span><input aria-label="Limit exact price" inputMode="decimal" placeholder="0.00" value={price} disabled={busy||blocked} onChange={e=>setPrice(e.target.value)}/></label></div>
-    <p className="dex-v2-limit-fill-note">Receive {received} when matched at your price.</p>
+    <label className="dex-v2-limit-price-field"><span><strong>Limit price</strong><small>{displayedQuote}/{displayedBase}</small></span><input aria-label="Limit exact price" inputMode="decimal" placeholder="0.00" value={price} disabled={busy||blocked} onChange={e=>setPrice(e.target.value)}/>
+      {/* CW-183: the fill note is the note line of the price tile. */}
+      <small className="dex-v2-limit-fill-note">Receive {received} when matched at your price.</small></label></div>
     <details className="dex-v2-setup"><summary>Advanced order settings</summary><div>
-      <label>Minimum fill ({sold})<input aria-label="Limit maker minimum" inputMode="decimal" value={minimum} disabled={busy||blocked} onChange={e=>setMinimum(e.target.value)}/></label>
-      <p>A smaller fill is allowed only if it uses all remaining inventory. Proceeds stay claimable; they do not fund a reverse order.</p>
+      <label className="dex-v2-protection"><span><strong>Minimum fill</strong><small>A smaller fill is allowed only if it uses all remaining inventory.</small></span>
+        <span className="dex-v2-protection-field"><input aria-label="Limit maker minimum" inputMode="decimal" value={minimum} disabled={busy||blocked} onChange={e=>setMinimum(e.target.value)}/><small>{sold}</small></span></label>
+      <p>Proceeds stay claimable; they do not fund a reverse order.</p>
     </div></details>
+    {/* CW-183: the step bar, then one row with the allowance button and the main button, then the step text. */}
+    <CurrentLimitSteps {...limitSteps}/>
+    <div className="dex-v2-swap-main-actions">
+    {ownedDiscovery?<button type="button" disabled={!connected||!privacyReady||busy||blocked||savedActionPending} onClick={()=>{void approve('create');}}>Review exact order allowance</button>:null}
     {!sharedWalletSession?.walletAddress&&sharedWalletSession?.actions?.connectBrowserWallet
       ?<button className="dex-v2-review-button" type="button" disabled={busy} onClick={()=>{void sharedWalletSession.actions!.connectBrowserWallet(sharedWalletSession.browserWalletId||undefined).catch(()=>undefined);}}>Connect wallet</button>
       :connected&&!privacyReady&&sharedWalletSession?.actions?.unlockPrivacy
       ?<button className="dex-v2-review-button" type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void sharedWalletSession.actions!.unlockPrivacy().catch(()=>undefined);}}>Unlock privacy</button>
       :<button className="dex-v2-review-button" type="button" disabled={!connected||busy||blocked||savedActionPending} onClick={()=>{void create();}}>Review order</button>}
-    {ownedDiscovery?<button type="button" disabled={!connected||!privacyReady||busy||blocked||savedActionPending} onClick={()=>{void approve('create');}}>Review exact order allowance</button>:null}
-    <CurrentLimitSteps approvalStep={ownedDiscovery} approved={approvedScope===scope.current} created={creation?.scope===scope.current}
-      verified={verified?.scope===scope.current} live={pending?.scope===scope.current&&['limit-approval','limit-create','limit-snapshot'].includes(pending.phase)
-        ?pending.phase as 'limit-approval'|'limit-create'|'limit-snapshot':null}/>
+    </div>
+    <p className="dex-v2-limit-step-note" aria-live="polite">{limitStepsModel.title}{limitStepsModel.detail?` · ${limitStepsModel.detail}`:''}</p>
     {creation?.scope===scope.current?<><p>Minted NFT {creation.value.positionId.toString()}. Private terms verification is pending.</p><button type="button" disabled={busy||blocked} onClick={()=>{void snapshot();}}>Refresh private Limit result</button></>:null}
     {verified?.scope===scope.current?<p>Verified plain Limit NFT {verified.id.toString()}</p>:null}
     {view==='create'?recovery:null}

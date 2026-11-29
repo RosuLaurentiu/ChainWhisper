@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { STEP_STATE_TEXT, type TransactionStepsModel } from './TransactionSteps';
+import { TransactionStepBar, type TransactionStepsModel } from './TransactionSteps';
 
 /**
  * Presentation only (CW-180). The owning workspace keeps every action and safety guard.
@@ -11,12 +11,7 @@ import { STEP_STATE_TEXT, type TransactionStepsModel } from './TransactionSteps'
 
 /** Step segments above the main button: the step name over one thin bar for each step. The list adds no control. */
 export function CurrentSwapStepBar({ model }: { model: TransactionStepsModel }) {
-  return <ol className="dex-v2-swap-steps" aria-label="Swap steps" data-outcome={model.outcome}>
-    {model.steps.map(step => <li key={step.label} data-state={step.state}
-      aria-current={step.state === 'active' || step.state === 'wallet' ? 'step' : undefined}>
-      <span>{step.label}</span><span className="sr-only">: {STEP_STATE_TEXT[step.state]}</span>
-    </li>)}
-  </ol>;
+  return TransactionStepBar({ label: 'Swap steps', model });
 }
 
 type CurrentSwapStatusProps = {
