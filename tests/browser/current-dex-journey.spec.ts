@@ -505,12 +505,12 @@ async function openOwnedLimit(page:Page){
   await expect(orders.getByRole('button',{name:'Load private order',exact:true})).toBeEnabled();return orders;
 }
 const limitSubmitted='Limit owner action submitted. Check its exact canonical result before another request.';
-const limitRefreshed='Limit owner snapshot authenticated at its canonical receipt block.';
+const limitRefreshed='Amounts verified.';
 const limitCleared='Limit owner action verified. Private amount authority is cleared. Refresh again.';
 // The refresh is "Load private order"; the App verifies its snapshot itself. Each other owner action needs a status check.
 async function ownerLimitAction(page:Page,button:string,title:string,verify=true){
   const orders=ordersRegion(page),before=(await control(page).snapshot()).sends.length,refresh=button==='Load private order';
-  if(['Pause Limit','Resume Limit','Claim Limit proceeds'].includes(button))await openSection(orders,'More order controls');if(button==='Close Limit and return funds')await openSection(orders,'Close order');
+  if(['Pause Limit','Resume Limit','Claim Limit proceeds'].includes(button))await openSection(orders,'More');if(button==='Close Limit and return funds')await openSection(orders,'Close order');
   await orders.getByRole('button',{name:button,exact:true}).click();const modal=page.getByRole('dialog',{name:title,exact:true});await expect(modal).toBeVisible();expect((await control(page).snapshot()).sends).toHaveLength(before);
   await modal.getByRole('button',{name:'Continue',exact:true}).click();await expect(orders).toContainText(refresh?limitRefreshed:limitSubmitted);
   if(verify&&!refresh){await checkLimit(orders);await expect.poll(async()=>(await control(page).snapshot()).pending).toBeNull();}
@@ -525,23 +525,23 @@ for(const [direction,width]of [[true,1440],[false,390]]as const)test(`Limit owne
   const [offered,received]=direction?['HBR','BCN']:['BCN','HBR'],claim=width===390?'Claim Limit proceeds':'Claim proceeds';
   const orders=await ownedLimit(page,direction);
   // At 390 px the claim button is in "More order controls".
-  const claimButton=async()=>{if(width===390)await openSection(orders,'More order controls');return orders.getByRole('button',{name:claim,exact:true});};
+  const claimButton=async()=>{if(width===390)await openSection(orders,'More');return orders.getByRole('button',{name:claim,exact:true});};
   // Before the private refresh the App shows no amounts and no owner actions.
   await expect(orders).not.toContainText('Unspent');await expect(orders.getByRole('button',{name:claim,exact:true})).toHaveCount(0);
   await refreshLimit(page);await expect(orders).toContainText(`Unspent ${offered}0.0003`);await expect(orders).toContainText(`Claimable ${received}0.000007`);
-  await expect((await openSection(orders,'More order controls')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
+  await expect((await openSection(orders,'More')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
   await page.screenshot({path:info.outputPath(`limit-owner-resume-refresh-${width}.png`)});
   await ownerLimitAction(page,claim,'Claim Limit proceeds');await expect(orders).toContainText(limitCleared);await expect(orders).not.toContainText('Unspent');await expect((await openSection(orders,'Close order')).getByRole('button',{name:'Close Limit and return funds',exact:true})).toBeDisabled();
   expect((await control(page).snapshot()).limit.balances.slice(0,2)).toEqual(direction?['1007','1000']:['1000','1007']);
   await refreshLimit(page);await expect(orders).toContainText(`Claimable ${received}0.0`);await expect(orders).not.toContainText('0.000007');
   await ownerLimitAction(page,'Pause Limit','Pause plain Limit');await expect(orders).toContainText(limitCleared);await expect(orders).not.toContainText('Unspent');await expect(await claimButton()).toBeDisabled();
-  expect((await control(page).snapshot()).limit).toMatchObject({status:'1',coreLifecycle:'2',engineLifecycle:'2'});await expect((await openSection(orders,'More order controls')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
-  await refreshLimit(page);const controls=await openSection(orders,'More order controls');await expect(controls.getByRole('button',{name:'Pause Limit',exact:true})).toBeDisabled();await expect(controls.getByRole('button',{name:'Resume Limit',exact:true})).toBeEnabled();
+  expect((await control(page).snapshot()).limit).toMatchObject({status:'1',coreLifecycle:'2',engineLifecycle:'2'});await expect((await openSection(orders,'More')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
+  await refreshLimit(page);const controls=await openSection(orders,'More');await expect(controls.getByRole('button',{name:'Pause Limit',exact:true})).toBeDisabled();await expect(controls.getByRole('button',{name:'Resume Limit',exact:true})).toBeEnabled();
   await page.screenshot({path:info.outputPath(`limit-owner-paused-resume-${width}.png`)});
   const beforeResume=(await control(page).snapshot()).limit;await ownerLimitAction(page,'Resume Limit','Resume plain Limit');await expect(orders).toContainText(limitCleared);await expect(orders).not.toContainText('Unspent');
-  await expect((await openSection(orders,'More order controls')).getByRole('button',{name:'Pause Limit',exact:true})).toBeDisabled();await expect(await claimButton()).toBeDisabled();await expect((await openSection(orders,'More order controls')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
+  await expect((await openSection(orders,'More')).getByRole('button',{name:'Pause Limit',exact:true})).toBeDisabled();await expect(await claimButton()).toBeDisabled();await expect((await openSection(orders,'More')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
   expect((await control(page).snapshot()).limit).toEqual({...beforeResume,status:'0',coreLifecycle:'3',engineLifecycle:'3'});
-  await refreshLimit(page);await expect(orders).toContainText(`Unspent ${offered}0.0003`);const resumed=await openSection(orders,'More order controls');await expect(resumed.getByRole('button',{name:'Pause Limit',exact:true})).toBeEnabled();await expect(resumed.getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
+  await refreshLimit(page);await expect(orders).toContainText(`Unspent ${offered}0.0003`);const resumed=await openSection(orders,'More');await expect(resumed.getByRole('button',{name:'Pause Limit',exact:true})).toBeEnabled();await expect(resumed.getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
   await ownerLimitAction(page,'Close Limit and return funds','Close plain Limit');await expect(orders).toContainText('Limit proceeds and unspent inventory verified; NFT burn and closed owner tombstone verified.');await expect(orders).toContainText(`Unspent ${offered}0.0`);
   await expect(orders).toContainText('Closed Limit');await expect((await openSection(orders,'Close order')).getByRole('button',{name:'Close Limit and return funds',exact:true})).toBeDisabled();await expect(orders.getByRole('button',{name:'Load private order',exact:true})).toBeDisabled();
   const result=await control(page).snapshot();expect(result.limit).toEqual({id:'82',unspent:'0',proceeds:'0',closed:true,balances:direction?['1007','1300','1000','1000']:['1300','1007','1000','1000'],status:'0',coreLifecycle:'4',engineLifecycle:'4'});expect(result.sends.map(x=>[x.name,x.gasLimit])).toEqual([['privateOrderSnapshot','10000000'],['claimPrivateOrderProceeds','30000000'],['privateOrderSnapshot','10000000'],['managePrivateOrderStatus','10000000'],['privateOrderSnapshot','10000000'],['managePrivateOrderStatus','10000000'],['privateOrderSnapshot','10000000'],['closePrivateOrder','30000000']]);
@@ -747,7 +747,7 @@ async function openPositions(page: Page) {
 async function readLiquidityClaim(page:Page){
   const positions=await openPositions(page);
   await positions.getByRole('button',{name:'Open liquidity NFT 81',exact:true}).click();
-  await expect(positionStatus(positions)).toHaveText('Owner private claim verified at the canonical block.');
+  await expect(positionStatus(positions)).toHaveText('Amounts verified.');
   await expect(ownerClaim(positions)).toContainText('Private shares200');
   expect((await control(page).snapshot()).sends).toHaveLength(0);
   return positions;

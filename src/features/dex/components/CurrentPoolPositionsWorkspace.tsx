@@ -1,4 +1,9 @@
 import { wasCurrentDexUnsentReleased } from '../../../lib/currentDexSendBoundary';
+import { Info, RefreshCw } from 'lucide-react';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
+
+/** The limits of the approximate Pool rate of a position. */
+const POOL_RATE_HINT='Rounded down, from the last verified snapshot. Excludes spread, fees and price impact; not a live quote.';
 import { CURRENT_UNSENT_RELEASED_MESSAGE, currentDexRecordScope } from '../../../lib/currentDexDisplay';
 import { formatCurrentDexAveragePrice } from '../../../lib/currentDexPriceImpact';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -126,7 +131,7 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
         signedSnapshot&&producerHash.trim()?{producerHash:producerHash.trim()}:undefined);assertScope(captured);
       if('producerHash'in value&&typeof value.producerHash==='string')setProducerHash(value.producerHash);
       setSnapshot({value,scope:captured});setMessage(value.status===4n?'Position closed.':value.status===3n?'Activate privacy to manage this received position.':
-        value.amounts?'Owner private claim verified at the canonical block.':'Refresh private state to see your amounts.');
+        value.amounts?'Amounts verified.':'Refresh private state to see your amounts.');
     }catch(error){fail(error,captured);}finally{inFlight.current = false; setBusy(false);}
   };
   const produceSnapshot=async()=>{
@@ -431,17 +436,12 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
   const rate=value?.amounts&&tokens&&token0&&token1&&value.status!==4n&&value.amounts.shares>0n&&value.amounts.amount0>0n&&value.amounts.amount1>0n?
     formatCurrentDexAveragePrice({baseAmount:(baseIndex===0?value.amounts.amount0:value.amounts.amount1)*10n**BigInt(baseIndex===0?token1.decimals:token0.decimals),
       quoteAmount:(baseIndex===0?value.amounts.amount1:value.amounts.amount0)*10n**BigInt(baseIndex===0?token0.decimals:token1.decimals),baseToken:labels[baseIndex],quoteToken:labels[1-baseIndex]}):null;
-  return <section className="dex-v2-test-form dex-v2-current-pool-positions dex-owner-workspace" aria-busy={busy} aria-label="Current liquidity NFT positions">
-    <div className="dex-owner-split"><section className="dex-owner-index" aria-label="Position list">
-    {!managementNavigation?<header className="dex-owner-heading"><h2>Your positions</h2><p>Select a position to view and manage it.</p></header>:null}
-    {!connected&&!ownedDiscovery?<p>Connect the owner wallet on COTI Testnet to see your positions.</p>:null}
-    {ownedDiscovery?<CurrentOwnedPoolPositions managementNavigation={managementNavigation} session={sharedWalletSession} candidateKey={candidateKey} visible={visible} refreshToken={ownedRefresh} selectedId={id} disabled={busy||topUpOpen}
-      onSelect={positionId=>{setId(positionId.toString());setProducerHash('');setSnapshot(null);setExitPreview(null);void read(positionId);}}/>:null}
-    <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find a position by ID</summary><label>Position NFT ID<input aria-label="Liquidity NFT ID" inputMode="numeric" value={id} disabled={busy||topUpOpen} onChange={event=>setId(event.target.value)}/></label>
-      {signedSnapshot?<label>Verified funding or snapshot transaction (optional)<input aria-label="Liquidity snapshot transaction" value={producerHash} disabled={busy||topUpOpen} onChange={event=>setProducerHash(event.target.value)}/></label>:null}
-      <button type="button" disabled={!connected||busy||topUpOpen} onClick={()=>{void read();}}>Load private position</button></details>
-    </section><section className="dex-owner-detail" aria-label="Position details">
+  // CW-185: the amounts of the selected position also show in its list row. They come from its verified private read.
+  const positionSummary=value?.amounts?`${value.status===4n?'Paid out ':''}${format(value.amounts.amount0,0)} ${labels[0]} + ${format(value.amounts.amount1,1)} ${labels[1]} · ${CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}% spread`:undefined;
+  const positionDetail = <section className="dex-owner-detail" aria-label="Position details">
     <header className="dex-owner-heading"><h2>{current?`Position #${id}`:'Position details'}</h2></header>
+    {/* CW-185: the pair and the spread show under the heading. The same facts stay in the list below for screen readers. */}
+    {value&&tokens?<p className="dex-owner-detail-pair" aria-hidden="true">{labels[0]} / {labels[1]}{value.amounts?` · ${CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}% spread`:''}</p>:null}
     {selectedReview&&!selectedReview.reviewable&&!topUpOpen?<p className="dex-owner-progress dex-needs-attention" role="status">
       <strong>This position needs manual reconciliation.</strong> {currentPoolVerificationMessage(selectedReview.verificationFailure)}</p>:null}
     {heldTopUp&&!heldTopUp.reviewable&&!topUpOpen?<p className="dex-owner-progress dex-needs-attention" role="status">
@@ -454,18 +454,19 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
       (blocked||savedActionPending)&&!topUpOpen?<p role="note">{value?.status===4n?'Position closed. Use Check position status to reconcile the outstanding transaction before another verification request.':independentRefresh?'The old verification hold remains. You may review a new paid private refresh; spending actions stay locked. The old transaction will not be resent.':'A transaction is pending or needs verification. Actions remain locked. Do not resend.'}</p>:null}
     {!id?<p className="dex-owner-selection-empty">Select a position to see its details.</p>:null}
     {signedSnapshot&&(!ownedDiscovery||id)?<>{!ownedDiscovery?<p>{preparedCandidate?'Use an owned claim NFT and its confirmed funding or snapshot transaction. Private reads require its current owner proof.':'Use the new NFT ID from Add liquidity. Only that admitted claim can refresh or exit in this trial.'}</p>:null}
-      <button type="button" disabled={!connected||busy||(blocked||savedActionPending)&&!independentRefresh||topUpOpen||!id||(current&&(snapshot?.value.status===3n||snapshot?.value.status===4n&&!!snapshot.value.amounts))} onClick={()=>{void produceSnapshot();}}>
-        {current&&snapshot?.value.status===4n?'Review closed-claim verification':exitCandidate&&current&&snapshot?.value.status===1n&&!snapshot.value.amounts?'Review private amount verification':'Refresh this position'}</button></>:null}
+      <AppTooltip text="Refresh private amounts"><button type="button" className="dex-owner-private-refresh" data-compact={value?.amounts&&value.status===1n?'':undefined} disabled={!connected||busy||(blocked||savedActionPending)&&!independentRefresh||topUpOpen||!id||(current&&(snapshot?.value.status===3n||snapshot?.value.status===4n&&!!snapshot.value.amounts))} onClick={()=>{void produceSnapshot();}}>
+        <RefreshCw size={16} aria-hidden="true"/><span>{current&&snapshot?.value.status===4n?'Review closed-claim verification':exitCandidate&&current&&snapshot?.value.status===1n&&!snapshot.value.amounts?'Review private amount verification':'Refresh this position'}</span></button></AppTooltip></>:null}
     {value?<aside className="dex-v2-strategy-preview dex-owner-summary" aria-label="Owner private liquidity claim">
       {topUpOpen&&value.amounts?<p>Amounts from the last verified snapshot</p>:null}
-      <dl>{tokens?<div><dt>Token pair</dt><dd>{labels[0]} / {labels[1]}</dd></div>:null}
-        <div><dt>Status</dt><dd>{['None','Active','Paused','Awaiting privacy activation','Closed'][Number(value.status)]}</dd></div>
+      <dl>{tokens?<div className="sr-only"><dt>Token pair</dt><dd>{labels[0]} / {labels[1]}</dd></div>:null}
+        <div className="sr-only"><dt>Status</dt><dd>{['None','Active','Paused','Awaiting privacy activation','Closed'][Number(value.status)]}</dd></div>
         {value.status===4n?<div><dt>Private verification</dt><dd>{!value.amounts?'Closed-claim snapshot pending':snapshot?.closePayoutVerified?'Payout and zero remaining shares verified':'Closed snapshot verified. Original payout not independently verified in this session.'}</dd></div>:null}
-        {value.amounts?<><div><dt>Pool spread</dt><dd>{CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}%</dd></div>
+        {value.amounts?<><div className={tokens?'sr-only':undefined}><dt>Pool spread</dt><dd>{CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}%</dd></div>
           <div><dt>Private shares</dt><dd>{value.amounts.shares.toString()}</dd></div>
-          <div><dt>{labels[0]} {value.status===4n?'paid out':'entitlement'}</dt><dd>{format(value.amounts.amount0,0)}</dd></div><div><dt>{labels[1]} {value.status===4n?'paid out':'entitlement'}</dt><dd>{format(value.amounts.amount1,1)}</dd></div>
-          {rate!==null?<div><dt>Approximate Pool rate (snapshot)</dt><dd>{rate}</dd></div>:null}
-          </>:null}</dl>{rate!==null?<p>Derived from your private entitlements at the last verified snapshot. Integer rounding can affect this rate. It excludes spread, fees and price impact and is not a live quote.</p>:null}{!value.amounts?<p>{pending?.scope===scope.current&&pending.snapshot?'The submitted snapshot is pending verification. Do not request another.':value.status===4n?'Private verification is pending. A separate paid snapshot checks the closed claim and zero remaining shares. It does not withdraw funds again.':value.status===3n?'Activate claim privacy to continue.':'Private amounts are unavailable. Review a paid private refresh to verify them.'}</p>:null}</aside>:null}
+          <div className="dex-owner-amount"><dt>{labels[0]} {value.status===4n?'paid out':'entitlement'}</dt><dd>{format(value.amounts.amount0,0)}</dd></div><div className="dex-owner-amount"><dt>{labels[1]} {value.status===4n?'paid out':'entitlement'}</dt><dd>{format(value.amounts.amount1,1)}</dd></div>
+          {/* CW-185: the rate is one short fact. Its limits are in the hint of the information button. */}
+          {rate!==null?<div className="dex-owner-rate"><dt>Pool rate</dt><dd>≈ {rate.replace(' (rounded down)','')}<AppTooltip text={POOL_RATE_HINT}><button type="button" className="dex-owner-info" aria-label="About the Pool rate"><Info size={14} aria-hidden="true"/></button></AppTooltip></dd></div>:null}
+          </>:null}</dl>{!value.amounts?<p>{pending?.scope===scope.current&&pending.snapshot?'The submitted snapshot is pending verification. Do not request another.':value.status===4n?'Private verification is pending. A separate paid snapshot checks the closed claim and zero remaining shares. It does not withdraw funds again.':value.status===3n?'Activate claim privacy to continue.':'Private amounts are unavailable. Review a paid private refresh to verify them.'}</p>:null}</aside>:null}
     {value&&preparedCandidate&&!exitCandidate?<p>{
       'Partial withdrawal and transfer integration is incomplete.'} Close and top-up require exact accounting checks and a separate paid snapshot.</p>:null}
     {value&&preparedCandidate&&value.status===1n&&value.amounts&&producerHash&&value.poolTokens&&sharedWalletSession?<details className="dex-owner-action" name="pool-owner-actions" open={topUpOpen||undefined}><summary>Add liquidity</summary><CurrentPreparedPoolTopUpWorkspace
@@ -487,9 +488,9 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
       <label>{labels[0]}<input aria-label={preparedCandidate?`${labels[0]} minimum payout`:'Test token 1 minimum payout'} inputMode="decimal" value={minimum0} disabled={busy||blocked} onChange={event=>setMinimum0(event.target.value)}/></label>
       <label>{labels[1]}<input aria-label={preparedCandidate?`${labels[1]} minimum payout`:'Test token 0 minimum payout'} inputMode="decimal" value={minimum1} disabled={busy||blocked} onChange={event=>setMinimum1(event.target.value)}/></label>
     </div></details>
-    <p>Minimum payouts protect both tokens. A 100% withdrawal uses Close. Changing spread requires Close and a new deposit.</p>
+    <p>Minimum payouts protect both tokens. For 100% or a new spread, use Close position.</p>
     {exitCandidate?<><button type="button" disabled={!connected||busy||blocked||value.status!==1n||!value.amounts||value.amounts.shares===0n} onClick={()=>{void restoreWithdrawal();}}>Restore completed withdrawal preview</button>
-      <p>Restore checks the latest completed preview for the selected percentage. It needs no signature or transaction.</p>
+      <p>Restore needs no signature.</p>
       <button type="button" disabled={!connected||busy||blocked||value.status!==1n||!value.amounts||value.amounts.shares===0n} onClick={()=>{void previewWithdrawal();}}>Review private withdrawal preview</button>
       {validExitPreview&&exitPreview?<aside aria-label="Private withdrawal preview"><dl>
         <div><dt>{labels[0]} payout</dt><dd>{format(exitPreview.value.preview.amount0,0)}</dd></div>
@@ -514,7 +515,17 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
     {connected ? <button type="button" disabled={!getSender||busy||topUpOpen||context.chain!==Number(candidate.chainId)} onClick={()=>{void refresh();}}>Check position status</button> : null}
     {message&&messageScope.current===scope.current&&/another owner or adapter/.test(message)?<p>{message}</p>:null}
     {transactionHash?<p style={{overflowWrap:'anywhere'}}>Transaction {transactionHash}</p>:null}
-    </details>:null}    </section></div>
+    </details>:null}    </section>;
+  return <section className="dex-v2-test-form dex-v2-current-pool-positions dex-owner-workspace" aria-busy={busy} aria-label="Current liquidity NFT positions">
+    <div className="dex-owner-split"><section className="dex-owner-index" aria-label="Position list">
+    {!managementNavigation?<header className="dex-owner-heading"><h2>Your positions</h2><p>Select a position to view and manage it.</p></header>:null}
+    {!connected&&!ownedDiscovery?<p>Connect the owner wallet on COTI Testnet to see your positions.</p>:null}
+    {ownedDiscovery?<CurrentOwnedPoolPositions managementNavigation={managementNavigation} session={sharedWalletSession} candidateKey={candidateKey} visible={visible} refreshToken={ownedRefresh} selectedId={id} disabled={busy||topUpOpen}
+      onSelect={positionId=>{setId(positionId.toString());setProducerHash('');setSnapshot(null);setExitPreview(null);void read(positionId);}} selectedSummary={positionSummary}/>:null}
+    <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find a position by ID</summary><label>Position NFT ID<input aria-label="Liquidity NFT ID" inputMode="numeric" value={id} disabled={busy||topUpOpen} onChange={event=>setId(event.target.value)}/></label>
+      {signedSnapshot?<label>Verified funding or snapshot transaction (optional)<input aria-label="Liquidity snapshot transaction" value={producerHash} disabled={busy||topUpOpen} onChange={event=>setProducerHash(event.target.value)}/></label>:null}
+      <button type="button" disabled={!connected||busy||topUpOpen} onClick={()=>{void read();}}>Load private position</button></details>
+    </section>{positionDetail}</div>
     <TradeActionConfirmModal confirmation={confirmation} onCancel={()=>resolveConfirmation(false)} onConfirm={()=>resolveConfirmation(true)}/>
   </section>;
 }

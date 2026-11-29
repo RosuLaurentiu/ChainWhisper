@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Clock3, Coins, Layers3, ListOrdered } from 'lucide-react';
+import { ArrowLeftRight, Clock3, Coins, Layers3, ListOrdered, RefreshCw } from 'lucide-react';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 import { resolveBrowserWalletPrivacyState, type SharedWalletSession } from '../../../lib/walletSession';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import PrivacyLockedNotice from '../../../shared/components/PrivacyLockedNotice';
@@ -163,8 +164,10 @@ export default function CurrentDexActivity({ sharedWalletSession, candidateKey, 
   const shown = entries.filter(row => filter === 'All' || group(row.action) === filter);
   return <section className="dex-v2-activity-card" aria-label="Trade history"
     data-dex-activity-state={currentView?.state} data-dex-activity-phase={currentView?.phase} data-dex-activity-phase-at={currentView?.phaseAt}>
-    <header className="dex-owner-heading"><div><h2>{managementNavigation ? 'Manage' : 'History'}</h2><p>Your DEX activity. Open a row for details.</p>{currentView?.checkedAt?<p>Last checked {new Date(currentView.checkedAt).toLocaleTimeString()} · Refresh for new activity.</p>:null}</div><button type="button" disabled={!connected || !privacyReady || currentView?.state === 'loading'} onClick={() => setRefresh(value => value + 1)}>{currentView?.state === 'loading' ? 'Checking…' : 'Refresh history'}</button></header>
-    {managementNavigation}
+    {/* CW-185: one top row: the Manage views, the time of the last check and the refresh icon. */}
+    <header className="dex-owner-heading dex-owner-list-toolbar"><h2 className="sr-only">{managementNavigation ? 'Manage' : 'History'}</h2>{managementNavigation}
+      {currentView?.checkedAt?<span>Last checked {new Date(currentView.checkedAt).toLocaleTimeString()}</span>:null}
+      <AppTooltip text="Refresh history"><button type="button" className="dex-v2-swap-check" aria-label="Refresh history" disabled={!connected || !privacyReady || currentView?.state === 'loading'} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} aria-hidden="true" /><span className="sr-only">{currentView?.state === 'loading' ? 'Checking…' : 'Refresh history'}</span></button></AppTooltip></header>
     {storageError ? <p role="alert">{storageError}</p> : null}
     {pending ? <aside className="dex-v2-pending-card"><h3>Action needs a status check</h3>
       <p>{pending.phase.replace(/-/g, ' ')} · {pending.verificationBlocked ? 'Verification blocked' : 'Pending or uncertain'}</p>

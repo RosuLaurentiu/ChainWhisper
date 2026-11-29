@@ -1,4 +1,6 @@
 import { wasCurrentDexUnsentReleased } from '../../../lib/currentDexSendBoundary';
+import { RefreshCw } from 'lucide-react';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 import { CURRENT_UNSENT_RELEASED_MESSAGE, currentDexRecordScope } from '../../../lib/currentDexDisplay';
 import TokenApprovalChoice, { useTokenApprovalMode } from '../../wallet/TokenApprovalChoice';
 import { useRef,useState, type ReactNode } from 'react';
@@ -159,7 +161,7 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
   };
   const applyOwnerResult=(owner:CurrentLimitOwnerResult,capability:Awaited<ReturnType<typeof issueCurrentDexLimitCapability>>,captured:object)=>{
     assertScope(captured);setOwnerResult({value:owner,capability,scope:captured});setPending(null);setBlocked(false);
-    notice(owner.closed?'Limit proceeds and unspent inventory verified; NFT burn and closed owner tombstone verified.':owner.refreshRequired?'Limit owner action verified. Private amount authority is cleared. Refresh again.':'Limit owner snapshot authenticated at its canonical receipt block.');
+    notice(owner.closed?'Limit proceeds and unspent inventory verified; NFT burn and closed owner tombstone verified.':owner.refreshRequired?'Limit owner action verified. Private amount authority is cleared. Refresh again.':'Amounts verified.');
   };
   const ownerAction=async(action:CurrentLimitOwnerAction)=>{
     if(!connected||inFlight.current||busy||blocked||savedActionPending||!privacyReady||selectedOrder?.closed||currentOwner?.value.closed||(action==='resume'&&!ownerAdmission.resume))return;const captured=scope.current,capturedEdit=editInput.current;inFlight.current = true; setBusy(true);
@@ -254,6 +256,35 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     verified:verified?.scope===scope.current,live:pending?.scope===scope.current&&['limit-approval','limit-create','limit-snapshot'].includes(pending.phase)
       ?pending.phase as 'limit-approval'|'limit-create'|'limit-snapshot':null};
   const limitStepsModel=currentLimitStepsModel(limitSteps);
+  // CW-185: the amounts of the selected order also show in its list row. They come from its verified private read.
+  const orderSummary=currentOwner?.value.amounts?`${formatOwner(currentOwner.value.amounts.unspent,currentOwner.value.amounts.sellToken0?0:1)} ${ownerTokens[currentOwner.value.amounts.sellToken0?0:1]} left · ${formatOwner(currentOwner.value.amounts.proceeds,currentOwner.value.amounts.sellToken0?1:0)} ${ownerTokens[currentOwner.value.amounts.sellToken0?1:0]} to claim`:undefined;
+  const orderDetail = <section className="dex-owner-detail" aria-label="Order details">
+    <header className="dex-owner-heading"><h2>{managementNavigation&&ownerId?`Order #${ownerId}`:'Order details'}</h2></header>
+    {!ownerId?<p className="dex-owner-selection-empty">Select an order to see its details.</p>:null}
+    {ownerId?<p className="dex-owner-detail-pair">{managementPair?ownerTokens.join(' / '):`NFT ${ownerId}`}{selectedOrder?.closed||currentOwner?.value.closed?' · Closed Limit':''}</p>:null}
+    {(!ownedDiscovery||ownerId)?<AppTooltip text="Refresh private amounts"><button type="button" className="dex-owner-private-refresh" data-compact={currentOwner?.value.amounts?'':undefined} disabled={!connected||!privacyReady||busy||blocked||savedActionPending||!ownerId||currentOwner?.value.closed} onClick={()=>{void (selectedOrder?.closed?loadClosed():ownerAction('refresh'));}}><RefreshCw size={16} aria-hidden="true"/><span>Load private order</span></button></AppTooltip>:null}
+    {currentOwner?.value.amounts?<dl className="dex-v2-current-facts"><div className="dex-owner-amount"><dt>Unspent {ownerTokens[currentOwner.value.amounts.sellToken0?0:1]}</dt><dd>{formatOwner(currentOwner.value.amounts.unspent,currentOwner.value.amounts.sellToken0?0:1)}</dd></div><div className="dex-owner-amount"><dt>Claimable {ownerTokens[currentOwner.value.amounts.sellToken0?1:0]}</dt><dd>{formatOwner(currentOwner.value.amounts.proceeds,currentOwner.value.amounts.sellToken0?1:0)}</dd></div><div><dt>Private price ({ownerTokens[1]}/{ownerTokens[0]})</dt><dd>{currentOwner.value.amounts.priceDenominator.toString()}/{currentOwner.value.amounts.priceNumerator.toString()}</dd></div><div><dt>Maker minimum</dt><dd>{formatOwner(currentOwner.value.amounts.makerMinimum,currentOwner.value.amounts.sellToken0?0:1)}</dd></div></dl>:null}
+    {ownedDiscovery&&managementPair&&fillDisplayPair&&/^\d+$/.test(ownerId)&&BigInt(ownerId)>=8n&&BigInt(ownerId)<1n<<256n?<CurrentLimitFills session={sharedWalletSession} candidateKey={candidateKey}
+      selectedPair={managementPair.tokens.map(token=>token.address)as[string,string]} positionId={BigInt(ownerId)} visible={visible&&view==='manage'&&!busy&&!blocked&&!savedActionPending}
+      refreshToken={hash} baseToken={(priceDisplayInverted?fillDisplayPair.tokenOut:fillDisplayPair.tokenIn).address}/>:null}
+    {currentOwner ? <fieldset className="dex-v2-panel-fields dex-owner-actions" disabled={busy||blocked||savedActionPending}>
+    <button className="dex-desktop-only dex-owner-claim-primary" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim proceeds</button>
+    {ownedDiscovery&&currentOwner.value.amounts&&!currentOwner.value.closed&&!currentOwner.value.refreshRequired?<>
+      <details className="dex-owner-action dex-owner-fund-action" name="limit-owner-actions"><summary>Add funds</summary><div className="dex-v2-panel-fields"><label>Top-up amount ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit top-up amount" inputMode="decimal" value={topUp} disabled={busy||blocked||savedActionPending} onChange={e=>setTopUp(e.target.value)}/></label>
+      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void approve('topup');}}>Review exact top-up allowance</button>
+      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('topup');}}>Review top-up</button></div></details>
+      <details className="dex-owner-action dex-owner-edit-action" name="limit-owner-actions"><summary>Edit price</summary><div className="dex-v2-panel-fields"><label>New price ({ownerTokens[1]}/{ownerTokens[0]})<input aria-label="Limit new exact price" inputMode="decimal" value={editPrice} disabled={busy||blocked||savedActionPending} onChange={e=>setEditPrice(e.target.value)}/></label>
+      <label>New minimum fill ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit new maker minimum" inputMode="decimal" value={editMinimum} disabled={busy||blocked||savedActionPending} onChange={e=>setEditMinimum(e.target.value)}/></label>
+      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('reprice');}}>Review new price</button></div></details>
+    </>:null}
+    <details className="dex-owner-action" name="limit-owner-actions"><summary><span className="dex-desktop-only">More</span><span className="dex-mobile-only">Claim proceeds and manage</span></summary><div className="dex-v2-panel-fields"><button className="dex-mobile-only" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim Limit proceeds</button>
+    <button type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.status!==0n||busy||blocked} onClick={()=>{void ownerAction('pause');}}>Pause Limit</button>
+    <button type="button" disabled={!ownerAdmission.resume||!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.status!==1n||busy||blocked} onClick={()=>{void ownerAction('resume');}}>Resume Limit</button>
+    {!currentOwner.value.closed?<p>Refresh private amounts after each action.</p>:null}
+    </div></details><details className="dex-owner-action dex-owner-danger dex-owner-close-action" name="limit-owner-actions"><summary>Close order</summary><div className="dex-v2-panel-fields"><button type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('close');}}>Close Limit and return funds</button></div></details>
+    </fieldset> : null}
+    {view==='manage'?recovery:null}
+    </section>;
   return<section className="dex-v2-test-form dex-v2-current-pool-positions dex-v2-current-limit dex-owner-workspace" aria-busy={busy} aria-label={view==='create'?'Create limit order':'Manage limit orders'}>
     <div className="dex-v2-panel-fields" hidden={view!=='create'}>
     <header className="sr-only"><h2>Limit order</h2></header>
@@ -288,35 +319,9 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     <section className="dex-owner-index" aria-label="Order list">
     {!managementNavigation?<header className="dex-owner-heading"><h2>My orders</h2><p>Select an order to view and manage it.</p></header>:null}
     {ownedDiscovery?<CurrentOwnedLimits managementNavigation={managementNavigation} session={sharedWalletSession} candidateKey={candidateKey} selectedPair={pair!.tokens.map(token=>token.address)as[string,string]} visible={visible&&view==='manage'} disabled={busy||blocked||savedActionPending}
-      selectedId={ownerId} refreshToken={`${hash}:${ownerResult?.value.context??''}:${creation?.value.positionId??''}`} onSelect={order=>{setOwnerId(order.positionId.toString());setOwnerPair(order.poolTokens);setSelectedOrder({id:order.positionId,closed:order.closed,context:order.context});setOwnerResult(null);setMessage(null);setHash('');setTopUp('');setEditPrice('');setEditMinimum('0');}}/>:null}
+      selectedId={ownerId} refreshToken={`${hash}:${ownerResult?.value.context??''}:${creation?.value.positionId??''}`} onSelect={order=>{setOwnerId(order.positionId.toString());setOwnerPair(order.poolTokens);setSelectedOrder({id:order.positionId,closed:order.closed,context:order.context});setOwnerResult(null);setMessage(null);setHash('');setTopUp('');setEditPrice('');setEditMinimum('0');}} selectedSummary={orderSummary}/>:null}
     <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find an order by ID</summary><label>Limit position NFT<input aria-label="Limit owner NFT ID" value={ownerId} disabled={busy||blocked} onChange={e=>{setOwnerId(e.target.value);setOwnerPair(null);setSelectedOrder(null);setOwnerResult(null);setTopUp('');setEditPrice('');setEditMinimum('0');}}/></label></details>
-    </section><section className="dex-owner-detail" aria-label="Order details">
-    <header className="dex-owner-heading"><h2>{managementNavigation&&ownerId?`Order #${ownerId}`:'Order details'}</h2></header>
-    {!ownerId?<p className="dex-owner-selection-empty">Select an order to see its details.</p>:null}
-    {ownerId?<p>NFT {ownerId}{managementPair?` · ${ownerTokens.join('/')}`:''}{selectedOrder?.closed||currentOwner?.value.closed?' · Closed Limit':''}</p>:null}
-    {(!ownedDiscovery||ownerId)?<button type="button" disabled={!connected||!privacyReady||busy||blocked||savedActionPending||!ownerId||currentOwner?.value.closed} onClick={()=>{void (selectedOrder?.closed?loadClosed():ownerAction('refresh'));}}>Load private order</button>:null}
-    {currentOwner?.value.amounts?<dl className="dex-v2-current-facts"><div><dt>Unspent {ownerTokens[currentOwner.value.amounts.sellToken0?0:1]}</dt><dd>{formatOwner(currentOwner.value.amounts.unspent,currentOwner.value.amounts.sellToken0?0:1)}</dd></div><div><dt>Claimable {ownerTokens[currentOwner.value.amounts.sellToken0?1:0]}</dt><dd>{formatOwner(currentOwner.value.amounts.proceeds,currentOwner.value.amounts.sellToken0?1:0)}</dd></div><div><dt>Private price ({ownerTokens[1]}/{ownerTokens[0]})</dt><dd>{currentOwner.value.amounts.priceDenominator.toString()}/{currentOwner.value.amounts.priceNumerator.toString()}</dd></div><div><dt>Maker minimum</dt><dd>{formatOwner(currentOwner.value.amounts.makerMinimum,currentOwner.value.amounts.sellToken0?0:1)}</dd></div></dl>:null}
-    {ownedDiscovery&&managementPair&&fillDisplayPair&&/^\d+$/.test(ownerId)&&BigInt(ownerId)>=8n&&BigInt(ownerId)<1n<<256n?<CurrentLimitFills session={sharedWalletSession} candidateKey={candidateKey}
-      selectedPair={managementPair.tokens.map(token=>token.address)as[string,string]} positionId={BigInt(ownerId)} visible={visible&&view==='manage'&&!busy&&!blocked&&!savedActionPending}
-      refreshToken={hash} baseToken={(priceDisplayInverted?fillDisplayPair.tokenOut:fillDisplayPair.tokenIn).address}/>:null}
-    {currentOwner ? <fieldset className="dex-v2-panel-fields dex-owner-actions" disabled={busy||blocked||savedActionPending}>
-    <button className="dex-desktop-only dex-owner-claim-primary" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim proceeds</button>
-    {ownedDiscovery&&currentOwner.value.amounts&&!currentOwner.value.closed&&!currentOwner.value.refreshRequired?<>
-      <details className="dex-owner-action dex-owner-fund-action" name="limit-owner-actions"><summary>Add funds</summary><div className="dex-v2-panel-fields"><label>Top-up amount ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit top-up amount" inputMode="decimal" value={topUp} disabled={busy||blocked||savedActionPending} onChange={e=>setTopUp(e.target.value)}/></label>
-      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void approve('topup');}}>Review exact top-up allowance</button>
-      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('topup');}}>Review top-up</button></div></details>
-      <details className="dex-owner-action dex-owner-edit-action" name="limit-owner-actions"><summary>Edit price</summary><div className="dex-v2-panel-fields"><label>New price ({ownerTokens[1]}/{ownerTokens[0]})<input aria-label="Limit new exact price" inputMode="decimal" value={editPrice} disabled={busy||blocked||savedActionPending} onChange={e=>setEditPrice(e.target.value)}/></label>
-      <label>New minimum fill ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit new maker minimum" inputMode="decimal" value={editMinimum} disabled={busy||blocked||savedActionPending} onChange={e=>setEditMinimum(e.target.value)}/></label>
-      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('reprice');}}>Review new price</button></div></details>
-    </>:null}
-    <details className="dex-owner-action" name="limit-owner-actions"><summary><span className="dex-desktop-only">More order controls</span><span className="dex-mobile-only">Claim proceeds and manage</span></summary><div className="dex-v2-panel-fields"><button className="dex-mobile-only" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim Limit proceeds</button>
-    <button type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.status!==0n||busy||blocked} onClick={()=>{void ownerAction('pause');}}>Pause Limit</button>
-    <button type="button" disabled={!ownerAdmission.resume||!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.status!==1n||busy||blocked} onClick={()=>{void ownerAction('resume');}}>Resume Limit</button>
-    {!currentOwner.value.closed?<p>Refresh private amounts after each action.</p>:null}
-    </div></details><details className="dex-owner-action dex-owner-danger dex-owner-close-action" name="limit-owner-actions"><summary>Close order</summary><div className="dex-v2-panel-fields"><button type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('close');}}>Close Limit and return funds</button></div></details>
-    </fieldset> : null}
-    {view==='manage'?recovery:null}
-    </section></div>
+    </section>{orderDetail}</div>
     <TradeActionConfirmModal confirmation={confirmation} onCancel={()=>resolveConfirmation(false)} onConfirm={()=>resolveConfirmation(true)}
       details={confirmation?.title==='Approve Limit token'?<TokenApprovalChoice
         token={confirmation.summaryRows.some(row=>row.label==='Order amount')?sold:ownerTokens[currentOwner?.value.amounts?.sellToken0?0:1]} spender={c.core}

@@ -21,10 +21,11 @@ function fixture(){
 }
 afterEach(()=>{hooks.states=[];hooks.refs=[];hooks.effect=null;vi.clearAllMocks();});
 describe('My Orders current wallet list',()=>{
-  it('places management navigation between the toolbar and items',async()=>{
+  // CW-185: the Manage views are in the top row, before the refresh control; the Manage title is for screen readers.
+  it('places management navigation in the top row, before the items',async()=>{
     const f=fixture();f.props.managementNavigation=<nav>Manage navigation</nav>;await f.load();const html=f.render();
-    expect(html).toContain('<h2>Manage</h2>');expect(html).toContain('Orders, positions and activity');
-    expect(html.indexOf('Refresh ')).toBeLessThan(html.indexOf('Manage navigation'));expect(html.indexOf('Manage navigation')).toBeLessThan(html.indexOf('dex-owner-list-items'));
+    expect(html).toContain('<h2 class="sr-only">Manage</h2>');expect(html).not.toContain('Orders, positions and activity');
+    expect(html.indexOf('Manage navigation')).toBeLessThan(html.indexOf('Refresh '));expect(html.indexOf('Manage navigation')).toBeLessThan(html.indexOf('dex-owner-list-items'));
   });
   it('lists owned orders with their pair and no private amount or routine ID input',async()=>{
     const f=fixture();await f.load();expect(f.render()).toContain('Open Limit NFT 43');

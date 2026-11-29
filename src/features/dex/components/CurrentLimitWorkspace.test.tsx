@@ -75,7 +75,7 @@ describe('current exact Limit form',()=>{
     expect(f.sender.submitLimitOwner).toHaveBeenCalledOnce();expect(hooks.states[5]).toBe(true);expect(hooks.states[6]).toBe(true);expect(f.button('Load private order').props.disabled).toBe(true);expect(f.button('Check Limit status').props.disabled).toBe(true);
     f.button('Check Limit status').props.onClick!();expect(f.recover).toHaveBeenCalledOnce();
     resolve(f.result);await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
-    expect(hooks.states[6]).toBe(false);expect(hooks.states[13]).toBe(null);expect(text(f.render())).toContain('Limit owner snapshot authenticated at its canonical receipt block.');expect(text(f.render())).toContain('Unspent HBR');expect(f.sender.recoverPendingLimitAttempt).not.toHaveBeenCalled();
+    expect(hooks.states[6]).toBe(false);expect(hooks.states[13]).toBe(null);expect(text(f.render())).toContain('Amounts verified.');expect(text(f.render())).toContain('Unspent HBR');expect(f.sender.recoverPendingLimitAttempt).not.toHaveBeenCalled();
   });
   it('ignores an automatic private refresh result after the selected order changes',async()=>{
     const f=ownerView('cheap-history');let resolve!:(value:unknown)=>void;const recovery=new Promise<unknown>(done=>{resolve=done;});f.recover.mockImplementation(()=>recovery as never);

@@ -249,9 +249,9 @@ describe('prepared Positions owner snapshot view',()=>{
     expect(rendered).toContain(`${f.pair.tokens[1].label} entitlement2.345678`);
     expect(rendered).toContain(`Token pair${f.pair.tokens[0].label} / ${f.pair.tokens[1].label}`);
     expect(rendered).toContain('Pool spread0.3%');expect(rendered).toContain('Private shares100');
-    expect(rendered).toContain(`Approximate Pool rate (snapshot)1.90000056 ${f.pair.tokens[1].label}/${f.pair.tokens[0].label} (rounded down)`);
-    expect(rendered).toContain('last verified snapshot');expect(rendered).toContain('Integer rounding');
-    expect(rendered).toContain('excludes spread, fees and price impact and is not a live quote');
+    expect(rendered).toContain(`Pool rate≈ 1.90000056 ${f.pair.tokens[1].label}/${f.pair.tokens[0].label}`);
+    expect(elements(f.render()).some(x=>(x.props as {text?:unknown}).text==='Rounded down, from the last verified snapshot. Excludes spread, fees and price impact; not a live quote.')).toBe(true);
+    
     expect(f.button('Transfer liquidity NFT').props.disabled).toBe(false);
     expect(f.button('Close and withdraw all').props.disabled).toBe(false);expect(f.prepareAction).not.toHaveBeenCalled();
   });
@@ -259,30 +259,30 @@ describe('prepared Positions owner snapshot view',()=>{
     const f=fixture();hooks.allowNative=true;f.readPosition.mockResolvedValue({...f.value,amounts:null} as never);await f.load();
     const rendered=text(f.render());expect(rendered).toContain(`Token pair${f.pair.tokens[0].label} / ${f.pair.tokens[1].label}`);
     expect(rendered).toContain('Private amounts are unavailable');expect(rendered).not.toContain('Pool spread');expect(rendered).not.toContain('Private shares');
-    expect(rendered).not.toContain('Approximate Pool rate');
+    expect(rendered).not.toContain('Pool rate≈');
   });
   it.each(['zero first amount','zero second amount','zero shares','closed'] as const)('does not show a snapshot rate for %s',async reason=>{
     const f=fixture();hooks.allowNative=true;
     const amounts={...f.value.amounts,...(reason==='zero first amount'?{amount0:0n}:reason==='zero second amount'?{amount1:0n}:reason==='zero shares'?{shares:0n}:{})};
     f.readPosition.mockResolvedValue({...f.value,amounts,status:reason==='closed'?4n:1n} as never);await f.load();
-    expect(text(f.render())).not.toContain('Approximate Pool rate');
+    expect(text(f.render())).not.toContain('Pool rate≈');
   });
   it('shows a positive rate below display precision without rounding it to zero',async()=>{
     const f=fixture();hooks.allowNative=true;
     f.readPosition.mockResolvedValue({...f.value,amounts:{...f.value.amounts,amount0:1_000_000_000n,amount1:1n}} as never);await f.load();
-    expect(text(f.render())).toContain(`<0.00000001 ${f.pair.tokens[1].label}/${f.pair.tokens[0].label} (rounded down)`);
+    expect(text(f.render())).toContain(`≈ <0.00000001 ${f.pair.tokens[1].label}/${f.pair.tokens[0].label}`);
   });
   it('uses the authenticated token order for the rate',async()=>{
     const f=fixture();hooks.allowNative=true;
     f.readPosition.mockResolvedValue({...f.value,poolTokens:[...f.value.poolTokens].reverse()} as never);await f.load();
-    expect(text(f.render())).toContain(`1.90000056 ${f.pair.tokens[0].label}/${f.pair.tokens[1].label} (rounded down)`);
+    expect(text(f.render())).toContain(`≈ 1.90000056 ${f.pair.tokens[0].label}/${f.pair.tokens[1].label}`);
   });
   it.each(['owner','position'])('hides private amounts when %s changes',async changed=>{
     const f=fixture();hooks.allowNative=true;await f.load();expect(text(f.render())).toContain('1.234567');
     if(changed==='owner')f.props.sharedWalletSession={...f.props.sharedWalletSession,walletAddress:`0x${'44'.repeat(20)}`};
     if(changed==='position')hooks.states[0]='53';
     expect(text(f.render())).not.toContain('1.234567');
-    expect(text(f.render())).not.toContain('Approximate Pool rate');
+    expect(text(f.render())).not.toContain('Pool rate≈');
   });
   it('shows only public metadata after reload recovery',async()=>{
     const f=fixture(),recover=vi.fn(async()=>null),metadata=vi.fn(async()=>({status:'observed-mined',privateAccountingVerified:false}));
