@@ -626,18 +626,19 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
           <label><span><strong>You deposit</strong><small>{tokenLabels[0]}</small></span><input aria-label={`${tokenLabels[0]} Pool budget`} inputMode="decimal" placeholder="0" value={budget0} disabled={fieldsDisabled} onChange={event => editAmount(0, event.target.value)} /></label>
           <label><span><strong>You deposit</strong><small>{tokenLabels[1]}</small></span><input aria-label={`${tokenLabels[1]} Pool budget`} inputMode="decimal" placeholder="0" value={budget1} disabled={fieldsDisabled} onChange={event => editAmount(1, event.target.value)} /></label>
         </div>
-        <p className="dex-v2-activation-note">Enter one amount; the price fills the other. Unused amounts stay in your wallet.</p>
+        {/* CW-186: the explanations of the form are tips, opened from an information button. One tip is open at a time. */}
+        <details className="dex-v2-pool-spread-info dex-v2-pool-amount-info" name="pool-tips"><summary aria-label="About deposit amounts"><Info size={15} aria-hidden="true" /></summary><p>Enter one amount; the price fills the other. Unused amounts stay in your wallet.</p></details>
       </section>
       {/* One row for the price and the Pool spread; the price hint and the tolerance control share the next row. */}
       <div className="dex-v2-pool-terms">
       <section className="dex-v2-pool-section dex-v2-pool-price-section">
           <label><span><strong>{livePoolPrice !== null ? 'Price' : 'Starting price'}</strong><small>{priceUnits}</small></span><input aria-label="Pool starting price" inputMode="decimal" placeholder="0.00" required
             value={effectivePrice} disabled={fieldsDisabled} onChange={event => editPrice(event.target.value)} /></label>
-          <p>{livePoolPrice !== null ? 'Live Pool price, rounded. It sets the starting price only if this spread has no liquidity yet.'
-            : 'It sets the starting price only if this Pool has no liquidity yet.'}</p>
+          <details className="dex-v2-pool-spread-info dex-v2-pool-price-info" name="pool-tips"><summary aria-label="About the price"><Info size={15} aria-hidden="true" /></summary><p>{livePoolPrice !== null ? 'Live Pool price, rounded. It sets the starting price only if this spread has no liquidity yet.'
+            : 'It sets the starting price only if this Pool has no liquidity yet.'}</p></details>
       </section>
       <section className="dex-v2-pool-section dex-v2-pool-fee-section">
-        <header><h3>Pool spread</h3><details className="dex-v2-pool-spread-info"><summary aria-label="About Pool spread"><Info size={17} aria-hidden="true" /></summary><p>Fixed for this Pool. The protocol fee is separate. To change spread, withdraw and deposit again.</p></details></header>
+        <header><h3>Pool spread</h3><details className="dex-v2-pool-spread-info" name="pool-tips"><summary aria-label="About Pool spread"><Info size={17} aria-hidden="true" /></summary><p>Fixed for this Pool. The protocol fee is separate. To change spread, withdraw and deposit again.</p></details></header>
         <label className="dex-v2-pool-custom-fee"><span className="sr-only">Pool spread</span><select aria-label="Pool spread" value={classId} disabled={fieldsDisabled}
           onChange={event => setClassId(Number(event.target.value))}>{CURRENT_POOL_SPREADS.map((spread, i) => <option key={spread} value={i}>{spread}%</option>)}</select></label>
       </section>
@@ -679,7 +680,9 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       {/* The status row: the message and the cost note, then the Pool status check. */}
       <div className="dex-v2-pool-status-row">
         <div>
-          <p className="dex-v2-activation-note" role="status">{(messageScope.current === scope.current && message) || (connected ? !privacyReady ? 'Unlock privacy to preview your deposit.' : !previewInputsValid ? 'Enter both deposit amounts and a valid price and tolerance.' : 'Review your deposit before any tokens move.' : 'Connect your wallet on COTI Testnet to prepare this Pool.')}</p>
+          <p className="dex-v2-activation-note" role="status">{(messageScope.current === scope.current && message) || (connected && privacyReady ? !previewInputsValid ? !budget0.trim() || !budget1.trim() ? 'Enter both amounts.' : 'Check the amounts, price and tolerance.' : 'Ready to preview.'
+            // CW-186: the entry button names the missing step. The text shows only when the session gives no such button.
+            : entryButton ? '' : connected ? 'Unlock privacy to preview your deposit.' : 'Connect your wallet to add liquidity.')}</p>
           {!validPreview && !validFunding && !scopedNft ? <p className="dex-v2-pool-preview-note">Network gas applies · No tokens move</p> : null}
         </div>
         {connected ? positionPending ? <button className="dex-v2-current-pool-status" type="button" disabled={busy} onClick={() => { void refresh(); }}>Open the position</button>

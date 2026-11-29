@@ -2211,3 +2211,25 @@
   :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings { grid-column: 1; grid-row: 4; justify-self: start; }
   :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings[open] { grid-row: 4; }
 }
+
+/* CW-186. Liquidity form: the amounts note and the price note are tips. Each opens from an information button, as
+   the Pool spread tip does. With the price note gone, the tolerance control keeps the second row of the terms. */
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amounts-section { position: relative; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amount-info { position: absolute; top: 0; right: 0; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-amount-info > p { left: auto; right: 8px; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer :is(.dex-v2-pool-amount-info, .dex-v2-pool-price-info) > summary { color: var(--text-tertiary); }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer :is(.dex-v2-pool-amount-info, .dex-v2-pool-price-info) > summary:hover { color: var(--text-primary); }
+@media (min-width: 520.02px) {
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-terms { grid-template-columns: auto minmax(26px, 1fr) auto; column-gap: 0; }
+  /* The tip keeps a 44 px target; negative margins and a narrower price field keep the row inside a 518 px panel. */
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-info { grid-column: 2; grid-row: 1; justify-self: start; margin: 0 -10px 0 -8px; }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-section > label input { flex-basis: 112px; width: 112px; }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-fee-section { grid-column: 3; grid-row: 1; }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-settings { grid-column: 1 / -1; }
+}
+/* Phone: the price tip sits at the end of the price row. */
+@media (max-width: 520px) {
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-info { grid-column: 1; grid-row: 1; justify-self: end; }
+  :root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-price-info > p { left: auto; right: 0; }
+}
+:root body .app-shell-dex-v2 section.dex-v2-current-pool.dex-v2-pool-composer .dex-v2-pool-status-row p:empty { display: none; }

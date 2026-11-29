@@ -116,7 +116,8 @@ describe('prepared Pool creation view', () => {
     expect(f.button('Preview deposit').props.disabled).toBe(false);
     f.props.sharedWalletSession = { ...f.props.sharedWalletSession, sessionOnboardInfo: {} };
     expect(f.button('Preview deposit').props.disabled).toBe(true);
-    // CW-184: the locked state has no separate box; the status line names it and the main button unlocks.
+    // CW-184, CW-186: the locked state has no separate box. Without an unlock action the status line names the lock;
+    // with one, the main button unlocks and the status line is empty.
     const unlock = () => elements(f.render()).find(element => element.type === 'button' && text(element.props.children) === 'Unlock privacy');
     expect(text(f.render())).toContain('Unlock privacy to preview your deposit.');
     expect(unlock()).toBeUndefined();
@@ -124,6 +125,7 @@ describe('prepared Pool creation view', () => {
     const unlockPrivacy = vi.fn(async () => undefined);
     f.props.sharedWalletSession = { ...f.props.sharedWalletSession, actions: { ...f.props.sharedWalletSession.actions, unlockPrivacy } } as SharedWalletSession;
     expect(elements(f.render()).some(element => element.type === 'button' && text(element.props.children) === 'Preview deposit')).toBe(false);
+    expect(text(f.render())).not.toContain('Unlock privacy to preview your deposit.');
     unlock()!.props.onClick!();
     expect(unlockPrivacy).toHaveBeenCalledTimes(1);
     expect(f.getPool).not.toHaveBeenCalled(); expect(f.getSender).not.toHaveBeenCalled(); expect(f.request).not.toHaveBeenCalled();
