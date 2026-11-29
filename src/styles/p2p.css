@@ -17650,3 +17650,73 @@ summary:focus:not(:focus-visible),
 @media (min-width: 920.02px) {
   :root body .app-shell-trades .p2p-trading-shell > .standalone-trades-section.p2p-my-trades-section.p2p-my-trades-section { padding-top: 8px; }
 }
+
+/* CW-196. P2P second pass (owner approval 2026-11-29, after the critique of the rebuilt pages).
+   1. Offers rows take the row style of My trades: flat, 12 px minimum, one action style.
+   2. Both columns share one top edge: the header does not repeat the wallet note that the list already shows, and
+      the Offers empty state is one compact row.
+   3. No gradients, four font weights at most, the Direct recipient field as a plain row, 4 px corners on phone too.
+   4. My trades: no sub-labels under the tab names; group lines only under "All". */
+
+/* 1. Offers rows. */
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-list-head > span { color: var(--text-tertiary); font-size: .75rem; letter-spacing: 0; text-transform: none; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row.p2p-offer-rate-row { min-height: 58px; border: 1px solid var(--border-subtle); border-radius: 4px; background: var(--surface-raised); background-image: none; box-shadow: none; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row.p2p-offer-rate-row:hover { border-color: var(--border-emphasis); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row.p2p-offer-rate-row-selected { border-color: var(--brand); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row.p2p-offer-rate-row-best { box-shadow: inset 2px 0 0 var(--p2p-buy, #2dd4bf); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row strong { font-size: .875rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-price > strong { color: var(--brand-strong); font: 650 1rem/1.3 "Space Grotesk", sans-serif; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row.p2p-offer-rate-row-best .p2p-offer-rate-price > strong { color: var(--p2p-buy, #2dd4bf); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row small { font-size: .75rem; line-height: 1.4; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row small:not(.worse, .better) { color: var(--text-tertiary); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-action > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid var(--brand); border-radius: 4px; padding: 0 14px; color: var(--text-primary); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-action strong { color: var(--text-primary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-market-row :is(span, strong) { font-size: .75rem; }
+/* The same outlined action in My trades rows. */
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-my-trades-section :is(button.p2p-offer-open-btn, button.p2p-offer-manage-btn) { border: 1px solid var(--brand); border-radius: 4px; background: transparent; background-image: none; box-shadow: none; color: var(--text-primary); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-my-trades-section :is(button.p2p-offer-open-btn, button.p2p-offer-manage-btn):hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 14%, transparent); }
+
+/* 2. One top edge. */
+@media (min-width: 920.02px) {
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell:has(> .p2p-offers-workspace, > .p2p-my-trades-section) > .p2p-market-overview > .p2p-market-status.p2p-market-status-note { display: none; }
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell > .standalone-trades-section.p2p-my-trades-section.p2p-my-trades-section, :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell > .standalone-trades-section.p2p-offers-workspace { margin-top: 0; top: 0; }
+}
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-empty.is-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 0; border: 1px solid var(--border-subtle); border-radius: 4px; background: transparent; padding: 10px 12px; text-align: left; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-empty.is-note > strong { grid-column: 1; font-size: .875rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-empty.is-note > span { grid-column: 1; color: var(--text-secondary); font-size: .8125rem; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-empty.is-note > button { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; border: 1px solid var(--brand); border-radius: 4px; background: var(--brand); background-image: none; box-shadow: none; padding: 0 14px; color: #fff; font-size: .8125rem; font-weight: 600; }
+
+/* 3. Flat fills, weights, plain fields, phone corners. */
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.p2p-terminal-open-panel, .p2p-order-card, .p2p-order-chip, .trade-card-action, .p2p-offer-open-btn, .p2p-offer-manage-btn, .p2p-link-open-form button, .trade-compose-send) { background-image: none; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-panel.p2p-terminal-open-panel { border: 1px solid var(--border-subtle); border-radius: 4px; background-color: transparent; box-shadow: none; padding: 12px; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-copy > strong { font-size: .9375rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-copy > p { color: var(--text-secondary); font-size: .8125rem; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-link-open-form button { min-height: 44px; border: 1px solid var(--brand); border-radius: 4px; background-color: var(--brand); box-shadow: none; color: #fff; font-size: .875rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-order-chip { border: 1px solid var(--border-subtle); background-color: var(--surface-base); }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(button.trade-card-action-accept, button.p2p-terminal-primary-action) { border: 1px solid var(--brand); background-color: var(--brand); box-shadow: none; color: #fff; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.trade-compose-send:not(.trade-compose-send-disabled) { border: 1px solid var(--brand); background-color: var(--brand); box-shadow: none; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(strong, b, h2, h3) { font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.p2p-swap-side-switch button, .p2p-terminal-share, .p2p-order-chip, .p2p-offer-expiry, .p2p-order-id, .p2p-price-unit, .trade-token-select-trigger-copy strong, .p2p-link-open-form button, .p2p-offers-empty button, .trade-card-action, .trade-compose-send, .p2p-terminal-field-head small, .p2p-offer-completion-head span, .p2p-offer-completion-flow span, .standalone-trade-recipient span, .p2p-terminal-token-actions span, .p2p-terminal-token-actions a, .trade-compose-readiness, .p2p-offer-status, .p2p-wallet-trade-switcher strong, .p2p-management-pair-scope strong, .p2p-management-quick-filters strong, .p2p-fund-recovery button, .p2p-offers-filter-heading span) { font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .standalone-trade-recipient.standalone-trade-recipient { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .standalone-trade-recipient > span { flex: 0 0 auto; color: var(--text-secondary); font-size: .8125rem; letter-spacing: 0; text-transform: none; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .standalone-trade-recipient input { flex: 1 1 auto; min-width: 0; min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-raised); padding: 0 10px; font-size: .8125rem; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.trade-compose-bottom, .trade-compose-send, .p2p-offers-filter-tool, .p2p-offers-filter-toggle, .p2p-offers-private-link-tool, .p2p-offers-private-link-tool button) { border-radius: 4px; }
+
+/* 4. My trades: less text. */
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-my-trades-section :is(.p2p-wallet-trade-tab-text > small, .p2p-management-group-head span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-my-trades-section .p2p-wallet-trade-groups:has(.p2p-management-quick-filters > button:first-child:not(.active)) .p2p-management-group-head { display: none; }
+/* CW-196: the older card and row-button rules set their gradient, border and shadow with !important, so these flat
+   values need it too. */
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.p2p-offer-card, .p2p-offer-card-private-liquidity) { border: 1px solid var(--border-subtle) !important; background: var(--surface-raised) !important; box-shadow: none !important; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-order-card-selected { border: 1px solid var(--brand) !important; background: color-mix(in srgb, var(--brand) 10%, var(--surface-raised)) !important; box-shadow: none !important; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(button.p2p-offer-open-btn, button.p2p-offer-manage-btn) { border: 1px solid var(--brand) !important; background: transparent !important; box-shadow: none !important; color: var(--text-primary) !important; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(button.p2p-offer-open-btn, button.p2p-offer-manage-btn):hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 14%, transparent) !important; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-my-trades-section.p2p-my-trades-section .p2p-order-card :is(.p2p-order-id, .p2p-order-chip, .p2p-offer-expiry, .p2p-price-unit, .p2p-offer-completion span, .p2p-offer-status, .p2p-order-title-token) { font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-my-trades-section.p2p-my-trades-section .p2p-order-card :is(.p2p-offer-completion-flow, .p2p-offer-completion-head, .p2p-order-summary-lines) { border: 0; background: transparent; box-shadow: none; padding: 0; }
+/* CW-196, phone: four columns do not have room for an outlined action, so the row keeps the text action. */
+@media (max-width: 560px) {
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-action > span { min-height: 0; border: 0; padding: 0; }
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-action strong { color: var(--brand-strong); }
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row strong { font-size: .8125rem; }
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-price > strong { font-size: .9375rem; }
+}
