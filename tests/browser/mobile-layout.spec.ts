@@ -610,7 +610,7 @@ test.describe('mobile layout polish', () => {
       await expect(section.locator('.trade-token-select-trigger strong')).toHaveText(symbol);
     }
     // A public pair has visible amounts; it needs no privacy choice.
-    await expect(page.locator('summary').filter({ hasText: /^Advanced options/ })).toContainText('Amounts visible');
+    await expect(page.locator('.trade-compose-option-state')).toContainText('Amounts visible');
 
     const readiness = page.locator('.trade-compose-readiness');
     await expect(readiness).toContainText('Enter a valid WISP amount to send.');

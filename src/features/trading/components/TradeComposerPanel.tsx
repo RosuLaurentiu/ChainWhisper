@@ -6,7 +6,7 @@ import {
   type ReactNode
 } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Info } from 'lucide-react';
 import {
   COTI_NETWORK,
   isWalletAddress,
@@ -635,17 +635,10 @@ export default function TradeComposerPanel({
     : tradeVisibility !== 'public' && (privateTokenAmounts || canHidePrivateLiquidity)
     ? 'Offer terms are encrypted on-chain. Public-token transfers can reveal amounts. Review the agreed terms before signing. Share the escrow balance after creation in Manage offer.'
     : privateTokenAmounts || hidePrivateLiquidity
-    ? 'Public views show the price ratio; private-token order size and fill amounts stay hidden. Publish the original budget after creation in Manage offer.'
+    ? 'Public views show the price ratio only. Publish the budget after creation in Manage offer.'
     : canHidePrivateLiquidity
-      ? 'Public views can show the entered order size; private-token transfers and receipts still use COTI privacy.'
+      ? 'Public views can show the order size; private-token transfers keep COTI privacy.'
       : hiddenLiquidityUnavailableMessage || 'Budget privacy requires the token you sell to be private.';
-  const privateLiquidityPanelClassName = [
-    'trade-compose-privacy-panel',
-    privateTokenAmounts || hidePrivateLiquidity ? 'is-private trade-compose-privacy-panel-active' : '',
-    !privateTokenAmounts && !canHidePrivateLiquidity && !hidePrivateLiquidity ? 'trade-compose-privacy-panel-disabled' : ''
-  ]
-    .filter(Boolean)
-    .join(' ');
   const showPriceInput = Boolean(onPriceInputChange);
   const validationAfterInteraction = validationDisplayMode === 'after-interaction';
   const markTouched = (field: TradeComposerValidationField) => {
@@ -1096,25 +1089,70 @@ export default function TradeComposerPanel({
       </div>
       </section>
 
-      <details className="trade-compose-advanced-options">
-        <summary>
-          <SlidersHorizontal size={15} aria-hidden="true" />
-          <span>Advanced options</span>
-          <small>
-            {showHiddenLiquidityToggle || privateTokenAmounts ? privateLiquidityStateLabel : 'Visible amounts'} ·{' '}
-            {expiresNever ? 'Permanent' : `${expiresHoursInput || '—'}h`}
-          </small>
-          <ChevronDown size={15} aria-hidden="true" />
-        </summary>
-        <div className="trade-compose-advanced-body">
-          {showHiddenLiquidityToggle || privateTokenAmounts ? (
-            <div className={privateLiquidityPanelClassName}>
-              <div className="trade-compose-privacy-copy">
-                <span>Order privacy</span>
-                <strong>{privateLiquidityStateLabel}</strong>
+      {/* CW-194 (owner, 2026-11-29): no Advanced options disclosure. The one option, the duration, is a row of the
+          form. The privacy state shows beside it; its explanation and the signing note open from one information
+          button (a click-open tip, so it also works on touch). A budget choice shows as its own row. */}
+      <div className="trade-compose-options">
+        <div className="trade-compose-options-row">
+          <div className="trade-compose-expiry" role="group" aria-label="Trade expiration">
+            <label htmlFor="trade-compose-expiry-hours">Duration</label>
+            <div
+              className={
+                onExpiresNeverChange
+                  ? 'trade-compose-expiry-controls'
+                  : 'trade-compose-expiry-controls trade-compose-expiry-controls-single'
+              }
+            >
+              <input
+                id="trade-compose-expiry-hours"
+                className="trade-compose-input"
+                type="text"
+                inputMode="numeric"
+                value={expiresNever ? '' : expiresHoursInput}
+                onChange={(event) => {
+                  edited('expiry');
+                  onExpiresHoursInputChange(event.target.value);
+                }}
+                onBlur={() => markTouched('expiry')}
+                placeholder={expiresNever ? 'Open' : 'Hours'}
+                disabled={sending || expiresNever}
+                aria-invalid={showExpiryError ? 'true' : 'false'}
+                aria-describedby={showExpiryError ? errorId('expiry') : undefined}
+                aria-label="Expiry in hours"
+              />
+              {onExpiresNeverChange ? (
+                <button
+                  type="button"
+                  className={
+                    expiresNever
+                      ? 'trade-compose-expiry-toggle trade-compose-expiry-never active'
+                      : 'trade-compose-expiry-toggle trade-compose-expiry-never'
+                  }
+                  onClick={() => {
+                    markTouched('expiry');
+                    onExpiresNeverChange(!expiresNever);
+                  }}
+                  disabled={sending}
+                  aria-pressed={expiresNever}
+                >
+                  Permanent
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="trade-compose-option-privacy">
+            <span className="trade-compose-option-state"><span className="p2p-sr-only">Order privacy: </span>
+              {showHiddenLiquidityToggle || privateTokenAmounts ? privateLiquidityStateLabel : 'Visible amounts'}</span>
+            <details className="trade-compose-option-tip">
+              <summary aria-label="About order privacy and signing"><Info size={15} aria-hidden="true" /></summary>
+              <div>
+                {showHiddenLiquidityToggle || privateTokenAmounts ? <p className="trade-compose-privacy-help">{privateLiquidityHelpText}</p> : null}
+                <p>Verify tokens, amounts, price and expiry. Escrow does not check the counterparty.</p>
               </div>
-              <p className="trade-compose-privacy-help">{privateLiquidityHelpText}</p>
-              {showHiddenLiquidityToggle && (!privateTokenAmounts || canHidePrivateLiquidity && !hidePrivateLiquidity) ? <div className="trade-compose-privacy-toggle" role="group" aria-label="Trade budget">
+            </details>
+          </div>
+        </div>
+        {showHiddenLiquidityToggle && (!privateTokenAmounts || canHidePrivateLiquidity && !hidePrivateLiquidity) ? <div className="trade-compose-privacy-toggle" role="group" aria-label="Trade budget">
                 <AppTooltip text={canHidePrivateLiquidity ? (tradeVisibility === 'public' ? 'Publish only the ratio; keep amounts and fills private' : 'Keep the trade budget private') : hiddenLiquidityUnavailableMessage}>
                   <button
                     type="button"
@@ -1136,83 +1174,26 @@ export default function TradeComposerPanel({
                   Visible amounts
                 </button> : null}
               </div> : null}
-            </div>
-          ) : null}
-          <div className="trade-compose-advanced-settings">
-            <div className="trade-compose-fee-row trade-compose-fee-row-inline">
-              <div className="trade-compose-fee-copy">
-                <span className="trade-compose-field-label">Offer fee</span>
-                <strong className="trade-compose-fee-value">{compactFeeSummaryLabel || feeSummaryLabel}</strong>
-                <span className="trade-compose-fee-note">{FEE_VARIANCE_NOTE}</span>
-              </div>
-              <div className="trade-compose-fee-segmented" role="group" aria-label="Trade fee">
-                <button
-                  type="button"
-                  className={feeMode === 'coti' ? 'trade-compose-fee-toggle active' : 'trade-compose-fee-toggle'}
-                  onClick={() => onFeeModeChange('coti')}
-                  disabled={sending}
-                  aria-pressed={feeMode === 'coti'}
-                >
-                  COTI
-                </button>
-              </div>
-              {feeError ? <p className="trade-compose-field-error trade-compose-fee-error">{feeError}</p> : null}
-            </div>
-            <div className="trade-compose-expiry" role="group" aria-label="Trade expiration">
-              <label htmlFor="trade-compose-expiry-hours">Duration</label>
-              <div
-                className={
-                  onExpiresNeverChange
-                    ? 'trade-compose-expiry-controls'
-                    : 'trade-compose-expiry-controls trade-compose-expiry-controls-single'
-                }
-              >
-                <input
-                  id="trade-compose-expiry-hours"
-                  className="trade-compose-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={expiresNever ? '' : expiresHoursInput}
-                  onChange={(event) => {
-                    edited('expiry');
-                    onExpiresHoursInputChange(event.target.value);
-                  }}
-                  onBlur={() => markTouched('expiry')}
-                  placeholder={expiresNever ? 'Open' : 'Hours'}
-                  disabled={sending || expiresNever}
-                  aria-invalid={showExpiryError ? 'true' : 'false'}
-                  aria-describedby={showExpiryError ? errorId('expiry') : undefined}
-                  aria-label="Expiry in hours"
-                />
-                {onExpiresNeverChange ? (
-                  <button
-                    type="button"
-                    className={
-                      expiresNever
-                        ? 'trade-compose-expiry-toggle trade-compose-expiry-never active'
-                        : 'trade-compose-expiry-toggle trade-compose-expiry-never'
-                    }
-                    onClick={() => {
-                      markTouched('expiry');
-                      onExpiresNeverChange(!expiresNever);
-                    }}
-                    disabled={sending}
-                    aria-pressed={expiresNever}
-                  >
-                    Permanent
-                  </button>
-                ) : null}
-              </div>
-            </div>
+        <div className="trade-compose-fee-row trade-compose-fee-row-inline">
+          <div className="trade-compose-fee-copy">
+            <span className="trade-compose-field-label">Offer fee</span>
+            <strong className="trade-compose-fee-value">{compactFeeSummaryLabel || feeSummaryLabel}</strong>
+            <span className="trade-compose-fee-note">{FEE_VARIANCE_NOTE}</span>
           </div>
-          <div className="trade-compose-warning" role="note">
-            <p>
-              <strong>Before signing:</strong> Verify token contracts, amounts, price, and expiry. Escrow settles the
-              approved terms; it does not verify counterparty reputation.
-            </p>
+          <div className="trade-compose-fee-segmented" role="group" aria-label="Trade fee">
+            <button
+              type="button"
+              className={feeMode === 'coti' ? 'trade-compose-fee-toggle active' : 'trade-compose-fee-toggle'}
+              onClick={() => onFeeModeChange('coti')}
+              disabled={sending}
+              aria-pressed={feeMode === 'coti'}
+            >
+              COTI
+            </button>
           </div>
+          {feeError ? <p className="trade-compose-field-error trade-compose-fee-error">{feeError}</p> : null}
         </div>
-      </details>
+      </div>
 
       <div className="trade-compose-quote-dock">
         {showPriceInput && pricePlacement === 'bottom' ? (
