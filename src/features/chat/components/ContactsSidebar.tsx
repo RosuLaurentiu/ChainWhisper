@@ -9,6 +9,9 @@ import {
   type GroupSummary
 } from '../../../lib/appShared';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
+import { formatConversationTime } from '../../../lib/messageTime';
+import { getConversationPreview } from '../conversationPreview';
+import ChatMoreMenu from './ChatMoreMenu';
 
 type ContactGroupPanelRatio = {
   contactsPanelFlex: number;
@@ -94,19 +97,14 @@ function ContactsSidebar({
   showHiddenContacts,
   onToggleShowHiddenContacts,
   hiddenContactsCount,
-  hiddenContactsLabel,
   contactGroupPanelRatio,
   visibleSortedContacts,
   contactsListEmptyMessage,
   activeContact,
   isConversationStateSyncPending,
-  conversationMetadataActionsDisabled,
   messagesByContact,
-  lastCopiedKey,
   unreadMap,
-  onCopyWithFeedback,
   onActivateContact,
-  onRemoveContact,
   sortedGroupInvites,
   onAcceptGroupInvite,
   onDeclineGroupInvite,
@@ -124,7 +122,6 @@ function ContactsSidebar({
     sortedGroups = [];
     sortedGroupInvites = [];
     hiddenContactsCount = 0;
-    hiddenContactsLabel = '';
     showHiddenContacts = false;
   }
   const syncInProgress = syncingHistory || syncingGroups || refreshingContacts;
@@ -140,101 +137,97 @@ function ContactsSidebar({
 
   return (
     <aside className="contacts-sidebar">
-      <div className="contact-profile-card contact-profile-card-fixed">
-        <span className="contact-profile-label">Public name</span>
-        <div className="contact-profile-editor-wrap">
-          <div
-            ref={nicknameEditorRef}
-            className="contact-profile-editor"
-            contentEditable
-            suppressContentEditableWarning
-            role="textbox"
-            aria-multiline="false"
-            aria-label="Name"
-            data-placeholder="Choose name"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                if (canSavePublicName) onSaveNickname();
-                event.currentTarget.blur();
-              }
-            }}
-            onInput={(event) => {
-              const raw = event.currentTarget.textContent ?? '';
-              const singleLine = raw.replace(/\r?\n/g, '').slice(0, nicknameMaxBytes);
-              if (singleLine !== raw) {
-                event.currentTarget.textContent = singleLine;
-              }
-              onNicknameInputChange(singleLine);
-            }}
-          />
-          <AppTooltip text="Saved publicly by your wallet in ChainWhisper Chat V2">
-            <button
-              type="button"
-              className="contact-profile-editor-action"
-              onMouseDown={(event) => {
-                event.preventDefault();
+      <div className="contacts-toolbar">
+        <button
+          type="button"
+          className="contact contacts-toolbar-btn contacts-toolbar-btn-primary"
+          onClick={onOpenNewChat}
+          disabled={!hasAesReady || !walletAddress}
+        >
+          New chat
+        </button>
+        <AppTooltip text={syncInProgress ? 'Refreshing…' : 'Refresh'}>
+          <button
+            type="button"
+            className={syncInProgress ? 'contact contacts-toolbar-btn contacts-toolbar-icon is-busy' : 'contact contacts-toolbar-btn contacts-toolbar-icon'}
+            onClick={onForceSync}
+            disabled={syncInProgress || !hasAesReady}
+            aria-label={syncInProgress ? 'Refreshing…' : 'Refresh'}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path
+                d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 13a8 8 0 0 0 14.3 4.3L20 15.5M4 4v4.5h4.5M20 20v-4.5h-4.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </AppTooltip>
+        <ChatMoreMenu label="Chat settings" className="contacts-toolbar-menu">
+          <span className="chat-more-menu-label" id="chat-public-name-label">Public name</span>
+          <div className="contact-profile-editor-wrap">
+            <div
+              ref={nicknameEditorRef}
+              className="contact-profile-editor"
+              contentEditable
+              suppressContentEditableWarning
+              role="textbox"
+              aria-multiline="false"
+              aria-label="Name"
+              data-placeholder="Choose name"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (canSavePublicName) onSaveNickname();
+                  event.currentTarget.blur();
+                }
               }}
-              onClick={onSaveNickname}
-              disabled={!canSavePublicName || !walletAddress}
-            >
-              Save
-            </button>
-          </AppTooltip>
-        </div>
-        <div className="contact-actions-panel">
-          <div className="contact-actions-grid">
-            <AppTooltip text={readStateActionsDisabled ? walletPromptSensitiveActionsTitle : undefined}>
+              onInput={(event) => {
+                const raw = event.currentTarget.textContent ?? '';
+                const singleLine = raw.replace(/\r?\n/g, '').slice(0, nicknameMaxBytes);
+                if (singleLine !== raw) {
+                  event.currentTarget.textContent = singleLine;
+                }
+                onNicknameInputChange(singleLine);
+              }}
+            />
+            <AppTooltip text="Saved publicly by your wallet in ChainWhisper Chat V2">
               <button
                 type="button"
-                className="contact mark-read-button contact-action-btn"
-                onClick={onMarkAllConversationsAsRead}
-                disabled={readStateActionsDisabled || !hasUnreadConversations}
+                className="contact-profile-editor-action"
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={onSaveNickname}
+                disabled={!canSavePublicName || !walletAddress}
               >
-                Mark all as read
+                Save
               </button>
             </AppTooltip>
-            <button
-              type="button"
-              className="contact mark-read-button contact-action-btn"
-              onClick={onForceSync}
-              disabled={syncInProgress || !hasAesReady}
-            >
-              {syncInProgress ? 'Refreshing…' : 'Refresh'}
-            </button>
-            <button
-              type="button"
-              className="contact mark-read-button contact-action-btn contact-action-btn-primary"
-              onClick={onOpenNewChat}
-              disabled={!hasAesReady || !walletAddress}
-            >
-              New chat
-            </button>
-            <AppTooltip text={
-                showHiddenContacts
-                  ? 'Return to your main conversations'
-                  : hiddenContactsCount > 0
-                    ? `Show ${hiddenContactsLabel}`
-                    : 'No hidden chats yet'
-              }><button
-              type="button"
-              className={
-                showHiddenContacts
-                  ? 'contact mark-read-button contact-action-btn contact-action-btn-toggle active'
-                  : 'contact mark-read-button contact-action-btn contact-action-btn-toggle'
-              }
-              onClick={onToggleShowHiddenContacts}
-              aria-pressed={showHiddenContacts}
-              disabled={!showHiddenContacts && hiddenContactsCount === 0}
-            >
-              {showHiddenContacts
-                ? 'Back to main chats'
-                : hiddenContactsCount > 0
-                  ? `Hidden chats (${hiddenContactsCount})`
-                  : 'Hidden chats (0)'}
-            </button></AppTooltip>
           </div>
-        </div>
+          <AppTooltip text={readStateActionsDisabled ? walletPromptSensitiveActionsTitle : undefined}>
+            <button
+              type="button"
+              className="contact chat-more-menu-item"
+              onClick={onMarkAllConversationsAsRead}
+              disabled={readStateActionsDisabled || !hasUnreadConversations}
+            >
+              Mark all as read
+            </button>
+          </AppTooltip>
+          <button
+            type="button"
+            className={showHiddenContacts ? 'contact chat-more-menu-item active' : 'contact chat-more-menu-item'}
+            onClick={onToggleShowHiddenContacts}
+            aria-pressed={showHiddenContacts}
+            disabled={!showHiddenContacts && hiddenContactsCount === 0}
+          >
+            {showHiddenContacts ? 'Back to main chats' : `Hidden chats (${hiddenContactsCount})`}
+          </button>
+        </ChatMoreMenu>
       </div>
 
       <div
@@ -242,11 +235,11 @@ function ContactsSidebar({
         style={{ flexGrow: contactGroupPanelRatio.contactsPanelFlex }}
       >
         <div className="contacts-panel-header">
-          <span className="contact-profile-label">Contacts</span>
+          <span className="contact-profile-label">{showHiddenContacts ? 'Hidden chats' : 'Contacts'}</span>
           {showHiddenContacts ? (
-            <span className="contact-view-badge hidden">Hidden view</span>
-          ) : hiddenContactsCount > 0 ? (
-            <span className="contact-view-badge">{hiddenContactsLabel}</span>
+            <button type="button" className="contact contacts-panel-back" onClick={onToggleShowHiddenContacts}>
+              Back to main chats
+            </button>
           ) : null}
         </div>
         {directDiscoveryMessage ? (
@@ -269,8 +262,9 @@ function ContactsSidebar({
               const displayName = contact.savedName?.trim() || contact.name?.trim() || '';
               const hasName = Boolean(displayName);
               const hasConversation = (messagesByContact[normalizedAddress]?.length ?? 0) > 0;
-              const contactCopyKey = `contact:${normalizedAddress}`;
-              const isContactCopied = lastCopiedKey === contactCopyKey;
+              const preview = getConversationPreview(messagesByContact[normalizedAddress]);
+              const previewTime = formatConversationTime(preview?.timestamp);
+              const hasUnread = hasConversation && unreadMap[normalizedAddress];
 
               return (
                 <li key={contact.address}>
@@ -301,133 +295,24 @@ function ContactsSidebar({
                     <div className="contact-top">
                       <AppTooltip text={contact.address}>
                         <div className="contact-main">
-                          {hasName ? (
-                            <>
-                              <span className="contact-name-inline">{displayName}</span>
-                              <AppTooltip text={isContactCopied ? 'Copied' : 'Copy address'}>
-                                <button
-                                  type="button"
-                                  className={
-                                    isContactCopied
-                                      ? 'contact-copy contact-copy-secondary copied'
-                                      : 'contact-copy contact-copy-secondary'
-                                  }
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    onCopyWithFeedback(contact.address, contactCopyKey).catch(() => {});
-                                  }}
-                                >
-                                  {isContactCopied ? 'Copied' : shortenAddress(contact.address)}
-                                </button>
-                              </AppTooltip>
-                            </>
-                          ) : (
-                            <AppTooltip text={isContactCopied ? 'Copied' : 'Copy address'}>
-                              <button
-                                type="button"
-                                className={isContactCopied ? 'contact-copy copied' : 'contact-copy'}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onCopyWithFeedback(contact.address, contactCopyKey).catch(() => {});
-                                }}
-                              >
-                                {isContactCopied ? 'Copied' : shortenAddress(contact.address)}
-                              </button>
-                            </AppTooltip>
-                          )}
+                          <span className="contact-name-inline">{hasName ? displayName : shortenAddress(contact.address)}</span>
+                          {preview ? (
+                            <span className="contact-preview">{preview.text}</span>
+                          ) : hasName ? (
+                            <span className="contact-address">{shortenAddress(contact.address)}</span>
+                          ) : null}
                         </div>
                       </AppTooltip>
-                      {hasConversation ? (
-                        <AppTooltip text={unreadMap[normalizedAddress] ? 'Unread messages' : 'Has conversation'}>
-                          <span
-                            className="contact-chat-icon"
-                            aria-label={unreadMap[normalizedAddress] ? 'Unread messages' : 'Has conversation'}
-                            style={{ marginRight: 6, color: unreadMap[normalizedAddress] ? '#e33' : undefined }}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              width="18"
-                              height="18"
-                              aria-hidden="true"
-                              focusable="false"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                fill="currentColor"
-                                d="M20 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4l4 4 4-4h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"
-                              />
-                            </svg>
-                          </span>
-                        </AppTooltip>
+                      {previewTime || hasUnread || isHidden ? (
+                        <div className="contact-row-side">
+                          {previewTime ? <span className="contact-row-time">{previewTime}</span> : null}
+                          {hasUnread ? (
+                            <span className="contact-unread-mark" aria-label="Unread messages">New</span>
+                          ) : isHidden ? (
+                            <span className="contact-row-time">Hidden</span>
+                          ) : null}
+                        </div>
                       ) : null}
-                      <AppTooltip text={
-                              conversationMetadataActionsDisabled
-                                ? walletPromptSensitiveActionsTitle
-                                : conversationStatePending
-                                ? 'Waiting for confirmation...'
-                                : isHidden
-                                  ? 'Unhide'
-                                  : 'Hide'
-                            }>
-                        <button
-                              type="button"
-                              className={conversationStatePending ? 'contact-icon loading' : 'contact-icon'}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onRemoveContact(contact.address);
-                              }}
-                              disabled={conversationStatePending || conversationMetadataActionsDisabled}
-                              aria-label={
-                                conversationMetadataActionsDisabled
-                                  ? 'Conversation sync unavailable'
-                                  : conversationStatePending
-                                  ? 'Conversation update in progress'
-                                  : isHidden
-                                    ? 'Unhide conversation'
-                                    : 'Hide conversation'
-                              }
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="15"
-                                height="15"
-                                aria-hidden="true"
-                                focusable="false"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M3 6h18"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.8"
-                                  strokeLinecap="round"
-                                />
-                                <path
-                                  d="M8 6V4h8v2"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.8"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                                <path
-                                  d="M19 6l-1 14H6L5 6"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.8"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                                <path
-                                  d="M10 11v6M14 11v6"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.8"
-                                  strokeLinecap="round"
-                                />
-                              </svg>
-                        </button>
-                      </AppTooltip>
                     </div>
                   </div>
                 </li>
@@ -441,15 +326,13 @@ function ContactsSidebar({
         className="contact-profile-card contact-profile-card-scroll contact-profile-card-groups"
         style={{ flexGrow: contactGroupPanelRatio.groupsPanelFlex }}
       >
-        <span className="contact-profile-label">Groups</span>
-
         {sortedGroupInvites.length > 0 ? (
           <>
-            <span className="contact-section-label">Invites</span>
+            <span className="contact-profile-label">Group invites ({sortedGroupInvites.length})</span>
             <ul className="contacts-list contacts-list-scroll groups-invites-list">
               {sortedGroupInvites.map((invite) => (
                 <li key={`invite-${invite.groupId}`}>
-                  <div className="contact-card">
+                  <div className="contact-card contact-card-invite">
                     <div className="contact-top">
                       <div className="contact-main">
                         <span className="contact-name-inline">
@@ -459,15 +342,14 @@ function ContactsSidebar({
                         </span>
                       </div>
                     </div>
-                    <div style={{ marginTop: 6, fontSize: 12, opacity: 0.85 }}>
-                      From:{' '}
-                      {isWalletAddress(invite.inviter) ? shortenAddress(invite.inviter) : invite.inviter || 'Unknown'} | Exp:{' '}
-                      {invite.expiresAt > 0 ? formatMessageTimestamp(invite.expiresAt) : 'N/A'}
+                    <div className="contact-row-meta">
+                      From {isWalletAddress(invite.inviter) ? shortenAddress(invite.inviter) : invite.inviter || 'unknown'}
+                      {invite.expiresAt > 0 ? ` \u00B7 expires ${formatMessageTimestamp(invite.expiresAt)}` : ''}
                     </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                    <div className="contact-invite-actions">
                       <button
                         type="button"
-                        className="contact"
+                        className="contact contact-invite-accept"
                         onClick={() => onAcceptGroupInvite(invite.groupId)}
                         disabled={processingGroupAction}
                       >
@@ -489,6 +371,7 @@ function ContactsSidebar({
           </>
         ) : null}
 
+        <span className="contact-profile-label">Groups</span>
         <ul className="contacts-list contacts-list-scroll groups-main-list">
           {sortedGroups.length > 0 && groupDiscoveryState === 'loading' ? (
             <li className="contacts-empty-state" role="status">More group details are loading…</li>
@@ -512,6 +395,8 @@ function ContactsSidebar({
             const groupKey = String(group.id);
             const hasConversation = (!group.membershipEnded && group.lastTimestamp > 0) || (messagesByGroup[groupKey]?.length ?? 0) > 0;
             const hasUnread = !group.membershipEnded && unreadGroupMap[groupKey];
+            const preview = group.membershipEnded ? null : getConversationPreview(messagesByGroup[groupKey]);
+            const previewTime = group.membershipEnded ? '' : formatConversationTime(preview?.timestamp ?? group.lastTimestamp);
 
             return (
               <li key={`group-${group.id}`}>
@@ -533,35 +418,22 @@ function ContactsSidebar({
                         {groupTitle} (#{group.id})
                         {group.isPrivate ? ' \u00B7 Private' : ''}
                       </span>
+                      <span className={preview ? 'contact-preview' : 'contact-row-meta'}>
+                        {group.membershipEnded
+                          ? 'Membership ended'
+                          : preview
+                            ? preview.text
+                            : `${group.memberCount} ${group.memberCount === 1 ? 'member' : 'members'}`}
+                      </span>
                     </div>
-                    {hasConversation ? (
-                      <AppTooltip text={hasUnread ? 'Unread group messages' : 'Has group messages'}>
-                        <span
-                          className="contact-chat-icon"
-                          aria-label={hasUnread ? 'Unread group messages' : 'Has group messages'}
-                          style={{ marginRight: 6, color: hasUnread ? '#e33' : undefined }}
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            width="18"
-                            height="18"
-                            aria-hidden="true"
-                            focusable="false"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              fill="currentColor"
-                              d="M20 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4l4 4 4-4h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"
-                            />
-                          </svg>
-                        </span>
-                      </AppTooltip>
+                    {previewTime || (hasConversation && hasUnread) ? (
+                      <div className="contact-row-side">
+                        {previewTime ? <span className="contact-row-time">{previewTime}</span> : null}
+                        {hasConversation && hasUnread ? (
+                          <span className="contact-unread-mark" aria-label="Unread group messages">New</span>
+                        ) : null}
+                      </div>
                     ) : null}
-                  </div>
-                  <div style={{ marginTop: 6, fontSize: 12, opacity: 0.85 }}>
-                    {group.membershipEnded ? 'Membership ended' : <>
-                      M: {group.memberCount} | Last: {group.lastTimestamp > 0 ? formatMessageTimestamp(group.lastTimestamp) : 'N/A'}
-                    </>}
                   </div>
                 </div>
               </li>

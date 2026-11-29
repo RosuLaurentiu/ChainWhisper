@@ -999,9 +999,9 @@
 }
 
 .group-header-primary-btn {
-  border-color: #4a4070 !important;
-  background: linear-gradient(140deg, #7c3aed, #8b5cf6) !important;
-  color: #f8f7ff !important;
+  border-color: var(--brand) !important;
+  background: var(--brand) !important;
+  color: #fff !important;
 }
 
 .group-header-primary-btn:hover:not(:disabled) {

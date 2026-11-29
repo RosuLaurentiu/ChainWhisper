@@ -54,3 +54,12 @@ describe('QuickActionsModal private group title policy', () => {
     expect(markup).not.toContain('Custom private titles are not stored on-chain.');
   });
 });
+
+describe('QuickActionsModal names (CW-198)', () => {
+  it('names the dialog, its tabs and its action', () => {
+    const markup = renderCreateGroup(false);
+    expect(markup).toContain('>New chat</h3>');
+    for (const tab of ['Add contact', 'New group', 'Join group']) expect(markup).toContain(tab);
+    expect(markup).toContain('>Create group</button>');
+  });
+});

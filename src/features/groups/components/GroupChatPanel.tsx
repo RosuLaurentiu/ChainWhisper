@@ -10,7 +10,6 @@ import { parseImageTag } from '../../../lib/imagePull';
 import { getChatSendHoldReason } from '../../../lib/chatSubmittedTransaction';
 import useVirtualizedPrependScrollAnchor from '../../../shared/hooks/useVirtualizedPrependScrollAnchor';
 import {
-  formatMessageTimestamp,
   getMessageDisplayText,
   isWalletAddress,
   shortenAddress,
@@ -19,6 +18,7 @@ import {
   type TipTokenSelection
 } from '../../../lib/appShared';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
+import { formatMessageDay, formatMessageTime, isSameMessageDay } from '../../../lib/messageTime';
 
 type MessageReactionSummary = {
   emoji: string;
@@ -585,6 +585,9 @@ export default function GroupChatPanel({
               walletPromptSensitiveActionsDisabled,
               walletPromptSensitiveActionsTitle
             });
+            const previousMessage = virtualItem.index > 0 ? renderableMessages[virtualItem.index - 1] : undefined;
+            const messageDayLabel = formatMessageDay(message.timestamp);
+            const showDayLine = Boolean(messageDayLabel) && (!previousMessage || !isSameMessageDay(previousMessage.timestamp, message.timestamp));
             const messageRowClassName = isGroupSystemMessage
               ? 'message-row system'
               : message.direction === 'outgoing'
@@ -614,6 +617,11 @@ export default function GroupChatPanel({
                 className={messageRowClassName}
                 style={{ transform: `translateY(${virtualItem.start}px)` }}
               >
+                {showDayLine ? (
+                  <div className="message-day" role="separator" aria-label={messageDayLabel}>
+                    <span>{messageDayLabel}</span>
+                  </div>
+                ) : null}
                 <div
                   className={messageBubbleClassName}
                 >
@@ -726,7 +734,7 @@ export default function GroupChatPanel({
                         <span className="message-account-badge">Owner wallet</span>
                       ) : null}
                       {message.timestamp ? (
-                        <span className="message-time">{formatMessageTimestamp(message.timestamp)}</span>
+                        <span className="message-time">{formatMessageTime(message.timestamp)}</span>
                       ) : null}
                       {deliveryLabel ? (
                         <span

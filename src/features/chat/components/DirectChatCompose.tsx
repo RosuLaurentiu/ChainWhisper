@@ -229,6 +229,26 @@ export default function DirectChatCompose({
               <ChatImageIcon />
             </button>
           </AppTooltip>
+          <AppTooltip text={tipToggleTitle}>
+            <button
+              type="button"
+              onClick={onToggleTipComposer}
+              className={tipComposerOpen ? 'chat-tip-toggle active' : 'chat-tip-toggle'}
+              disabled={tipToggleDisabled}
+            >
+              Tip
+            </button>
+          </AppTooltip>
+          <AppTooltip text={tradeToggleTitle}>
+            <button
+              type="button"
+              onClick={onToggleTradeComposer}
+              className={tradeComposerOpen ? 'chat-tip-toggle active' : 'chat-tip-toggle'}
+              disabled={tradeToggleDisabled}
+            >
+              Trade
+            </button>
+          </AppTooltip>
           <div
             ref={composerRef}
             className="chat-compose-editor"
@@ -237,7 +257,7 @@ export default function DirectChatCompose({
             role="textbox"
             aria-multiline={true}
             aria-label="Message"
-            data-placeholder="Type a message"
+            data-placeholder="Message"
             onKeyDown={(event) => {
               if (event.key !== 'Enter') {
                 return;
@@ -316,28 +336,6 @@ export default function DirectChatCompose({
             {promptEstimate.label}
           </div>
         ) : null}
-        <div className="chat-compose-actions">
-          <AppTooltip text={tipToggleTitle}>
-            <button
-              type="button"
-              onClick={onToggleTipComposer}
-              className={tipComposerOpen ? 'chat-tip-toggle active' : 'chat-tip-toggle'}
-              disabled={tipToggleDisabled}
-            >
-              Tip
-            </button>
-          </AppTooltip>
-          <AppTooltip text={tradeToggleTitle}>
-            <button
-              type="button"
-              onClick={onToggleTradeComposer}
-              className={tradeComposerOpen ? 'chat-tip-toggle active' : 'chat-tip-toggle'}
-              disabled={tradeToggleDisabled}
-            >
-              Trade
-            </button>
-          </AppTooltip>
-        </div>
       </div>
     </div>
   );

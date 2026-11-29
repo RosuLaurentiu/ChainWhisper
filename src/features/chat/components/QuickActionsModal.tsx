@@ -51,16 +51,16 @@ export default function QuickActionsModal({
   return (
     <AppDialog open={isOpen} onClose={onClose} surfaceClassName="modal-backdrop" labelledBy="quick-actions-title">
       <div className="modal-card quick-actions-modal">
-        <h3 id="quick-actions-title">New</h3>
-        <AppTabList className="quick-actions-tabs" label="Quick actions" value={quickActionTab} onChange={setQuickActionTab}>
+        <h3 id="quick-actions-title">New chat</h3>
+        <AppTabList className="quick-actions-tabs" label="New chat type" value={quickActionTab} onChange={setQuickActionTab}>
           <AppTab id="quick-actions-contact-tab" value="contact">
             Add contact
           </AppTab>
           <AppTab id="quick-actions-create-tab" value="create-group">
-            Create
+            New group
           </AppTab>
           <AppTab id="quick-actions-join-tab" value="join-group">
-            Join
+            Join group
           </AppTab>
         </AppTabList>
 
@@ -78,7 +78,7 @@ export default function QuickActionsModal({
               placeholder="0x... wallet address"
               aria-label="Wallet address"
             />
-            <button type="submit">Save Contact</button>
+            <button type="submit">Add contact</button>
           </form>
         ) : null}
 
@@ -126,7 +126,7 @@ export default function QuickActionsModal({
               <small>Private groups use a generic public label. Custom private titles are not stored on-chain.</small>
             ) : null}
             <button type="submit" disabled={processingGroupAction || !hasAesReady}>
-              {processingGroupAction ? 'Creating...' : 'Create'}
+              {processingGroupAction ? 'Creating...' : 'Create group'}
             </button>
           </form>
         ) : null}
@@ -149,10 +149,10 @@ export default function QuickActionsModal({
               aria-label="Group join code"
             />
             <button type="submit" disabled={processingGroupAction || !hasAesReady || !groupJoinCodeInput.trim()}>
-              {processingGroupAction ? 'Working...' : 'Join'}
+              {processingGroupAction ? 'Joining...' : 'Join group'}
             </button>
             <div className="quick-actions-helper">
-              Join codes are now enforced on-chain and can expire.
+              A join code can expire.
             </div>
           </form>
         ) : null}

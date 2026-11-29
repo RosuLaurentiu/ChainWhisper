@@ -4969,6 +4969,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
             {!isConnected ? (
               <ChatReadinessState
                 error={walletConnectionError}
+                onConnectWallet={() => {
+                  Promise.resolve(sharedWalletActions.connectBrowserWallet(preferredBrowserWalletId || undefined, { preparePrivacy: true }))
+                    .catch((connectError) => setWalletConnectionError(getProviderErrorMessage(connectError, 'Could not connect the selected wallet.')));
+                }}
                 onOpenHelp={() => openAppHelp({ origin: 'chat', reason: 'wallet-needed' })}
               />
             ) : chatPrivateDisplayReady && groupChatV2Runtime?.isCurrent() && activeGroupId !== null ? (
@@ -5090,6 +5094,8 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
               <DirectChatPanel
                 activeContact={activeContact!}
                 activeContactMeta={activeContactMeta}
+                lastCopiedKey={lastCopiedKey}
+                onCopyWithFeedback={copyWithFeedback}
                 isSelfChat={isSelfChat}
                 activeConversationHidden={activeConversationHidden}
                 activeConversationStateSyncPending={activeConversationStateSyncPending}

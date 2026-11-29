@@ -244,6 +244,24 @@ export default function GroupChatCompose({
               <ChatImageIcon />
             </button>
           </AppTooltip>
+          <AppTooltip text={
+              activeGroupTipRecipients.length === 0
+                ? 'No other group members available to tip'
+                : tipComposerOpen
+                  ? 'Hide tip options'
+                  : 'Open tip options'
+            }>
+            <button
+              type="button"
+              onClick={onToggleTipComposer}
+              className={tipComposerOpen ? 'chat-tip-toggle group-compose-tip active' : 'chat-tip-toggle group-compose-tip'}
+              disabled={
+                tipping || sendingGroupMessage || processingGroupAction || uploadingImage || activeGroupTipRecipients.length === 0
+              }
+            >
+              Tip
+            </button>
+          </AppTooltip>
           <div
             ref={composerRef}
             className="chat-compose-editor"
@@ -253,7 +271,7 @@ export default function GroupChatCompose({
             aria-disabled={processingGroupAction}
             aria-multiline={true}
             aria-label="Group message"
-            data-placeholder="Type a group message"
+            data-placeholder="Message"
             onKeyDown={(event) => {
               if (event.key !== 'Enter') {
                 return;
@@ -338,26 +356,6 @@ export default function GroupChatCompose({
             {promptEstimate.label}
           </div>
         ) : null}
-        <div className="group-compose-actions group-compose-actions-single">
-          <AppTooltip text={
-              activeGroupTipRecipients.length === 0
-                ? 'No other group members available to tip'
-                : tipComposerOpen
-                  ? 'Hide tip options'
-                  : 'Open tip options'
-            }>
-            <button
-              type="button"
-              onClick={onToggleTipComposer}
-              className={tipComposerOpen ? 'chat-tip-toggle group-compose-tip active' : 'chat-tip-toggle group-compose-tip'}
-              disabled={
-                tipping || sendingGroupMessage || processingGroupAction || uploadingImage || activeGroupTipRecipients.length === 0
-              }
-            >
-              Tip
-            </button>
-          </AppTooltip>
-        </div>
       </div>
     </div>
   );
