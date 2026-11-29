@@ -17720,3 +17720,12 @@ summary:focus:not(:focus-visible),
   :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row strong { font-size: .8125rem; }
   :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-price > strong { font-size: .9375rem; }
 }
+
+/* CW-197. Offers lines (owner report 2026-11-29). Desktop: the line under the filter row is at the height of the
+   top edge of the right panel (it was 7 px lower). The filter row carries the line; the column names follow it with
+   no second line. The market reference line spans the row width (it was 12 px short on each side). */
+@media (min-width: 920.02px) {
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-workspace .p2p-offers-panel > .p2p-offers-filter-tool.p2p-offers-filter-tool { border-bottom: 1px solid var(--border-subtle); border-radius: 0; padding-bottom: 14px; }
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-workspace .p2p-offers-panel:has(> .p2p-offers-filter-tool) > .p2p-offers-list-head.p2p-offers-list-head { margin-top: -15px; border-top: 0; padding-top: 8px; }
+}
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-offers-market-row.p2p-offers-market-row { padding-inline: 0; }
