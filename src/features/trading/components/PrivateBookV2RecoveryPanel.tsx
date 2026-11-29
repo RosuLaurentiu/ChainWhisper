@@ -139,7 +139,7 @@ export default function PrivateBookV2RecoveryPanel({ runtime, ownerAddress, priv
   };
   if (!book || !current || !status?.active && !current.error && message?.session !== session) return null;
   return <section className="p2p-link-recovery" aria-label="Book trade recovery" aria-busy={busy}>
-    <div><strong>{status?.active ? 'Book request saved' : current.error ? 'Book recovery unavailable' : 'Book recovery'}</strong>
+    <div><strong>{status?.active ? 'A saved Book request needs a status check' : current.error ? 'Book recovery unavailable' : 'Book recovery'}</strong>
       {status ? <p>Recorded fees: {formatUnits(status.feeWei, 18)} COTI</p> : null}
       {needsPrivacy && !privacyUnlocked && canContinue ? <p>Unlock privacy to continue.</p> : null}
       {cleanupNeedsPrivacy && !privacyUnlocked && (canCleanup || checkNeedsPrivacy) ? <p>Unlock privacy to remove or check the private approval.</p> : null}

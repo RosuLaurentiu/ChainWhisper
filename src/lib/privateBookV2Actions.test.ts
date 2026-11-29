@@ -207,7 +207,7 @@ describe('promoted private book adapter (wallet dependencies mocked)', () => {
     const journal = { read: vi.fn(async () => ({ active: true, book: { kind: 'create' }, records: [{ state: 'sending', step: 'create' }] })),
       releaseUnsent: vi.fn(), close: vi.fn() };
     mocks.journal.mockReturnValue(journal);
-    await expect(execute(receipt())).rejects.toThrow(/pending/);
+    await expect(execute(receipt())).rejects.toThrow(/must be checked before another send/);
     expect(mocks.encrypt).not.toHaveBeenCalled(); expect(mocks.allowance).not.toHaveBeenCalled();
     expect(mocks.binding().signer.sendTransaction).not.toHaveBeenCalled(); expect(journal.releaseUnsent).not.toHaveBeenCalled();
   });
@@ -324,14 +324,14 @@ describe('Book approval-only cleanup with canonical receipt mocks', () => {
     const f = fixture(), prior = f.get();
     f.set({ ...prior, records: [...prior.records, { ...prior.records[0], step: 'create', state: 'sending', to: target, nonce: 1,
       transactionHash: undefined, gasUsed: undefined, feeWei: undefined, blockHash: undefined, blockNumber: undefined }] });
-    await expect(f.run()).rejects.toThrow(/pending/);
+    await expect(f.run()).rejects.toThrow(/must be checked before another send/);
     expect(mocks.readAllowance).not.toHaveBeenCalled(); expect(f.binding.signer.sendTransaction).not.toHaveBeenCalled();
   });
   it('keeps an uncertain cleanup locked and reconciles its hash without another send', async () => {
     const f = fixture(); mocks.wait.mockRejectedValueOnce(new Error('Receipt timed out.'));
     await expect(f.run()).rejects.toThrow(/timed out/);
     expect(f.get()).toMatchObject({ active: true, feeWei: '200', records: [{ step: 'approval' }, { step: 'cleanup', state: 'submitted' }] });
-    await expect(f.run()).rejects.toThrow(/pending/);
+    await expect(f.run()).rejects.toThrow(/must be checked before another send/);
     expect(await reconcilePrivateBookV2Action({ capability: {} as never, deployment, journal: f.journal })).toBeNull();
     expect(f.get()).toMatchObject({ active: false, feeWei: '400', records: [{ step: 'approval' }, { step: 'cleanup', state: 'confirmed' }] });
     expect(f.binding.signer.sendTransaction).toHaveBeenCalledOnce(); expect(f.journal.readFunding).not.toHaveBeenCalled();
@@ -350,7 +350,7 @@ describe('Book approval-only cleanup with canonical receipt mocks', () => {
       f.binding.signer.sendTransaction.mockRejectedValueOnce(Object.assign(new Error('Rejected.'), { code: 4001 }));
       await expect(f.run()).rejects.toThrow(/Rejected/);
       expect(f.get()).toMatchObject({ active: true, cleanupOnly: true, feeWei: '200' });
-      await expect(readPrivateBookV2PreparedAction({ capability: {} as never, deployment, journal: f.journal })).rejects.toThrow(/pending/);
+      await expect(readPrivateBookV2PreparedAction({ capability: {} as never, deployment, journal: f.journal })).rejects.toThrow(/must be checked before another send/);
     }
     expect(f.get().priorCleanup).toHaveLength(1);
     await f.run();

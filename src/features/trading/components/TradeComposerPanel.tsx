@@ -117,6 +117,10 @@ type TradeComposerPanelProps = {
   sendTitle?: string;
   submissionBlocked?: boolean;
   actionNotice?: ReactNode;
+  /** CW-187: the recovery row of a saved Book request. It shows above the main action while that request holds new sends. */
+  holdRow?: ReactNode;
+  /** CW-188: the user changed a field. The page then removes the link of an earlier created trade. */
+  onUserEdit?: () => void;
   settingsSlot?: ReactNode;
   showHeader?: boolean;
   onSendTradeOffer: () => void;
@@ -567,6 +571,8 @@ export default function TradeComposerPanel({
   sendTitle = 'Create the escrow trade and send the encrypted offer to this chat.',
   submissionBlocked = false,
   actionNotice,
+  holdRow,
+  onUserEdit,
   settingsSlot,
   showHeader = true,
   onSendTradeOffer,
@@ -646,6 +652,7 @@ export default function TradeComposerPanel({
     if (!validationAfterInteraction) return;
     setTouchedFields((previous) => (previous[field] ? previous : { ...previous, [field]: true }));
   };
+  const edited = (field: TradeComposerValidationField) => { markTouched(field); onUserEdit?.(); };
   const shouldShowError = (field: TradeComposerValidationField, error?: string) =>
     Boolean(error) && (!validationAfterInteraction || submitAttempted || touchedFields[field]);
   const showOfferAssetError = shouldShowError('offerAsset', offerAssetError);
@@ -893,7 +900,7 @@ export default function TradeComposerPanel({
               options={offerTokenOptions}
               value={offerTokenSelection}
               onChange={(value) => {
-                markTouched('offerAsset');
+                edited('offerAsset');
                 onOfferTokenSelectionChange(value);
               }}
               excludedValues={[requestTokenSelection]}
@@ -913,7 +920,7 @@ export default function TradeComposerPanel({
                   type="text"
                   value={offerCustomAddress}
                   onChange={(event) => {
-                    markTouched('offerAsset');
+                    edited('offerAsset');
                     onOfferCustomAddressChange(event.target.value);
                   }}
                   onBlur={() => markTouched('offerAsset')}
@@ -959,7 +966,7 @@ export default function TradeComposerPanel({
                 aria-label={`${offerAmountLabel} ${selectedOfferDisplay.symbol}`}
                 aria-describedby={describedByIds(pairTokensLocked && termsHelpId, showOfferAmountError && errorId('offer-amount'))}
                 onChange={(event) => {
-                  markTouched('offerAmount');
+                  edited('offerAmount');
                   onOfferAmountInputChange(event.target.value);
                 }}
                 onBlur={() => markTouched('offerAmount')}
@@ -1006,7 +1013,7 @@ export default function TradeComposerPanel({
               options={requestTokenOptions}
               value={requestTokenSelection}
               onChange={(value) => {
-                markTouched('requestAsset');
+                edited('requestAsset');
                 onRequestTokenSelectionChange(value);
               }}
               excludedValues={[offerTokenSelection]}
@@ -1026,7 +1033,7 @@ export default function TradeComposerPanel({
                   type="text"
                   value={requestCustomAddress}
                   onChange={(event) => {
-                    markTouched('requestAsset');
+                    edited('requestAsset');
                     onRequestCustomAddressChange(event.target.value);
                   }}
                   onBlur={() => markTouched('requestAsset')}
@@ -1072,7 +1079,7 @@ export default function TradeComposerPanel({
                 aria-label={`${requestAmountLabel} ${selectedRequestDisplay.symbol}`}
                 aria-describedby={describedByIds(pairTokensLocked && termsHelpId, showRequestAmountError && errorId('request-amount'))}
                 onChange={(event) => {
-                  markTouched('requestAmount');
+                  edited('requestAmount');
                   onRequestAmountInputChange(event.target.value);
                 }}
                 onBlur={() => markTouched('requestAmount')}
@@ -1167,7 +1174,7 @@ export default function TradeComposerPanel({
                   inputMode="numeric"
                   value={expiresNever ? '' : expiresHoursInput}
                   onChange={(event) => {
-                    markTouched('expiry');
+                    edited('expiry');
                     onExpiresHoursInputChange(event.target.value);
                   }}
                   onBlur={() => markTouched('expiry')}
@@ -1224,6 +1231,7 @@ export default function TradeComposerPanel({
               <span>Offer fee <strong>{compactFeeSummaryLabel || feeSummaryLabel}</strong> · Network gas is separate</span>
               <span>Duration <strong>{expiresNever ? 'Permanent' : `${expiresHoursInput || '—'}h`}</strong></span>
             </div>
+            {holdRow}
             <div className="trade-compose-action-stack">
               {actionNotice ? (
                 <div className="trade-compose-action-notice-slot">{actionNotice}</div>

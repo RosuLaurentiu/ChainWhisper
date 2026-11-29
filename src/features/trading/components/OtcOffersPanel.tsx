@@ -50,6 +50,8 @@ type OtcOffersPanelProps = {
   onTypeFilterChange: (value: string) => void;
   onClearFilters: () => void;
   onRetryOffers: () => void;
+  /** CW-189: connects the wallet from the list when offers need a wallet session. */
+  onConnectWallet?: () => void;
   onOpenTradeLink: () => void;
   onCreateLimitOrder: () => void;
   onOpenQuote: (quote: OtcSwapQuoteCandidate) => void;
@@ -106,6 +108,7 @@ export default function OtcOffersPanel({
   onTypeFilterChange,
   onClearFilters,
   onRetryOffers,
+  onConnectWallet,
   onCreateLimitOrder,
   onOpenTradeLink,
   onOpenQuote,
@@ -242,7 +245,9 @@ export default function OtcOffersPanel({
             <div className={isP2PWalletRequiredMessage(offersError) ? 'p2p-offers-empty is-note' : 'p2p-offers-empty is-error'} role={isP2PWalletRequiredMessage(offersError) ? 'status' : 'alert'}>
               <strong>{isP2PWalletRequiredMessage(offersError) ? 'Wallet needed' : 'Offers could not be loaded'}</strong>
               <span>{offersError}</span>
-              <button type="button" onClick={onRetryOffers}>Try again</button>
+              {isP2PWalletRequiredMessage(offersError) && onConnectWallet
+                ? <button type="button" onClick={onConnectWallet}>Connect wallet</button>
+                : <button type="button" onClick={onRetryOffers}>Try again</button>}
             </div>
           ) : null}
           {visibleCandidates.length === 0 && !loadingOffers && !offersError && selectedOfferIsMissing ? (

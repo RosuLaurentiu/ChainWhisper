@@ -57,6 +57,6 @@ describe('owner-approved removals (CW-097)', () => {
 
 describe("DEX Agent wording (CW-097)", () => {
   it("does not show the P2P wallet note on the DEX product", () => {
-    expect(read("features/trading/components/P2PTradingPage.tsx")).toContain("|| (isDexProduct && isP2PWalletRequiredMessage(otcV2SetupError || tradeActionError)) ? '' : (otcV2SetupError || tradeActionError)}");
+    expect(read("features/trading/components/P2PTradingPage.tsx")).toContain("|| (isDexProduct && isP2PWalletRequiredMessage(otcV2SetupError || shownTradeActionError)) ? '' : (otcV2SetupError || shownTradeActionError)}");
   });
 });

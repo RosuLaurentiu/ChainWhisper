@@ -23,14 +23,14 @@ describe('Offers navigation and units', () => {
   });
 
   // CW-097. No wallet session is a normal state: a neutral "Wallet needed" note, not the error box.
-  const offersMarkup = (offersError: string) => {
+  const offersMarkup = (offersError: string, onConnectWallet?: () => void) => {
     const noop = vi.fn();
     return renderToStaticMarkup(<OtcOffersPanel actionMode="buy" linkedActionModes={{buy:false,sell:false}}
       pinnedTrade={null} pinnedTradeKey="" sellTokenSelection="custom" buyTokenSelection="custom" tokenOptions={[]}
       displayQuote={null} bestQuote={null} quoteCandidates={[]} carbonReference={null} priceDisplayInverted={false}
       marketLabel="BCN / HBR" filtersOpen={false} filtersActive={false} filterResultSummary="" loadingOffers={false}
       offersError={offersError} typeFilter="all" typeFilterOptions={[]} onActionModeChange={noop} onToggleFilters={noop}
-      onTypeFilterChange={noop} onClearFilters={noop} onRetryOffers={noop} onOpenTradeLink={noop}
+      onTypeFilterChange={noop} onClearFilters={noop} onRetryOffers={noop} onConnectWallet={onConnectWallet} onOpenTradeLink={noop}
       onClearPinnedOrder={noop} onCreateLimitOrder={noop} onOpenQuote={noop} formatAvailability={()=>'Unavailable'} />);
   };
   it('shows a neutral Wallet needed note without a wallet session and keeps the error box for load failures', () => {
@@ -43,5 +43,16 @@ describe('Offers navigation and units', () => {
     expect(failed).toContain('class="p2p-offers-empty is-error" role="alert"');
     expect(failed).toContain('<strong>Offers could not be loaded</strong>');
     expect(failed).toContain('Try again');
+  });
+  // CW-189. With a connect action the wallet note offers it; a load failure keeps the retry.
+  it('offers Connect wallet in the Wallet needed note and Try again after a load failure', () => {
+    const connect = vi.fn();
+    const waiting = offersMarkup(P2P_WALLET_REQUIRED_MESSAGE, connect);
+    expect(waiting).toContain('>Connect wallet</button>');
+    expect(waiting).not.toContain('Try again');
+    expect(offersMarkup(P2P_WALLET_REQUIRED_MESSAGE)).toContain('Try again');
+    const failed = offersMarkup('Offer book read failed.', connect);
+    expect(failed).toContain('Try again');
+    expect(failed).not.toContain('Connect wallet');
   });
 });

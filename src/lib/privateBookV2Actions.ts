@@ -23,6 +23,10 @@ import {
   type OwnerTradeV2MetaMaskCapability
 } from './ownerTradeV2Capability';
 
+/** CW-187: the refusal text of the Book no-resend hold. It names the control that the recovery notice shows. */
+export const P2P_BOOK_HOLD_MESSAGE = 'A saved Book request must be checked before another send. Select Check status.';
+export const isP2PBookHoldMessage = (message: string | null | undefined) => Boolean(message?.includes(P2P_BOOK_HOLD_MESSAGE));
+
 export const PRIVATE_BOOK_V2_ACTION_ABI = [
   "event NativeCreditWithdrawn(address indexed recipient, uint256 amount)",
   "event PrivateOrderFilled(uint256 indexed orderId, address indexed filler, address indexed maker, uint8 mode, uint64 nextRevision, uint64 fillCount, uint256 publicOfferAmount, uint256 publicRequestAmount)",
@@ -449,7 +453,7 @@ const readConfirmedBookPreparation = async ({ capability, deployment, journal }:
       saved.scope.escrow !== deployment.contractAddress || saved.scope.runtimeHash !== deployment.runtimeBytecodeHash ||
       !approvals?.length || approvals.some(record => record.state !== 'confirmed' ||
       !['approval', 'approval-reset'].includes(record.step) || record.to !== saved.book.approvalToken ||
-      record.chainId !== saved.scope.chainId || record.owner !== saved.scope.owner || (record.value ?? '0') !== '0')) throw new Error('A Book transaction is pending. Reconcile it before another send.');
+      record.chainId !== saved.scope.chainId || record.owner !== saved.scope.owner || (record.value ?? '0') !== '0')) throw new Error(P2P_BOOK_HOLD_MESSAGE);
   if (!binding.readProvider) throw new Error('Independent Book chain access is unavailable.');
   await assertBookCodeCurrent(binding, deployment);
   for (const record of approvals) {

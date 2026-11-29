@@ -2,6 +2,7 @@ import type { OtcV2ActionRuntime } from '../../../lib/otcV2ActionRuntime';
 import type { OnboardInfo } from '@coti-io/coti-ethers';
 import { ArrowLeft, WalletCards } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type SetStateAction } from 'react';
+import { isP2PBookHoldMessage } from '../../../lib/privateBookV2Actions';
 import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
 import {
   COTI_NETWORK,
@@ -336,6 +337,8 @@ export default function P2PTradingPage({
   const [creatingTrade, setCreatingTrade] = useState(false);
   const [createdTradeId, setCreatedTradeId] = useState<number | null>(null);
   const [createdTradeLink, setCreatedTradeLink] = useState('');
+  // CW-188: the link of a created trade belongs to the terms that made it. It goes when the user changes the form.
+  const clearCreatedTrade = () => { setCreatedTradeLink(''); setCreatedTradeId(null); };
   const [linkOwnerActionState, setLinkOwnerActionState] = useState<{ wallet: string; busy: boolean } | null>(null);
   const [tradeLinkInput, setTradeLinkInput] = useState('');
   const [swapOrderLinkInput, setSwapOrderLinkInput] = useState('');
@@ -2388,13 +2391,29 @@ export default function P2PTradingPage({
       directTradeRecipientIsValid={directTradeRecipientIsValid}
       directTradeRecipientNormalized={directTradeRecipientNormalized}
       onDirectTradeRecipientChange={setDirectTradeRecipient}
-      onTradeVisibilityChange={setTradeVisibility}
+      onTradeVisibilityChange={visibility => { clearCreatedTrade(); setTradeVisibility(visibility); }}
       tradeVisibility={tradeVisibility}
     />
   );
 
+  // CW-187: a saved Book request holds every new Book send (no-resend rule). Its recovery row shows in the action
+  // panel, under the main action, on load and after each action. The row reads the saved record from local storage;
+  // release still needs the verified confirmation of its Check status action.
+  const bookRecoveryRow = sharedWalletSession?.otcV2ActionRuntime?.privateBook ? <div className="p2p-book-hold-row">
+        <PrivateBookV2RecoveryPanel
+          key={`book-recovery:${walletKey}:${chainId}`}
+          runtime={sharedWalletSession.otcV2ActionRuntime} ownerAddress={walletAddress} privacyUnlocked={walletHasAes}
+          actionInProgress={creatingTrade || Boolean(processingTradeActionId) || Boolean(linkOwnerActionState?.wallet === walletKey && linkOwnerActionState.busy)}
+          tokenInfoByKey={customTradeTokenInfoByAddress} ensureTokenInfo={ensureOtcV2TokenInfo}
+          confirmFunding={ensureTradeFunding} runWalletFlow={runTradeWalletPromptFlow}
+          onBusyChange={busy => setLinkOwnerActionState(previous => !busy && previous?.wallet !== walletKey ? previous : { wallet: walletKey, busy })}
+          onConfirmed={() => { refreshOneOffV2Trades(); }}
+        />
+  </div> : null;
   const tradeComposer = (
     <TradeComposerPanel
+      holdRow={bookRecoveryRow}
+      onUserEdit={clearCreatedTrade}
       tradeVisibility={tradeVisibility}
       validationDisplayMode="after-interaction"
       title={
@@ -2542,6 +2561,8 @@ export default function P2PTradingPage({
       validationMessage={tradeComposerModel.tradeComposerValidationMessage || undefined}
     />
   );
+  // The refusal text of that hold shows in the action notice, not as a second line in each panel.
+  const shownTradeActionError = isP2PBookHoldMessage(tradeActionError) ? '' : tradeActionError;
   const contextualAppHelpReason = useMemo<AppHelpReason | null>(() => {
     const readinessError = [walletError, tradeActionError]
       .map((message) => message.trim())
@@ -2620,19 +2641,10 @@ export default function P2PTradingPage({
         myOpenTradeCount={myOpenTrades.length}
         walletTradeHistoryCount={walletTradeHistory.length}
         walletError={showOffersSurface && !approvedOffersDesignQa && walletError === publicTradesError ? '' : walletError}
-        tradeActionError={(showOffersSurface && !approvedOffersDesignQa && (otcV2SetupError || tradeActionError) === publicTradesError)
-          || (isDexProduct && isP2PWalletRequiredMessage(otcV2SetupError || tradeActionError)) ? '' : (otcV2SetupError || tradeActionError)}
+        tradeActionError={(showOffersSurface && !approvedOffersDesignQa && (otcV2SetupError || shownTradeActionError) === publicTradesError)
+          || (isDexProduct && isP2PWalletRequiredMessage(otcV2SetupError || shownTradeActionError)) ? '' : (otcV2SetupError || shownTradeActionError)}
       />
       {sharedWalletSession?.otcV2ActionRuntime ? <PendingTradeRecoveryDisclosure key={`pending-recovery:${walletKey}:${chainId}`}>
-        {sharedWalletSession.otcV2ActionRuntime.privateBook ? <PrivateBookV2RecoveryPanel
-          key={`book-recovery:${walletKey}:${chainId}`}
-          runtime={sharedWalletSession.otcV2ActionRuntime} ownerAddress={walletAddress} privacyUnlocked={walletHasAes}
-          actionInProgress={creatingTrade || Boolean(processingTradeActionId) || Boolean(linkOwnerActionState?.wallet === walletKey && linkOwnerActionState.busy)}
-          tokenInfoByKey={customTradeTokenInfoByAddress} ensureTokenInfo={ensureOtcV2TokenInfo}
-          confirmFunding={ensureTradeFunding} runWalletFlow={runTradeWalletPromptFlow}
-          onBusyChange={busy => setLinkOwnerActionState(previous => !busy && previous?.wallet !== walletKey ? previous : { wallet: walletKey, busy })}
-          onConfirmed={() => { refreshOneOffV2Trades(); }}
-        /> : null}
         {walletHasAes && sharedWalletSession?.otcV2ActionRuntime?.link ? <LinkTradeV2CreationRecoveryPanel
           key={`${walletKey}:${chainId}`}
           runtime={sharedWalletSession.otcV2ActionRuntime.link}
@@ -2721,6 +2733,10 @@ export default function P2PTradingPage({
           onClearFilters={() => {
             setTradeTypeFilter('all');
           }}
+          onConnectWallet={sharedWalletActions ? () => {
+            Promise.resolve(sharedWalletActions.connectBrowserWallet(preferredBrowserWalletId || undefined, { preparePrivacy: true }))
+              .catch(connectError => setTradeActionError(getProviderErrorMessage(connectError, 'Could not connect the selected wallet.')));
+          } : undefined}
           onRetryOffers={() => {
             void refreshPublicTrades();
           }}
@@ -2928,7 +2944,7 @@ export default function P2PTradingPage({
           />
             </>
           ) : null}
-          {tradeActionError ? <p className="standalone-trade-error">{tradeActionError}</p> : null}
+          {shownTradeActionError ? <p className="standalone-trade-error">{shownTradeActionError}</p> : null}
         </section>
       ) : null}
 
@@ -3087,7 +3103,8 @@ export default function P2PTradingPage({
               )}
             </div>
           ) : null}
-          {tradeActionError ? <p className="standalone-trade-error">{tradeActionError}</p> : null}
+          {bookRecoveryRow}
+          {shownTradeActionError ? <p className="standalone-trade-error">{shownTradeActionError}</p> : null}
         </section>
       ) : null}
 

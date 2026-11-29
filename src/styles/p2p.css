@@ -17246,3 +17246,167 @@ summary:focus:not(:focus-visible),
 @media (max-width: 520px) {
   :root body .trade-action-confirm-modal > .modal-actions { padding: 12px 16px; }
 }
+
+/* CW-187. The recovery row of a saved Book request, inside the action panel under the main action. It is one compact
+   row in the style of the DEX status row: text on the left, actions on the right. No box of its own. */
+.app-shell-trades .p2p-book-hold-row:empty { display: none; }
+:root body .app-shell-trades .p2p-book-hold-row { min-width: 0; }
+:root body .app-shell-trades .p2p-book-hold-row > .p2p-link-recovery { align-items: center; gap: 12px; border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: transparent; padding: 8px 0 0; }
+:root body .app-shell-trades .p2p-book-hold-row > .p2p-link-recovery strong { color: var(--text-primary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-book-hold-row > .p2p-link-recovery p { margin: 2px 0 0; color: var(--text-tertiary); font-size: .75rem; line-height: 1.5; }
+:root body .app-shell-trades .p2p-book-hold-row > .p2p-link-recovery button.standalone-trade-secondary-btn.standalone-trade-secondary-btn {
+  min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: transparent; box-shadow: none; color: var(--text-primary); padding: 0 14px; font-size: .8125rem; font-weight: 600; white-space: nowrap;
+}
+:root body .app-shell-trades .p2p-book-hold-row > .p2p-link-recovery button.standalone-trade-secondary-btn.standalone-trade-secondary-btn:hover:not(:disabled) { border-color: var(--border-emphasis); }
+/* In the Create form the row takes the full width of the footer, between the offer summary and the main action. */
+:root body .app-shell-trades .trade-compose-footer > .p2p-book-hold-row { grid-column: 1 / -1; flex: 1 1 100%; width: 100%; }
+:root body .app-shell-trades .trade-compose-footer > .p2p-book-hold-row > .p2p-link-recovery { border-top: 0; padding-top: 0; }
+
+/* CW-188. P2P Create form in the DEX panel design (owner decision 2026-11-29). The form keeps its markup, field names
+   and order of controls for keyboard and screen readers; these rules change the layout:
+   - the panel title and the Access label are for screen readers only (the Create tab names the panel);
+   - the offer type is one segmented row; its second lines are for screen readers only;
+   - You sell and You buy are tiles: label and balance on top, amount on the left, token on the right;
+   - the price is one compact row under the tiles. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > .standalone-trades-section-head,
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .p2p-trade-access-heading,
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .p2p-create-section-heading,
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button > span > small {
+  position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; border: 0; padding: 0;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel { position: relative; padding-top: 12px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-panel { gap: 8px; }
+/* Offer type: one segmented row. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel :is(.trade-compose-settings-slot, .p2p-trade-access-workspace, .p2p-trade-access-settings) { display: block; margin: 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; overflow: hidden; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-base); padding: 0;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  padding: 0 8px; color: var(--text-secondary); font-size: .8125rem; font-weight: 600;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button + button { border-left: 1px solid var(--border-subtle); }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button.active { background: var(--surface-raised); box-shadow: inset 0 -2px 0 var(--brand); color: var(--text-primary); }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button > span { display: block; min-width: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button > span > strong { overflow: hidden; font-size: .8125rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* Terms: side switch, tiles, then the price row. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .p2p-create-terms { display: flex; flex-direction: column; gap: 4px; margin: 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control { order: 1; display: block; margin: 0 0 4px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control > span { display: none; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-grid { order: 2; display: flex; flex-direction: column; gap: 4px; margin: 0; border: 0; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price { order: 3; margin: 4px 0 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; margin: 0; border: 1px solid transparent; border-radius: 4px; background: var(--surface-raised); padding: 8px 12px;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section:focus-within { border-color: var(--border-emphasis); }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section > * { grid-column: 1 / -1; min-width: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section > .trade-compose-section-header { min-height: 24px; margin: 0; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section-header > strong { color: var(--text-secondary); font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section-header > span { color: var(--text-tertiary); font-size: .75rem; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section > .trade-compose-amount-field { grid-column: 1; grid-row: 2; margin: 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section > .trade-compose-asset-field { grid-column: 2; grid-row: 2; width: auto; margin: 0; border: 0; background: transparent; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section .trade-compose-amount-field .trade-compose-input {
+  width: 100%; min-height: 44px; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; color: var(--text-primary); font: 650 1.5rem/1.2 "Space Grotesk", sans-serif; text-align: left;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section .trade-token-select-trigger { min-width: 112px; min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-base); padding: 0 12px; font-size: .875rem; font-weight: 600; }
+/* CW-188, second part: side switch, price row, quiet controls, text sizes. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control { align-self: stretch; width: 100%; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control > div { justify-self: stretch; box-sizing: border-box; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control > div > button { width: 100%; min-height: 44px; }
+/* Price: label, field and unit in one row; the market reference takes the rest of the row. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 12px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price > .trade-compose-price-field {
+  display: grid; grid-template-columns: auto 132px auto; align-items: center; gap: 0 8px; flex: 0 1 auto; margin: 0; border: 0; background: transparent; box-shadow: none; padding: 0;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-price-field > .trade-compose-field-head { display: contents; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-price-field .trade-compose-field-label { grid-column: 1; grid-row: 1; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-price-field .trade-compose-field-tools { grid-column: 3; grid-row: 1; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-price-field .trade-compose-field-value { color: var(--text-secondary); font-size: .75rem; font-weight: 500; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-price-field .trade-compose-input {
+  grid-column: 2; grid-row: 1; width: 100%; min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-raised); box-shadow: none; padding: 0 10px;
+  color: var(--text-primary); font: 600 .9375rem "Space Grotesk", sans-serif; text-align: right;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price > p { flex: 1 1 100%; margin: 0; color: var(--text-tertiary); font-size: .75rem; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price > .p2p-carbon-price-reference { margin-left: auto; font-size: .75rem; }
+/* Max: a quiet text button. Negative margins keep its 44 px target without a taller header row. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section-balance { display: flex; align-items: center; gap: 6px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section-balance > button.trade-compose-max.trade-compose-max {
+  min-width: 44px; min-height: 44px; margin: -10px -8px -10px 0; border: 0; background: transparent; box-shadow: none; padding: 0 8px; color: var(--brand-strong); font-size: .75rem; font-weight: 600;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section-balance > button.trade-compose-max.trade-compose-max:disabled { color: var(--text-tertiary); }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section .trade-compose-amount-field .trade-compose-input { min-height: 44px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-token-select-state { color: var(--text-tertiary); font-size: .75rem; }
+/* Advanced options: one plain line when closed, as the Tolerance line of the DEX. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-advanced-options { margin: 0; border: 0; border-radius: 0; background: transparent; padding: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-advanced-options > summary { min-height: 44px; border: 0; background: transparent; padding: 0; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-advanced-options > summary > small { color: var(--text-tertiary); font-size: .75rem; font-weight: 500; }
+/* Footer texts: 12 px minimum. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-submit-context,
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-submit-context > span,
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-submit-context strong,
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-readiness { font-size: .75rem; }
+/* Desktop: the panel takes the height of its content. */
+@media (min-width: 920.02px) {
+  :root body .app-shell-trades .p2p-trading-shell > .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel { align-self: start; height: auto; max-height: 100%; padding-bottom: 12px; }
+}
+/* CW-188, third part: field sizes, the market reference as plain text, and a panel as tall as its content. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-price-field input.trade-compose-input.trade-compose-input { box-sizing: border-box; width: 100%; height: 44px; min-height: 44px; max-height: none; padding: 0 10px; font: 600 .9375rem "Space Grotesk", sans-serif; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price > .trade-compose-price-field { grid-template-columns: auto 112px auto; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section .trade-compose-amount-field input.trade-compose-input.trade-compose-input { height: 44px; min-height: 44px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price > .p2p-carbon-price-reference.p2p-carbon-price-reference {
+  min-height: 44px; margin: 0 0 0 auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; color: var(--text-secondary); font-size: .75rem; font-weight: 500; text-align: right;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-limit-price > p.p2p-carbon-price-reference.p2p-carbon-price-reference { display: flex; flex: 0 1 auto; align-items: center; }
+@media (min-width: 920.02px) {
+  :root body .app-shell-trades .p2p-trading-shell > .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel { display: block; min-height: 0; overflow-y: auto; }
+  :root body .app-shell-trades .p2p-trading-shell > .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > * + * { margin-top: 8px; }
+  :root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-panel { height: auto; min-height: 0; }
+  :root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-quote-dock { position: static; margin: 0; padding-bottom: 0; }
+}
+/* CW-188, fourth part: one left and right edge for every row, the created-trade link in the flow of the panel, and
+   the offer type without icons on a narrow phone. */
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel :is(.p2p-create-terms, .trade-compose-grid, .trade-compose-limit-price, .trade-compose-quote-dock, .trade-compose-bottom, .trade-compose-footer) { box-sizing: border-box; width: 100%; max-width: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-section { box-sizing: border-box; align-self: stretch; justify-self: stretch; width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > .standalone-trade-created {
+  position: static; display: flex; align-items: center; gap: 10px; width: auto; max-width: none; margin: 8px 13px 4px; border: 1px solid var(--border-subtle); border-radius: 4px; background: var(--surface-raised); box-shadow: none; padding: 6px 6px 6px 12px;
+}
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > .standalone-trade-created > div { display: grid; flex: 1 1 auto; min-width: 0; gap: 0; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > .standalone-trade-created span { color: var(--text-secondary); font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > .standalone-trade-created strong { overflow: hidden; color: var(--text-primary); font-size: .75rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel > .standalone-trade-created > button {
+  flex: 0 0 auto; min-width: 72px; min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: transparent; box-shadow: none; padding: 0 14px; color: var(--text-primary); font-size: .8125rem; font-weight: 600;
+}
+@media (max-width: 480px) {
+  :root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .standalone-trade-visibility > button > svg { display: none; }
+}
+
+/* CW-189. Offers list, desktop. The filter controls are the first row of the list panel, in the normal flow. The
+   list panel starts in the header row, beside the tabs, so a status text in the header can no longer cover it. */
+@media (min-width: 920.02px) {
+  /* The header keeps the full width of the shell (its tabs sit over the action panel). The list panel starts in the
+     same row, in the first column, above the empty part of the header. A status text of the header stays in the
+     second column, under the tabs. */
+  :root body .app-shell-trades .p2p-trading-shell:has(> .p2p-offers-workspace) > :is(.p2p-market-overview, .p2p-create-overview) { display: grid; grid-template-columns: var(--trading-workspace-columns); column-gap: var(--trading-workspace-gap); align-content: start; }
+  :root body .app-shell-trades .p2p-trading-shell:has(> .p2p-offers-workspace) > :is(.p2p-market-overview, .p2p-create-overview) > :is(.p2p-market-overview-head, .p2p-create-overview-head) { grid-column: 1 / -1; }
+  :root body .app-shell-trades .p2p-trading-shell:has(> .p2p-offers-workspace) > :is(.p2p-market-overview, .p2p-create-overview) > .p2p-market-status { grid-column: 2; margin: 6px 0 0; color: var(--text-secondary); font-size: .8125rem; line-height: 1.4; }
+  :root body .app-shell-trades .p2p-trading-shell > .standalone-trades-section.p2p-offers-workspace { position: relative; z-index: 1; grid-column: 1; grid-row: 1 / span 2; }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool.p2p-offers-filter-tool { position: static; inset: auto; width: auto; height: auto; min-height: 0; margin: 0; padding: 8px 0 6px; transform: none; }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool .p2p-offers-filter-controls { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool :is(.p2p-offers-filter-heading, .p2p-offers-filter-type > span) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; border: 0; padding: 0;
+  }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool .p2p-offers-filter-type { display: block; min-width: 0; margin: 0; border: 0; background: transparent; padding: 0; }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool .p2p-offers-filter-type > select {
+    min-width: 150px; min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background-color: var(--surface-base); padding: 0 34px 0 14px; color: var(--text-primary); font-size: .8125rem; font-weight: 600;
+  }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool button.p2p-offers-filter-reset.p2p-offers-filter-reset { min-height: 44px; border: 0; background: transparent; box-shadow: none; padding: 0 10px; color: var(--brand-strong); font-size: .8125rem; font-weight: 600; }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool button.p2p-offers-filter-reset.p2p-offers-filter-reset:disabled { display: none; }
+  :root body .app-shell-trades .p2p-offers-workspace .p2p-offers-filter-tool .p2p-offers-filter-summary { margin-left: auto; color: var(--text-tertiary); font-size: .75rem; }
+}
+
+/* Owner rule, 2026-11-29: sharper corners. Every control and tile of the new P2P rules has the 4 px corner of the
+   Trading pages; no pill shapes. */
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.p2p-offers-chart, .p2p-terminal-open-panel, .p2p-offers-empty, .standalone-trade-options, .trade-compose-direction-control > div, .trade-compose-field, .trade-compose-privacy-panel, .trade-compose-fee-row, .trade-compose-expiry, .trade-compose-warning, .p2p-offers-filter-type, .p2p-my-trades-group, .p2p-trade-card, .standalone-trade-created) { border-radius: 4px; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.p2p-my-trades-wallet-card, .p2p-my-trades-empty-slot, .p2p-my-trades-empty-slot strong, .trade-compose-direction-control div, .p2p-swap-side-switch, .p2p-terminal-open-panel div) { border-radius: 4px; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel.p2p-trade-workspace-panel .trade-compose-direction-control.trade-compose-direction-control > div { border-radius: 4px; }
