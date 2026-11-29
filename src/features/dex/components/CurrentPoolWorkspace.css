@@ -2,7 +2,7 @@
   min-width: 0;
   min-height: 36px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   color: #f5f2fb;
   background: #171321;
   font: inherit;
@@ -11,7 +11,7 @@
   margin-top: 8px;
   min-height: 42px;
   border: 1px solid #554675;
-  border-radius: 8px;
+  border-radius: 4px;
   color: #d4c4ef;
   background: #171321;
 }
