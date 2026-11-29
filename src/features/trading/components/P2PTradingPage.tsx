@@ -62,6 +62,10 @@ import useP2PTradeRoute, {
   type TradeEntryMode
 } from '../hooks/useP2PTradeRoute';
 import useCarbonPairReferences from '../hooks/useCarbonPairReferences';
+import type { CarbonPairReferenceDisplay, CarbonPriceAsset } from '../../../lib/carbonMarketPrice';
+import { readCurrentDexDisplay } from '../../../lib/currentDexDisplay';
+import { formatP2PDexPoolReferenceDisplay, resolveP2PDexMarket, type P2PDexMarketSource } from '../../../lib/p2pDexMarketReference';
+import P2PDexPoolReferenceProbe from './P2PDexPoolReferenceProbe';
 import { mergeTradeSnapshotEnrichment } from '../hooks/useP2PTradeData';
 import useP2PTradeActions from '../hooks/useP2PTradeActions';
 import useP2PTradeComposerActions from '../hooks/useP2PTradeComposerActions';
@@ -213,6 +217,7 @@ import { buildApprovedOffersQaCandidates, buildApprovedManagementQaTrades } from
 
 export default function P2PTradingPage({
   renderTradingHeader,
+  dexMarketCandidate,
   isMobileNav = false,
   priceDisplayInverted,
   onPriceDisplayInvertedChange,
@@ -2046,6 +2051,58 @@ export default function P2PTradingPage({
     tradeComposerRequestToken: tradeComposerModel.selectedTradeRequestToken,
     walletAddress
   });
+  // Owner decision 2026-11-29 (CW-191): the market reference of a P2P pair is the DEX Pool price when the pair is a
+  // DEX market on the chain of this App. One reader serves the header pair: the composer pair on the composer route,
+  // otherwise the offers pair. No DEX market, or no recent Pool price: the Carbon reference stays. Display only: this
+  // value does not reach a send, a validation, the offer ranking or the trading agent context.
+  const dexMarketSource = useMemo<P2PDexMarketSource | null>(() => {
+    if (!dexMarketCandidate) return null;
+    try {
+      return { chainId: dexMarketCandidate.chainId, pairs: readCurrentDexDisplay(dexMarketCandidate).pairs };
+    } catch {
+      // A candidate without reviewed display data gives no DEX reference.
+      return null;
+    }
+  }, [dexMarketCandidate]);
+  const dexReferenceUsesComposerPair = route.view === 'create' || route.view === 'counter';
+  const dexReferenceBaseAddress = (dexReferenceUsesComposerPair
+    ? tradeComposerModel.selectedTradeOfferToken : swapDisplayBaseToken)?.tokenAddress;
+  const dexReferenceQuoteAddress = (dexReferenceUsesComposerPair
+    ? tradeComposerModel.selectedTradeRequestToken : swapDisplayQuoteToken)?.tokenAddress;
+  const p2pDexMarket = useMemo(
+    () => resolveP2PDexMarket({
+      source: dexMarketSource,
+      chainId: COTI_NETWORK.chainIdDecimal,
+      baseAddress: dexReferenceBaseAddress,
+      quoteAddress: dexReferenceQuoteAddress
+    }),
+    [dexMarketSource, dexReferenceBaseAddress, dexReferenceQuoteAddress]
+  );
+  const p2pDexMarketKey = p2pDexMarket?.key ?? '';
+  const [dexPoolPriceState, setDexPoolPriceState] = useState<{ key: string; price: number } | null>(null);
+  const reportDexPoolPrice = useCallback((price: number | null) => {
+    setDexPoolPriceState(previous => price === null
+      ? previous?.key === p2pDexMarketKey ? null : previous
+      : previous?.key === p2pDexMarketKey && previous.price === price ? previous : { key: p2pDexMarketKey, price });
+  }, [p2pDexMarketKey]);
+  const dexPoolPrice = p2pDexMarketKey && dexPoolPriceState?.key === p2pDexMarketKey ? dexPoolPriceState.price : null;
+  const getMarketReferenceDisplay = useCallback(
+    (
+      baseAsset?: CarbonPriceAsset | null,
+      quoteAsset?: CarbonPriceAsset | null,
+      inverted = false
+    ): CarbonPairReferenceDisplay | null => {
+      const market = dexPoolPrice === null ? null : resolveP2PDexMarket({
+        source: dexMarketSource,
+        chainId: COTI_NETWORK.chainIdDecimal,
+        baseAddress: baseAsset?.tokenAddress,
+        quoteAddress: quoteAsset?.tokenAddress
+      });
+      return (market?.key === p2pDexMarketKey ? formatP2PDexPoolReferenceDisplay(market, dexPoolPrice, { inverted }) : null)
+        ?? getCarbonReferenceDisplay(baseAsset, quoteAsset, inverted);
+    },
+    [dexMarketSource, dexPoolPrice, getCarbonReferenceDisplay, p2pDexMarketKey]
+  );
   const closeTerminalPanel = useCloseTradeTerminalPanel({
     buildCurrentTradeSurfacePath,
     isMobileNav,
@@ -2085,7 +2142,7 @@ export default function P2PTradingPage({
     activeTerminalSwapIntentRef,
     combinedBalanceByAssetKey,
     getCarbonReferenceContext,
-    getCarbonReferenceDisplay,
+    getCarbonReferenceDisplay: getMarketReferenceDisplay,
     lastAppliedSwapPinnedTradeKeyRef,
     openTradeSnapshot,
     partialFillTrade,
@@ -2332,7 +2389,7 @@ export default function P2PTradingPage({
     },
     copyWithFeedback,
     declineTrade,
-    getCarbonReferenceDisplay,
+    getCarbonReferenceDisplay: getMarketReferenceDisplay,
     partialFillTrade,
     renderActionNotice: renderP2PActionNotice,
     renderTradeConversationButton,
@@ -2352,11 +2409,11 @@ export default function P2PTradingPage({
     tradeComposerModel.selectedTradeOfferToken && tradeComposerModel.selectedTradeRequestToken
       ? `${tradeComposerModel.selectedTradeOfferToken.symbol}/${tradeComposerModel.selectedTradeRequestToken.symbol}`
       : 'Base/Quote';
-  const tradeComposerCarbonPriceReference = getCarbonReferenceDisplay(
+  const tradeComposerCarbonPriceReference = getMarketReferenceDisplay(
     tradeComposerModel.selectedTradeOfferToken,
     tradeComposerModel.selectedTradeRequestToken
   );
-  const tradeComposerReverseCarbonPriceReference = getCarbonReferenceDisplay(
+  const tradeComposerReverseCarbonPriceReference = getMarketReferenceDisplay(
     tradeComposerModel.selectedTradeOfferToken,
     tradeComposerModel.selectedTradeRequestToken,
     true
@@ -2590,6 +2647,12 @@ export default function P2PTradingPage({
 
   return (
     <>
+      {dexMarketCandidate && p2pDexMarket ? <P2PDexPoolReferenceProbe
+        key={p2pDexMarket.key}
+        candidate={dexMarketCandidate}
+        pair={p2pDexMarket.pair}
+        onPoolPrice={reportDexPoolPrice}
+      /> : null}
       {renderTradingHeader?.({
         baseSelection: isComposerRoute ? canonicalCreateBaseSelection : swapBuyTokenSelection,
         quoteSelection: isComposerRoute ? canonicalCreateQuoteSelection : swapSellTokenSelection,
@@ -2608,7 +2671,7 @@ export default function P2PTradingPage({
           ensureDistinctSwapTokenSelection(side, key);
         },
         disabled: tradingHeaderDisabled || (isComposerRoute && (canonicalCreateBaseSelection.startsWith('custom') || canonicalCreateQuoteSelection.startsWith('custom'))),
-        reference: isComposerRoute ? getCarbonReferenceDisplay(canonicalCreateBaseToken, canonicalCreateQuoteToken, swapPriceDisplayInverted) : swapCarbonReference
+        reference: isComposerRoute ? getMarketReferenceDisplay(canonicalCreateBaseToken, canonicalCreateQuoteToken, swapPriceDisplayInverted) : swapCarbonReference
       })}
     <main
       data-p2p-pending-reads={import.meta.env.DEV || import.meta.env.MODE === 'coti-testnet-candidate' ? [

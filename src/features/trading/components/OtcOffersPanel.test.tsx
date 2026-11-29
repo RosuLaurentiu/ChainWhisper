@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import OtcOffersPanel from './OtcOffersPanel';
@@ -20,6 +21,46 @@ describe('Offers navigation and units', () => {
     expect(markup).not.toContain('<form');
     expect(markup).toMatch(/Rate \(.*\/.*\)/);
     expect(noop).not.toHaveBeenCalled();
+  });
+
+  // CW-191. The market row names the price source and uses the numeric price of the reference when it has one.
+  const marketRowMarkup = (carbonReference: ComponentProps<typeof OtcOffersPanel>['carbonReference'], priceDisplayInverted = false) => {
+    const noop = vi.fn();
+    const markup = renderToStaticMarkup(<OtcOffersPanel actionMode="buy" linkedActionModes={{buy:false,sell:false}}
+      pinnedTrade={null} pinnedTradeKey="" sellTokenSelection="custom" buyTokenSelection="custom" tokenOptions={[]}
+      bestQuote={null} quoteCandidates={[]} carbonReference={carbonReference} priceDisplayInverted={priceDisplayInverted}
+      marketLabel="BCN / HBR" filtersOpen={false} filtersActive={false} filterResultSummary="" loadingOffers={false}
+      offersError="" typeFilter="all" typeFilterOptions={[]} onActionModeChange={noop} onToggleFilters={noop}
+      onTypeFilterChange={noop} onClearFilters={noop} onRetryOffers={noop} onOpenTradeLink={noop}
+      onClearPinnedOrder={noop} onCreateLimitOrder={noop} onOpenQuote={noop} formatAvailability={()=>'Unavailable'} />);
+    const start = markup.indexOf('<div class="p2p-offers-market-row"');
+    return markup.slice(start, markup.indexOf('</div>', start));
+  };
+  it('names the DEX Pool price and shows quote per base from the numeric price', () => {
+    const title = 'DEX Pool price. Display only; it excludes Limit orders.';
+    const row = marketRowMarkup({ label: 'Pool price 4 HBR/BCN', title, basisLabel: 'HBR/BCN', source: 'dex-pool', price: 4 });
+    expect(row).toContain('<span>DEX Pool price</span>');
+    expect(row).toContain('<strong>4 QUOTE</strong>');
+    expect(row).not.toContain('Carbon');
+    // The header label is already reversed in the inverted display. The numeric price stays quote per base.
+    const inverted = marketRowMarkup({ label: 'Pool price 0.25 BCN/HBR', title, basisLabel: 'BCN/HBR', source: 'dex-pool', price: 4 }, true);
+    expect(inverted).toContain('<span>DEX Pool price</span>');
+    expect(inverted).toContain('<strong>0.25 BASE</strong>');
+  });
+  it('keeps the Carbon text for a Carbon reference and the label number for a reference without a price', () => {
+    const carbon = marketRowMarkup({ label: 'Carbon price 0.5 COTI/WISP', title: 'Carbon market price for WISP/COTI.', basisLabel: 'COTI/WISP', source: 'carbon', price: 0.5 });
+    expect(carbon).toContain('<span>Carbon market reference</span>');
+    expect(carbon).toContain('<strong>0.5 QUOTE</strong>');
+    const labelOnly = marketRowMarkup({ label: '0.247 cwTPQ', title: 'Carbon market reference', basisLabel: 'cwTPQ/cwTPB' });
+    expect(labelOnly).toContain('<span>Carbon market reference</span>');
+    expect(labelOnly).toContain('<strong>0.247 QUOTE</strong>');
+  });
+  it('shows Unavailable without a source name when there is no reference', () => {
+    const row = marketRowMarkup(null);
+    expect(row).toContain('<span>Market reference</span>');
+    expect(row).toContain('<strong>Unavailable</strong>');
+    expect(row).not.toContain('Carbon');
+    expect(row).not.toContain('DEX Pool price');
   });
 
   // CW-097. No wallet session is a normal state: a neutral "Wallet needed" note, not the error box.

@@ -56,10 +56,15 @@ export type CarbonPairReference = {
   title: string;
 };
 
+// Display only. A reference never feeds a send, a validation or an offer ranking.
 export type CarbonPairReferenceDisplay = {
   label: string;
   title: string;
   basisLabel: string;
+  /** Price source (CW-191). A display without this field is a Carbon reference. */
+  source?: 'carbon' | 'dex-pool';
+  /** Quote per base for the requested pair. The `inverted` option changes the label only, not this value. */
+  price?: number;
 };
 
 type CarbonMarketRateResponse = {
@@ -186,7 +191,9 @@ export const formatCarbonPairReferenceDisplay = (
   return {
     basisLabel,
     label: `Carbon price ${formatCarbonPriceValue(price)} ${basisLabel}`,
-    title: `Carbon market price for ${baseSymbol}/${quoteSymbol}.${counterpartLabel}`
+    title: `Carbon market price for ${baseSymbol}/${quoteSymbol}.${counterpartLabel}`,
+    source: 'carbon',
+    price: reference.price
   };
 };
 

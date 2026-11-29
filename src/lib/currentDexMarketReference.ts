@@ -6,6 +6,11 @@ export type CurrentDexMarketReference = Readonly<{ status: 'available'; price: n
   // checkedAt: the last block time at which the App read this price as the current Pool reference (display only).
   Readonly<{ status: 'last-known'; price: number; sampledAt: string; checkedAt?: string; revision: string; pair?: readonly [string,string] }> |
   Readonly<{ status: 'loading' | 'stale' | 'unavailable' }>;
+// Owner plan 2026-11-28 (CW-168): the price service publishes at most once per 300 s per market, and each C1 or swap
+// transaction makes the live Core reference unavailable for a short time. A published price younger than this limit
+// (300 s plus a 120 s margin) keeps the live presentation with an "Updating" hint. Display only: it is not a quote and
+// it does not make the reference available to estimates.
+export const RECENT_POOL_PRICE_MAX_AGE_S = 420;
 type VerifiedCurrentDexMarketReference = Extract<CurrentDexMarketReference, { status: 'available' }> &
   Readonly<{ pair: readonly [string,string]; rateNumerator: bigint; rateDenominator: bigint }>;
 const issuedReferences = new WeakSet<object>();

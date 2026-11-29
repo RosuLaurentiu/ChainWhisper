@@ -8,6 +8,7 @@ import {
   type TradeSnapshot
 } from '../../../lib/appShared';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
+import type { CurrentCheapDexCandidate } from '../../../lib/dexV2Deployment';
 import type { AppHelpResponseSource } from '../../../lib/appHelp';
 import type { AppHelpLaunchContext, AppHelpReason } from '../../../lib/appHelpLaunch';
 import type { LinkedTradeContext } from '../../../lib/linkedTradeContext';
@@ -384,6 +385,8 @@ export type P2PTradingPageProps = {
   onInitialOwnerDiscoverySettled?: (runtime: OtcV2ActionRuntime) => void;
   onParticipantReadPassChange?: (runtime: OtcV2ActionRuntime | null, pending: boolean) => void;
   renderTradingHeader?: (context: P2PTradingHeaderContext) => ReactNode;
+  /** CW-191: the DEX candidate whose Pool price is the market reference of a P2P pair that is a DEX market. Display only. */
+  dexMarketCandidate?: CurrentCheapDexCandidate;
   isMobileNav?: boolean;
   priceDisplayInverted?: boolean;
   onPriceDisplayInvertedChange?: (inverted: boolean) => void;

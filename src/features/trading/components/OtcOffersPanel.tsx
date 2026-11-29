@@ -1,5 +1,4 @@
-import { ChartNoAxesCombined, ChevronDown, ChevronRight, Link2, LockKeyhole, SlidersHorizontal } from 'lucide-react';
-import { useRef } from 'react';
+import { ChevronDown, ChevronRight, Link2, LockKeyhole, SlidersHorizontal } from 'lucide-react';
 import type { TradeSnapshot } from '../../../lib/appShared';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
 import type { TradeTokenPresetKey } from '../../../lib/appHelpers';
@@ -15,7 +14,6 @@ import {
 } from '../../../lib/otcSwapUi';
 import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
 import type { TradeComposerTokenOption } from './TradeComposerPanel';
-import OtcOfferMarketChart from './OtcOfferMarketChart';
 import { isP2PWalletRequiredMessage } from '../p2pWalletNotice';
 import {
   resolveCanonicalTradeActionSide,
@@ -32,7 +30,8 @@ type OtcOffersPanelProps = {
   sellTokenSelection: TradeTokenPresetKey;
   buyTokenSelection: TradeTokenPresetKey;
   tokenOptions: TradeComposerTokenOption[];
-  displayQuote: OtcSwapQuoteCandidate | null;
+  /** Not shown since CW-191 (the market chart was removed). Callers still pass it. */
+  displayQuote?: OtcSwapQuoteCandidate | null;
   bestQuote: OtcSwapQuoteCandidate | null;
   quoteCandidates: OtcSwapQuoteCandidate[];
   carbonReference: CarbonPairReferenceDisplay | null;
@@ -90,7 +89,6 @@ export default function OtcOffersPanel({
   sellTokenSelection,
   buyTokenSelection,
   tokenOptions,
-  displayQuote,
   bestQuote,
   quoteCandidates,
   carbonReference,
@@ -114,18 +112,7 @@ export default function OtcOffersPanel({
   onOpenQuote,
   formatAvailability
 }: OtcOffersPanelProps) {
-  const marketChartRef = useRef<HTMLDetailsElement>(null);
   const displayedActionMode = resolveDisplayedTradeActionSide(actionMode, priceDisplayInverted);
-  const handleMarketChartToggle = () => {
-    const chart = marketChartRef.current;
-    if (!chart?.open || typeof window === 'undefined' || !window.matchMedia('(max-width: 860px)').matches) return;
-    window.requestAnimationFrame(() => {
-      chart.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    });
-  };
   const selectDisplayedActionMode = (nextDisplayedMode: TradeActionSide) => {
     const nextMode = resolveCanonicalTradeActionSide(nextDisplayedMode, priceDisplayInverted);
     if (linkedActionModes[nextMode] && nextMode !== actionMode) onActionModeChange(nextMode);
@@ -139,12 +126,15 @@ export default function OtcOffersPanel({
   const quoteSymbol = actionMode === 'buy'
     ? tokenOptions.find((option) => option.value === sellTokenSelection)?.symbol ?? 'QUOTE'
     : tokenOptions.find((option) => option.value === buyTokenSelection)?.symbol ?? 'QUOTE';
-  const currentRatio = displayQuote
-    ? getQuoteRate(displayQuote, actionMode, priceDisplayInverted)
-    : null;
   const displayedBaseSymbol = priceDisplayInverted ? quoteSymbol : baseSymbol;
   const displayedQuoteSymbol = priceDisplayInverted ? baseSymbol : quoteSymbol;
-  const canonicalMarketValue = readLeadingNumber(carbonReference?.label);
+  // CW-191: a reference with a numeric price gives quote per base directly. Without one, the label holds the number.
+  const referencePrice = carbonReference?.price;
+  const canonicalMarketValue = typeof referencePrice === 'number' && Number.isFinite(referencePrice) && referencePrice > 0
+    ? referencePrice
+    : readLeadingNumber(carbonReference?.label);
+  const marketSourceLabel = !carbonReference ? 'Market reference'
+    : carbonReference.source === 'dex-pool' ? 'DEX Pool price' : 'Carbon market reference';
   const marketValue = canonicalMarketValue !== null && priceDisplayInverted
     ? 1 / canonicalMarketValue
     : canonicalMarketValue;
@@ -162,7 +152,7 @@ export default function OtcOffersPanel({
 
   const marketRow = (
     <div className="p2p-offers-market-row" role="note">
-      <span>Carbon market reference</span>
+      <span>{marketSourceLabel}</span>
       <strong>{marketValue === null ? 'Unavailable' : `${formatMarketPrice(marketValue)} ${displayedQuoteSymbol}`}</strong>
       <small>Reference only — P2P fills one order and does not route across liquidity.</small>
     </div>
@@ -328,19 +318,7 @@ export default function OtcOffersPanel({
           <button type="button" className="standalone-trade-secondary-btn" onClick={onOpenTradeLink}><Link2 size={15} aria-hidden="true" /> Open a private trade link</button>
         </div>
         {pinnedTrade ? <p className="p2p-offers-linked-note">Selected offer #{pinnedTrade.recurringOrder?.orderId ?? pinnedTrade.tradeId} is shown with its exact terms.</p> : null}
-        <details ref={marketChartRef} className="p2p-offers-chart" onToggle={handleMarketChartToggle}>
-          <summary>
-            <ChartNoAxesCombined size={15} aria-hidden="true" />
-            <span>Show market chart</span>
-            <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <OtcOfferMarketChart
-            marketPrice={marketValue}
-            orderPrice={currentRatio?.value ?? null}
-            baseSymbol={displayedBaseSymbol}
-            quoteSymbol={displayedQuoteSymbol}
-          />
-        </details>
+        {/* CW-191: P2P has no market chart. The DEX page shows the price history of a pair. */}
         <span className="p2p-offers-market-summary" aria-live="polite">Best rate uses price and direction only.</span>
       </div>
     </section>

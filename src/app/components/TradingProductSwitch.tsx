@@ -2,15 +2,12 @@ import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 import type { P2PTradingHeaderContext } from '../../features/trading/components/P2PTradingPage.helpers';
 import { CURRENT_DEX_DISPLAY_PAIR, CURRENT_DEX_DISPLAY_TOKENS, readCurrentDexDisplay } from '../../lib/currentDexDisplay';
 import type { CurrentCheapDexIdentity } from '../../lib/dexV2Deployment';
-import type { CurrentDexMarketReference } from '../../lib/currentDexMarketReference';
+import { RECENT_POOL_PRICE_MAX_AGE_S, type CurrentDexMarketReference } from '../../lib/currentDexMarketReference';
 import { AppTooltip } from '../../shared/ui/AppTooltip';
 
 export type TradingPair = readonly [string, string];
-// Owner plan 2026-11-28 (CW-168): the price service publishes at most once per 300 s per market, and each C1 or swap
-// transaction makes the live Core reference unavailable for a short time. A published price younger than this limit
-// (300 s plus a 120 s margin) keeps the live presentation with an "Updating" hint. Display only: it is not a quote and
-// it does not make the reference available to estimates.
-export const RECENT_POOL_PRICE_MAX_AGE_S = 420;
+// CW-168 limit for a recent Pool price. It is defined with the reference type so that the P2P page uses the same value.
+export { RECENT_POOL_PRICE_MAX_AGE_S };
 export const SUCCESSOR_TESTNET_PAIRS: readonly TradingPair[] = Object.freeze([
   Object.freeze(['BCN', 'HBR'] as const),
   Object.freeze(['BCN', 'EMBR'] as const),

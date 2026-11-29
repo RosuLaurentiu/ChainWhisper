@@ -211,6 +211,13 @@ describe('carbonMarketPrice helpers', () => {
       basisLabel: 'WISP/COTI',
       label: 'Carbon price 4000 WISP/COTI'
     });
+    // CW-191: the numeric price stays quote per base (COTI per WISP) in both label orientations.
+    const forward = formatCarbonPairReferenceDisplay(reference);
+    const inverted = formatCarbonPairReferenceDisplay(reference, { inverted: true });
+    expect(forward).toMatchObject({ label: 'Carbon price 0.00025 COTI/WISP', source: 'carbon' });
+    expect(forward?.price).toBeCloseTo(0.00025, 12);
+    expect(inverted?.source).toBe('carbon');
+    expect(inverted?.price).toBe(forward?.price);
   });
 
   it('fails soft for no data, malformed responses, and request failures', async () => {

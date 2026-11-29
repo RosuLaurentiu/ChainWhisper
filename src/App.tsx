@@ -5310,6 +5310,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
           >
             <P2PTradingPage
               isMobileNav={isMobileNav}
+              dexMarketCandidate={dexAppScope.candidate}
               renderTradingHeader={p2pMarket => <TradingProductSwitch
                 activeProduct="p2p"
                 p2pMarket={p2pMarket}
