@@ -5416,6 +5416,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
           >
             <TokenSwapPage
               pairs={PRIVACY_TOKEN_PAIRS}
+              onConnectWallet={() => {
+                Promise.resolve(sharedWalletActions.connectBrowserWallet(preferredBrowserWalletId || undefined, { preparePrivacy: true }))
+                  .catch((connectError) => setWalletConnectionError(getProviderErrorMessage(connectError, 'Could not connect the selected wallet.')));
+              }}
               selectedPair={selectedPrivacyPair}
               onPairChange={setSelectedPrivacyPairId}
               tokenSearch={privacyTokenSearch}

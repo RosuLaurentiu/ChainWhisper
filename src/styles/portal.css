@@ -103,19 +103,6 @@
   font-size: 0.9rem;
 }
 
-.privacy-token-rail-mark {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: #149fe4;
-  color: #ffffff;
-  font-size: 0.68rem;
-  box-shadow: 0 0 18px rgba(20, 159, 228, 0.18);
-}
-
 .privacy-token-search {
   height: 38px;
   display: flex;
@@ -220,13 +207,6 @@
   line-height: 1.4;
 }
 
-.privacy-token-rail-note {
-  margin: 12px 5px 8px;
-  color: #918ca2;
-  font-size: 0.72rem;
-  line-height: 1.45;
-}
-
 .privacy-token-rail > a {
   width: fit-content;
   display: inline-flex;
@@ -318,51 +298,6 @@
 
 .privacy-mobile-token-menu {
   display: none;
-}
-
-.privacy-wisp-brand-row {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 2px 0;
-}
-
-.privacy-wisp-brand-row > span:first-child {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.privacy-wisp-brand-row > span:first-child > span:last-child {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.privacy-wisp-brand-row strong {
-  color: #f7f5ff;
-  font-size: 0.9rem;
-}
-
-.privacy-wisp-brand-row small {
-  color: #8f8a9f;
-  font-size: 0.68rem;
-}
-
-.privacy-wisp-source-badge {
-  flex: 0 0 auto;
-  border: 1px solid rgba(139, 92, 246, 0.42);
-  border-radius: 999px;
-  background: rgba(124, 58, 237, 0.1);
-  color: #caa8ff;
-  padding: 5px 8px;
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .swap-card {
@@ -702,17 +637,6 @@ button.swap-token-chip {
   min-width: 0;
 }
 
-.privacy-readiness-bridge {
-  padding-right: 17px;
-  border-right: 1px solid rgba(91, 86, 120, 0.48);
-}
-
-.privacy-readiness-bridge > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .privacy-readiness strong {
   color: #f3f1f8;
   font-size: 0.75rem;
@@ -729,19 +653,6 @@ button.swap-token-chip {
   color: #a29dad;
   font-size: 0.71rem;
   line-height: 1.4;
-}
-
-.privacy-readiness-private {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: start;
-  padding-left: 18px;
-  color: #9e9ab2;
-}
-
-.privacy-readiness-private > svg {
-  margin-top: -1px;
 }
 
 .swap-action-btn {
@@ -1010,8 +921,6 @@ button.swap-token-chip {
   box-shadow: none;
 }
 :root body .app-shell .privacy-token-rail button[aria-pressed="true"] { background: var(--surface-interactive); box-shadow: inset 2px 0 var(--brand-strong); }
-.privacy-readiness-bridge.is-error em { color: #f28b9a; }
-.privacy-readiness-bridge.is-loading em { color: #e4bd70; }
 /* The Portal pair search keeps its input inside one 44 px field with the App field tokens. */
 :root body .app-shell-swap .privacy-token-search {
   height: auto;
@@ -1094,11 +1003,6 @@ button.swap-token-chip {
     flex-basis: 30px;
   }
 
-  .privacy-token-rail-note {
-    margin: 8px 5px 5px;
-    line-height: 1.3;
-  }
-
   .privacy-direction-switch {
     padding: 3px;
   }
@@ -1173,29 +1077,6 @@ button.swap-token-chip {
   .privacy-readiness {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     padding: 9px 11px;
-  }
-
-  .privacy-readiness-bridge {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-right: 12px;
-  }
-
-  .privacy-readiness-private {
-    align-items: center;
-    padding-left: 12px;
-  }
-
-  .privacy-readiness-private > svg {
-    margin-top: 0;
-  }
-
-  .privacy-readiness-private > span {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 3px 8px;
   }
 
   .privacy-readiness p {
@@ -1287,20 +1168,6 @@ button.swap-token-chip {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .privacy-readiness-bridge {
-    display: none;
-  }
-
-  .privacy-readiness-private {
-    padding-left: 0;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    gap: 6px;
-    align-items: center;
-  }
-
-  .privacy-wisp-brand-row {
-    padding: 4px 3px 0;
-  }
   .swap-page-panel {
     max-width: 778px;
   }
@@ -1361,17 +1228,6 @@ button.swap-token-chip {
 
   .privacy-quote-table > div:last-child {
     grid-column: 1 / -1;
-  }
-
-  .privacy-readiness-private > svg {
-    margin-top: 0;
-  }
-
-  .privacy-readiness-private > span {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 2px 7px;
   }
 
   .swap-action-btn {
@@ -1660,4 +1516,238 @@ button.swap-token-chip {
   .app-shell.app-shell-swap {
     padding-bottom: 0;
   }
+}
+
+/* CW-199. Privacy Portal in the released DEX panel design (owner approval 2026-11-29).
+   Pair list left, one conversion panel right at the DEX action panel width, amounts stacked. The bridge state is
+   in the bridge row and one status line shows what the user must do. Corners are 4 px, fills are flat, labels are
+   sentence case and the smallest text is 12 px. Token colours and the lock mark on private tokens stay. */
+
+/* Layout */
+@media (min-width: 920.02px) {
+  :root body .app-shell.app-shell-swap .swap-page-panel { max-width: 940px; }
+  :root body .app-shell.app-shell-swap .privacy-portal-workspace {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+  :root body .app-shell.app-shell-swap .swap-flow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 0 auto;
+    gap: 0;
+  }
+  :root body .app-shell.app-shell-swap .swap-card .swap-route-chip svg { rotate: 0deg; }
+}
+:root body .app-shell.app-shell-swap :is(.swap-page-panel, .swap-page-hero) { border-radius: 4px; }
+
+/* Pair list */
+:root body .app-shell.app-shell-swap .privacy-token-rail {
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--surface-base);
+  background-image: none;
+  box-shadow: none;
+}
+:root body .app-shell.app-shell-swap .privacy-token-rail-title {
+  padding: 0 4px 8px;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+}
+:root body .app-shell.app-shell-swap .privacy-token-rail-title strong { font-weight: 600; }
+:root body .app-shell.app-shell-swap .privacy-token-list { gap: 4px; }
+:root body .app-shell.app-shell-swap .privacy-token-list > button,
+:root body .app-shell.app-shell-swap .privacy-mobile-token-menu > button {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+:root body .app-shell.app-shell-swap .privacy-token-list > button:hover:not(:disabled),
+:root body .app-shell.app-shell-swap .privacy-mobile-token-menu > button:hover:not(:disabled) {
+  border-color: var(--border-default);
+  background: var(--surface-raised);
+}
+:root body .app-shell.app-shell-swap .privacy-token-list > button[aria-pressed="true"],
+:root body .app-shell.app-shell-swap .privacy-token-list > button.privacy-token-wisp-option.active,
+:root body .app-shell.app-shell-swap .privacy-token-list > button.privacy-token-wisp-option.active:hover,
+:root body .app-shell.app-shell-swap .privacy-mobile-token-menu > button[aria-checked="true"] {
+  border-color: var(--brand-strong);
+  background: rgba(124, 77, 203, 0.2);
+  box-shadow: none;
+}
+:root body .app-shell.app-shell-swap .privacy-mobile-token-picker > button,
+:root body .app-shell.app-shell-swap .privacy-mobile-token-menu {
+  border-radius: 4px;
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Conversion panel */
+:root body .app-shell.app-shell-swap .swap-card {
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--surface-base);
+  background-image: none;
+  box-shadow: none;
+}
+:root body .app-shell.app-shell-swap :is(.swap-pill-switch, .swap-pill-option, .swap-asset-panel, .swap-token-chip, .swap-route-chip,
+  .privacy-balance-state, .swap-panel-head button, .privacy-quote-table, .swap-action-btn, .app-help-context-link,
+  .privacy-action-progress, .swap-status-note, .swap-error, .swap-error-row button, .privacy-transaction-link) {
+  border-radius: 4px;
+  background-image: none;
+  box-shadow: none;
+}
+:root body .app-shell.app-shell-swap .swap-pill-option.active {
+  border-color: var(--brand-strong);
+  background: rgba(124, 77, 203, 0.24);
+  color: var(--text-primary);
+}
+:root body .app-shell.app-shell-swap .swap-asset-panel {
+  min-height: 0;
+  padding: 6px 12px;
+  border-color: var(--border-subtle);
+}
+:root body .app-shell.app-shell-swap .swap-flow > .swap-asset-panel-output { margin-top: 8px; padding-top: 6px; }
+:root body .app-shell.app-shell-swap .swap-panel-main { margin-top: 0; }
+:root body .app-shell.app-shell-swap .swap-panel-main :is(input, strong) { font-size: 2rem; }
+:root body .app-shell.app-shell-swap .privacy-quote-table > div { min-height: 28px; padding-block: 3px; }
+:root body .app-shell.app-shell-swap .privacy-quote-table :is(strong, a) { white-space: nowrap; }
+:root body .app-shell.app-shell-swap .privacy-balance-state { font-weight: 600; }
+:root body .app-shell.app-shell-swap .swap-panel-head > span:first-child {
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root body .app-shell.app-shell-swap .swap-panel-head,
+:root body .app-shell.app-shell-swap .swap-panel-head :is(span, button),
+:root body .app-shell.app-shell-swap .privacy-balance-state,
+:root body .app-shell.app-shell-swap .privacy-quote-table :is(span, strong, a, em),
+:root body .app-shell.app-shell-swap :is(.swap-error, .swap-status-note) { font-size: 0.75rem; }
+:root body .app-shell.app-shell-swap .swap-page-shell :is(strong, h2, button, .swap-token-chip, .swap-pill-option) { font-weight: 600; }
+:root body .app-shell.app-shell-swap .swap-panel-main strong.is-pending { color: var(--text-tertiary); }
+:root body .app-shell.app-shell-swap .swap-panel-main input::placeholder { color: var(--text-tertiary); opacity: 1; }
+:root body .app-shell.app-shell-swap .privacy-token-icon,
+:root body .app-shell.app-shell-swap .privacy-status-dot { background-image: none; box-shadow: none; }
+:root body .app-shell.app-shell-swap .privacy-quote-table em { font-style: normal; color: var(--text-secondary); }
+:root body .app-shell.app-shell-swap .privacy-quote-table a,
+:root body .app-shell.app-shell-swap .privacy-transaction-link,
+:root body .app-shell.app-shell-swap .swap-privacy-portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+}
+:root body .app-shell.app-shell-swap .privacy-bridge-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+:root body .app-shell.app-shell-swap .swap-pill-switch { padding: 0; }
+:root body .app-shell.app-shell-swap .swap-error-row :is(button, .app-help-context-link) { flex: 0 0 auto; white-space: nowrap; }
+
+/* Status line: one message next to the action */
+:root body .app-shell.app-shell-swap .privacy-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+:root body .app-shell.app-shell-swap .privacy-status-line:empty { display: none; }
+:root body .app-shell.app-shell-swap .privacy-status-line p { min-width: 0; margin: 0; }
+:root body .app-shell.app-shell-swap .privacy-status-line strong { color: var(--text-primary); }
+:root body .app-shell.app-shell-swap .privacy-status-line .app-help-context-link {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+/* No-wallet card */
+:root body .app-shell.app-shell-swap .privacy-connection-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  text-align: center;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-icon .privacy-token-icon { flex: 0 0 48px; width: 48px; min-width: 48px; height: 48px; }
+:root body .app-shell.app-shell-swap .privacy-connection-copy h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-copy p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-copy p.privacy-connection-route {
+  color: var(--text-tertiary);
+  font-size: 0.8125rem;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-actions {
+  display: flex;
+  gap: 8px;
+  width: min(440px, 100%);
+}
+:root body .app-shell.app-shell-swap .privacy-connection-actions > button {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-connect {
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+}
+:root body .app-shell.app-shell-swap .privacy-connection-connect:hover { border-color: var(--brand-strong); background: var(--brand-strong); }
+:root body .app-shell.app-shell-swap .privacy-connection-connect:focus-visible { outline: 2px solid var(--ux-focus-ring); outline-offset: 2px; }
+
+@media (max-width: 920px) {
+  :root body .app-shell.app-shell-swap .swap-page-heading h1.swap-page-title.swap-label-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root body .app-shell.app-shell-swap .swap-page-heading p {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.8125rem;
+  }
+  :root body .app-shell.app-shell-swap .swap-privacy-portal-link { flex: 0 0 auto; min-height: 44px; }
+  :root body .app-shell.app-shell-swap .swap-card { padding: 10px; }
+  :root body .app-shell.app-shell-swap .privacy-quote-table { grid-template-columns: minmax(0, 1fr); }
+  :root body .app-shell.app-shell-swap .privacy-quote-table > div { grid-column: auto; border-left: 0; }
+  :root body .app-shell.app-shell-swap .swap-flow > .swap-asset-panel-output { padding-top: 22px; }
+  :root body .app-shell.app-shell-swap .privacy-connection-card { padding: 24px 16px; }
 }

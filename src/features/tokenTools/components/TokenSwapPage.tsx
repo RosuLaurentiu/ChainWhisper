@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import {
-  ArrowDownUp,
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-  Info,
-  LockKeyhole,
-  Search,
-  ShieldCheck
-} from 'lucide-react';
+import { ArrowDownUp, ChevronDown, ExternalLink, Info, LockKeyhole } from 'lucide-react';
 import {
   COTI_NETWORK,
   formatCotiAmount,
@@ -87,6 +78,8 @@ export type TokenSwapPageProps = {
   transactionUrl?: string;
   recovery?: WispRecoveryView;
   onOpenHelp?: (reason: AppHelpReason) => void;
+  /** Starts the wallet connection from the card. The card points to the header when it is not set. */
+  onConnectWallet?: () => void;
 };
 
 const TOKEN_ICON_LABELS: Record<string, string> = {
@@ -250,6 +243,37 @@ const InfoTip = ({ label }: { label: string }) => (
   </AppTooltip>
 );
 
+/**
+ * The one status message of the conversion panel (CW-199). It shows only when the user must act before the
+ * conversion: wrong network or locked privacy. The bridge state is in the bridge row.
+ */
+const PortalStatusLine = ({
+  title,
+  description,
+  helpReason,
+  onOpenHelp
+}: {
+  title: string;
+  description: string;
+  helpReason: AppHelpReason | null;
+  onOpenHelp?: (reason: AppHelpReason) => void;
+}) => (
+  <div className="privacy-status-line" role="status" aria-live="polite">
+    {helpReason ? (
+      <>
+        <p>
+          <strong>{title}.</strong> {description}
+        </p>
+        {onOpenHelp ? (
+          <button type="button" className="app-help-context-link" onClick={() => onOpenHelp(helpReason)}>
+            Get help
+          </button>
+        ) : null}
+      </>
+    ) : null}
+  </div>
+);
+
 const formatBalance = (value: bigint | null | undefined, pair: PrivacyTokenPair, locked = false) => {
   if (locked) {
     return 'Locked';
@@ -324,7 +348,7 @@ function WispConversionCard({
       ? `WISP conversion is available on ${COTI_NETWORK.shortName}. It is unavailable on the connected network.`
       : !hasAesReady
         ? 'Unlock privacy to view and use pWISP.'
-        : 'Privacy is unlocked. Balance availability is shown in each field.';
+        : '';
   const readinessHelpReason: AppHelpReason | null = !walletAddress
     ? 'wallet-needed'
     : !onCotiNetwork
@@ -335,17 +359,6 @@ function WispConversionCard({
 
   return (
     <div className="swap-card privacy-wisp-card">
-      <div className="privacy-wisp-brand-row">
-        <span>
-          <WispIcon />
-          <span>
-            <strong>WISP / pWISP</strong>
-            <small>ChainWhisper bridge</small>
-          </span>
-        </span>
-        <span className="privacy-wisp-source-badge">ChainWhisper</span>
-      </div>
-
       <div className="swap-field swap-field-route">
         <span id="wisp-direction-label" className="swap-label-sr">WISP conversion direction</span>
         <div className="swap-pill-switch privacy-direction-switch" role="group" aria-labelledby="wisp-direction-label">
@@ -441,7 +454,7 @@ function WispConversionCard({
           <strong>{recovery.feeLabel}</strong>
         </div>
         <div>
-          <span>Conversion</span>
+          <span>Rate</span>
           <strong>1:1 before portal fee</strong>
         </div>
         <div>
@@ -449,40 +462,22 @@ function WispConversionCard({
           {recovery.contractUrl ? (
             <a href={recovery.contractUrl} target="_blank" rel="noreferrer">
               <i className={`privacy-status-dot is-${bridgeState}`} aria-hidden="true" />
-              ChainWhisper contract <ExternalLink size={12} aria-hidden="true" />
+              ChainWhisper contract · <em>{bridgeLabel}</em> <ExternalLink size={12} aria-hidden="true" />
             </a>
           ) : (
-            <strong>ChainWhisper contract</strong>
+            <strong>ChainWhisper contract · <em>{bridgeLabel}</em></strong>
           )}
         </div>
       </div>
 
-      <div className="privacy-readiness" role="status" aria-live="polite">
-        <div className={`privacy-readiness-bridge is-${bridgeState}`}>
-          <span>
-            <i className={`privacy-status-dot is-${bridgeState}`} aria-hidden="true" />
-            <strong>ChainWhisper bridge · <em>{bridgeLabel}</em></strong>
-          </span>
-          <p>This pair is provided by ChainWhisper, not an official COTI bridge.</p>
-        </div>
-        <div className="privacy-readiness-private">
-          <ShieldCheck size={21} aria-hidden="true" />
-          <span>
-            <strong>{privacyTitle}</strong>
-            <p>{privacyDescription}</p>
-          </span>
-          {!hasAesReady ? <InfoTip label="Private balances are decrypted locally for the selected account." /> : null}
-          {readinessHelpReason && onOpenHelp ? (
-            <button
-              type="button"
-              className="app-help-context-link"
-              onClick={() => onOpenHelp(readinessHelpReason)}
-            >
-              Get help
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <p className="privacy-bridge-note">This pair is provided by ChainWhisper, not an official COTI bridge.</p>
+
+      <PortalStatusLine
+        title={privacyTitle}
+        description={privacyDescription}
+        helpReason={readinessHelpReason}
+        onOpenHelp={onOpenHelp}
+      />
 
         <button
           className="connect-btn swap-action-btn"
@@ -530,8 +525,6 @@ export default function TokenSwapPage({
   pairs,
   selectedPair,
   onPairChange,
-  tokenSearch,
-  onTokenSearchChange,
   privacyDirection,
   onPrivacyDirectionChange,
   amountInput,
@@ -552,7 +545,8 @@ export default function TokenSwapPage({
   error,
   transactionUrl,
   recovery,
-  onOpenHelp
+  onOpenHelp,
+  onConnectWallet
 }: TokenSwapPageProps) {
   const [mobileTokenMenuAnchor, setMobileTokenMenuAnchor] = useState<'summary' | 'chip' | null>(null);
   const mobileTokenMenuRef = useRef<HTMLDivElement>(null);
@@ -561,17 +555,9 @@ export default function TokenSwapPage({
   const actionLocked = Boolean(actionStage && actionStage !== 'complete');
   const wispSelected = Boolean(recovery?.open);
   const selectionLocked = actionLocked || Boolean(recovery?.busy);
-  const normalizedSearch = tokenSearch.trim().toLowerCase();
-  const visiblePairs = normalizedSearch
-    ? pairs.filter((pair) =>
-        `${pair.publicToken.symbol} ${pair.publicToken.name} ${pair.privateToken.symbol}`
-          .toLowerCase()
-          .includes(normalizedSearch)
-      )
-    : pairs;
-  const wispMatchesSearch = Boolean(recovery) && (
-    !normalizedSearch || 'wisp pwisp chainwhisper private'.includes(normalizedSearch)
-  );
+  const selectedPairName = wispSelected
+    ? 'WISP / pWISP'
+    : `${selectedPair.publicToken.symbol} / ${selectedPair.privateToken.symbol}`;
   const isToPrivate = privacyDirection === 'public-to-private';
   const activeMetrics =
     metrics &&
@@ -623,10 +609,10 @@ export default function TokenSwapPage({
   const privacyDescription = !walletAddress
     ? 'Connect from the header to view balances and convert tokens.'
     : !onBridgeNetwork
-      ? 'This official bridge supports COTI Mainnet. It is unavailable in this Testnet beta. Use DEX or P2P for Testnet trading.'
+      ? 'This official bridge works on COTI Mainnet. It is not available on the connected network.'
       : !hasAesReady
         ? 'Unlock privacy to view private balances.'
-        : 'Privacy is unlocked. Balance availability is shown in each field.';
+        : '';
   const readinessHelpReason: AppHelpReason | null = !walletAddress
     ? 'wallet-needed'
     : !onBridgeNetwork
@@ -736,13 +722,9 @@ export default function TokenSwapPage({
           >
             <span>
               {wispSelected ? <WispIcon /> : <TokenIcon pair={selectedPair} />}
-              <strong>
-                {wispSelected
-                  ? 'WISP / pWISP'
-                  : `${selectedPair.publicToken.symbol} / ${selectedPair.privateToken.symbol}`}
-              </strong>
+              <strong>{selectedPairName}</strong>
             </span>
-            <ChevronRight size={20} aria-hidden="true" />
+            <ChevronDown size={20} aria-hidden="true" />
           </button>
           {mobileTokenMenuAnchor === 'summary' ? (
             <MobileTokenMenu
@@ -762,22 +744,10 @@ export default function TokenSwapPage({
         <div className="privacy-portal-workspace">
           <aside className="privacy-token-rail" aria-label="Supported privacy token pairs">
             <div className="privacy-token-rail-title">
-              <span className="privacy-token-rail-mark" aria-hidden="true"><ShieldCheck size={15} /></span>
-              <strong>Supported pairs</strong>
+              <strong>Pairs</strong>
             </div>
-            <label className="privacy-token-search">
-              <span className="swap-label-sr">Search supported pairs</span>
-              <input
-                type="search"
-                value={tokenSearch}
-                onChange={(event) => onTokenSearchChange(event.target.value)}
-                placeholder="Search pair"
-                disabled={selectionLocked}
-              />
-              <Search size={16} aria-hidden="true" />
-            </label>
             <div className="privacy-token-list">
-              {wispMatchesSearch ? (
+              {recovery ? (
                 <button
                   type="button"
                   className={`privacy-token-wisp-option${wispSelected ? ' active' : ''}`}
@@ -789,10 +759,9 @@ export default function TokenSwapPage({
                   <span>
                     <strong>WISP / pWISP</strong>
                   </span>
-                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
               ) : null}
-              {visiblePairs.map((pair) => (
+              {pairs.map((pair) => (
                 <button
                   type="button"
                   key={pair.id}
@@ -805,50 +774,43 @@ export default function TokenSwapPage({
                   <span>
                     <strong>{pair.publicToken.symbol} / {pair.privateToken.symbol}</strong>
                   </span>
-                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
               ))}
-              {visiblePairs.length === 0 && !wispMatchesSearch ? <p>No supported pairs match.</p> : null}
             </div>
-            <p className="privacy-token-rail-note">Eight supported public/private token pairs.</p>
-            <a href={COTI_PRIVACY_PORTAL_URL} target="_blank" rel="noopener noreferrer">
-              Learn more <ExternalLink size={12} aria-hidden="true" />
-            </a>
           </aside>
 
           {!walletAddress ? (
             <section className="swap-card privacy-connection-card" aria-labelledby="privacy-connection-title">
               <span className="privacy-connection-icon" aria-hidden="true">
-                <LockKeyhole size={24} />
+                {wispSelected ? <WispIcon /> : <TokenIcon pair={selectedPair} />}
               </span>
               <div className="privacy-connection-copy">
-                <span>Selected pair</span>
-                <h2 id="privacy-connection-title">Connect wallet</h2>
+                <h2 id="privacy-connection-title">{selectedPairName}</h2>
                 <p>
-                  {wispSelected
-                    ? 'Connect in the header for balances and recovery.'
-                    : 'Connect in the header to view balances and convert.'}
+                  {onConnectWallet
+                    ? 'Connect a wallet to view balances and convert.'
+                    : 'Connect a wallet in the header to view balances and convert.'}
+                </p>
+                <p className="privacy-connection-route">
+                  {wispSelected ? 'ChainWhisper bridge' : 'Official COTI bridge'} · 1:1 before portal fee
                 </p>
               </div>
-              <div className="privacy-connection-facts" aria-label="Selected conversion context">
-                <span>
-                  <strong>{wispSelected ? 'ChainWhisper bridge' : 'Official COTI bridge'}</strong>
-                  <small>Verified conversion route</small>
-                </span>
-                <span>
-                  <strong>{wispSelected ? 'Private recovery' : '1:1 before portal fee'}</strong>
-                  <small>{wispSelected ? 'Live fee appears after connection' : 'Live fee and minimum appear after connection'}</small>
-                </span>
+              <div className="privacy-connection-actions">
+                {onConnectWallet ? (
+                  <button type="button" className="privacy-connection-connect" onClick={onConnectWallet}>
+                    Connect wallet
+                  </button>
+                ) : null}
+                {onOpenHelp ? (
+                  <button
+                    type="button"
+                    className="app-help-context-link privacy-connection-help"
+                    onClick={() => onOpenHelp('wallet-needed')}
+                  >
+                    Get help
+                  </button>
+                ) : null}
               </div>
-              {onOpenHelp ? (
-                <button
-                  type="button"
-                  className="app-help-context-link privacy-connection-help"
-                  onClick={() => onOpenHelp('wallet-needed')}
-                >
-                  Need help connecting?
-                </button>
-              ) : null}
             </section>
           ) : wispSelected && recovery ? (
             <WispConversionCard
@@ -996,44 +958,24 @@ export default function TokenSwapPage({
                 <strong>{minimumLabel}</strong>
               </div>
               <div>
-                <span>Conversion</span>
+                <span>Rate</span>
                 <strong>1:1 before portal fee</strong>
               </div>
               <div>
-                <span>Official bridge</span>
+                <span>Bridge</span>
                 <a href={bridgeUrl} target="_blank" rel="noreferrer">
                   <i className={`privacy-status-dot is-${bridgeState.tone}`} aria-hidden="true" />
-                  Official COTI bridge <ExternalLink size={12} aria-hidden="true" />
+                  Official COTI bridge · <em>{bridgeState.label}</em> <ExternalLink size={12} aria-hidden="true" />
                 </a>
               </div>
             </div>
 
-            <div className="privacy-readiness" role="status" aria-live="polite">
-              <div className={`privacy-readiness-bridge is-${bridgeState.tone}`}>
-                <span>
-                  <i className={`privacy-status-dot is-${bridgeState.tone}`} aria-hidden="true" />
-                  <strong>Official bridge · <em>{bridgeState.label}</em></strong>
-                </span>
-                <p>Uses the selected official COTI bridge.</p>
-              </div>
-              <div className="privacy-readiness-private">
-                <ShieldCheck size={21} aria-hidden="true" />
-                <span>
-                  <strong>{privacyTitle}</strong>
-                  <p>{privacyDescription}</p>
-                </span>
-                {!hasAesReady ? <InfoTip label="Private balances are decrypted locally for the selected account." /> : null}
-                {readinessHelpReason && onOpenHelp ? (
-                  <button
-                    type="button"
-                    className="app-help-context-link"
-                    onClick={() => onOpenHelp(readinessHelpReason)}
-                  >
-                    Get help
-                  </button>
-                ) : null}
-              </div>
-            </div>
+            <PortalStatusLine
+              title={privacyTitle}
+              description={privacyDescription}
+              helpReason={readinessHelpReason}
+              onOpenHelp={onOpenHelp}
+            />
 
             <button
               className="connect-btn swap-action-btn"

@@ -280,7 +280,8 @@ describe('TokenSwapPage', () => {
     expect(officialHtml).toContain('Convert to p.COTI');
     expect(officialHtml).toContain('WISP');
     expect(officialHtml).not.toContain('privacy-legacy-recovery');
-    expect(wispHtml).toContain('ChainWhisper bridge');
+    expect(wispHtml).toContain('ChainWhisper contract');
+    expect(wispHtml).toContain('This pair is provided by ChainWhisper, not an official COTI bridge.');
     expect(wispHtml).not.toContain('Legacy pWISP');
     expect(wispHtml).not.toContain('Newer legacy vault');
     expect(wispHtml).not.toContain('Earlier legacy vault');
@@ -330,8 +331,8 @@ describe('TokenSwapPage', () => {
       onOpenHelp: () => {}
     }));
 
-    expect(disconnectedHtml).toMatch(/<h2[^>]*>Connect wallet<\/h2>/);
-    expect(disconnectedHtml).toContain('Connect in the header to view balances and convert.');
+    expect(disconnectedHtml).toMatch(/<h2[^>]*>COTI \/ p\.COTI<\/h2>/);
+    expect(disconnectedHtml).toContain('Connect a wallet in the header to view balances and convert.');
     expect(disconnectedHtml).toContain('COTI / p.COTI');
     expect(disconnectedHtml).not.toContain('class="swap-flow"');
     expect(disconnectedHtml).not.toContain('class="connect-btn swap-action-btn"');
