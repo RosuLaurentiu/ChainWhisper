@@ -1994,13 +1994,6 @@
   color: #ecfdf5;
 }
 
-.p2p-swap-venue-switch button.active:first-child,
-.p2p-swap-venue-switch button.active:last-child {
-  border-color: rgba(167, 139, 250, 0.58);
-  background: linear-gradient(180deg, rgba(109, 40, 217, 0.72), rgba(76, 29, 149, 0.7));
-  color: #f5f3ff;
-}
-
 .p2p-private-liquidity-price-timeframes button.active {
   border-color: rgba(166, 119, 255, 0.78);
   background: rgba(112, 66, 207, 0.28);
@@ -2368,29 +2361,6 @@ button.p2p-carbon-price-reference:focus-visible {
   font-weight: 700;
 }
 
-.p2p-desk-skeleton-grid {
-  pointer-events: none;
-}
-
-.p2p-desk-skeleton-price-grid .p2p-skeleton-cell {
-  height: 43px;
-  border-radius: 8px;
-}
-
-.p2p-desk-skeleton-detail .p2p-skeleton-cell {
-  height: 100%;
-  border-radius: 0;
-  background:
-    linear-gradient(90deg, rgba(74, 64, 112, 0.14), rgba(139, 92, 246, 0.28), rgba(74, 64, 112, 0.14));
-  box-shadow: inset -1px 0 rgba(74, 64, 112, 0.2);
-}
-
-.p2p-desk-skeleton-verify .p2p-skeleton-line {
-  width: 96px;
-  height: 10px;
-  opacity: 0.7;
-}
-
 .trade-compose-inline-price .p2p-carbon-price-reference,
 .trade-compose-pricing-row .p2p-carbon-price-reference {
   display: inline-block;
@@ -2462,9 +2432,6 @@ button.p2p-carbon-price-reference:focus-visible {
 }
 
 @container (max-width: 370px) {
-  .app-shell-trades .p2p-liquidity-unit {
-    font-size: 0.62rem;
-  }
 }
 
 .p2p-private-liquidity-price-chart {
@@ -15426,27 +15393,6 @@ summary:focus:not(:focus-visible),
   white-space: nowrap;
 }
 
-.p2p-liquidity-number {
-  color: inherit;
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
-  font-weight: 950;
-  text-transform: none;
-  line-height: 1.02;
-}
-
-.p2p-liquidity-unit {
-  color: rgba(218, 211, 255, 0.82);
-  font-family: Inter, system-ui, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0;
-  line-height: 1.05;
-  overflow-wrap: anywhere;
-  text-transform: none;
-  white-space: normal;
-}
-
 .error {
   color: #fecaca;
 }
@@ -15540,13 +15486,6 @@ summary:focus:not(:focus-visible),
 .p2p-skeleton-title {
   width: min(72%, 160px);
   height: 18px;
-}
-
-.p2p-skeleton-meta {
-  grid-column: 1 / -1;
-  width: min(64%, 190px);
-  height: 11px;
-  opacity: 0.78;
 }
 
 .p2p-terminal-history-chip-bought {
@@ -15663,48 +15602,6 @@ summary:focus:not(:focus-visible),
   align-content: start;
   align-items: start;
   gap: 12px;
-}
-
-.p2p-desk-skeleton-card {
-  min-width: 0;
-  display: grid;
-  grid-template-rows:
-    minmax(var(--p2p-desk-card-header-row), auto)
-    var(--p2p-desk-card-market-row)
-    var(--p2p-desk-card-detail-row)
-    var(--p2p-desk-card-verify-row)
-    auto;
-  gap: 7px;
-  overflow: hidden;
-  border: 1px solid rgba(88, 71, 135, 0.62);
-  border-radius: 8px;
-  background: rgba(5, 5, 11, 0.9);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
-  padding: 11px;
-}
-
-.p2p-desk-skeleton-card-recurring {
-  border-color: rgba(121, 95, 184, 0.62);
-}
-
-.p2p-skeleton-line,
-.p2p-skeleton-pill,
-.p2p-skeleton-cell,
-.p2p-skeleton-button {
-  display: block;
-  min-width: 0;
-  border-radius: 999px;
-  background:
-    linear-gradient(90deg, rgba(74, 64, 112, 0.18), rgba(139, 92, 246, 0.34), rgba(74, 64, 112, 0.18));
-  background-size: 220% 100%;
-  animation: p2p-skeleton-slide 1.25s ease-in-out infinite;
-}
-
-.p2p-skeleton-pill {
-  width: 48px;
-  height: 18px;
-  border-radius: 999px;
-  opacity: 0.82;
 }
 
 .p2p-wallet-trade-grid {
@@ -15937,104 +15834,6 @@ summary:focus:not(:focus-visible),
 
 .p2p-terminal-history-sheet-body {
   min-height: 0;
-}
-
-.p2p-desk-skeleton-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  align-items: center;
-  gap: 5px 8px;
-  min-height: var(--p2p-desk-card-header-row);
-}
-
-.p2p-desk-skeleton-market {
-  display: grid;
-  align-content: center;
-  gap: 8px;
-  height: var(--p2p-desk-card-market-row);
-  min-height: 0;
-  border: 1px solid rgba(121, 95, 184, 0.34);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(12, 10, 22, 0.64), rgba(5, 5, 12, 0.54));
-  padding: 12px 14px;
-}
-
-.p2p-skeleton-label {
-  width: 82px;
-  height: 10px;
-  opacity: 0.7;
-}
-
-.p2p-skeleton-price {
-  width: min(70%, 180px);
-  height: 24px;
-}
-
-.p2p-skeleton-unit {
-  width: min(44%, 118px);
-  height: 10px;
-  opacity: 0.58;
-}
-
-.p2p-desk-skeleton-price-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.p2p-desk-skeleton-detail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-  height: var(--p2p-desk-card-detail-row);
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid rgba(74, 64, 112, 0.28);
-  border-radius: 8px;
-  background: rgba(7, 7, 14, 0.46);
-}
-
-.p2p-desk-skeleton-detail-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.p2p-desk-skeleton-verify {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: var(--p2p-desk-card-verify-row);
-  border-bottom: 1px solid rgba(74, 64, 112, 0.28);
-}
-
-.p2p-desk-skeleton-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 8px;
-}
-
-.p2p-skeleton-button {
-  height: 34px;
-  border-radius: 8px;
-}
-
-.p2p-liquidity-number,
-.p2p-liquidity-unit {
-  display: block;
-  min-width: 0;
-  overflow: visible;
-  text-overflow: clip;
-}
-
-@media (max-width: 760px) {
-  .p2p-desk-skeleton-card {
-    grid-template-rows: none;
-    gap: 9px;
-    min-height: 0;
-    padding: 10px;
-  }
 }
 
 @media (max-width: 920px) {
@@ -17098,44 +16897,6 @@ summary:focus:not(:focus-visible),
 ):focus-visible {
   outline: 2px solid var(--ux-focus-ring);
   outline-offset: 2px;
-}
-
-.app-shell-trades .p2p-offers-chart-body {
-  display: grid;
-  gap: 8px;
-  padding: 9px;
-}
-
-.app-shell-trades .p2p-offers-chart-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 14px;
-  color: var(--p2p-muted);
-  font-size: 0.68rem;
-}
-
-.app-shell-trades .p2p-offers-chart-legend .is-market {
-  color: #67e8f9;
-}
-
-.app-shell-trades .p2p-offers-chart-legend .is-order {
-  color: #c084fc;
-}
-
-.app-shell-trades .p2p-offers-chart-plot {
-  height: 150px;
-}
-
-.app-shell-trades .p2p-offers-chart-body > p,
-.app-shell-trades .p2p-offers-chart-empty {
-  margin: 0;
-  color: var(--p2p-muted);
-  font-size: 0.66rem;
-  line-height: 1.4;
-}
-
-.app-shell-trades .p2p-offers-chart-empty {
-  padding: 14px 10px;
 }
 
 .trading-market-pair:focus-visible,

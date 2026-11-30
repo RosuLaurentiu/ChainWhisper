@@ -111,14 +111,6 @@ export function TradeTerminalOpenPanel({
   );
 }
 
-export function TradeTerminalSafetyWarning() {
-  return (
-    <div className="trade-compose-warning p2p-trade-window-warning" role="note">
-      <p>Review the amount and price before confirming in your wallet.</p>
-    </div>
-  );
-}
-
 export function TradeCreatedLinkPanel({
   createdTradeId,
   createdTradeLink,

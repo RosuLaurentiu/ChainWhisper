@@ -1,6 +1,5 @@
 import type { ChatMessage } from './appShared';
 import {
-  GROUP_CHAT_V2_READ_CURSOR_SCHEMA,
   advanceGroupChatV2ReadCursor,
   buildGroupChatV2ReadCursorKey,
   createGroupChatV2ReadCursor,
@@ -238,5 +237,3 @@ export const createGroupChatV2ReadCursorStore = ({
   return Object.freeze(store);
 };
 
-export const isGroupChatV2ReadCursorStorageKey = (value: string): boolean =>
-  value.startsWith(`${GROUP_CHAT_V2_READ_CURSOR_SCHEMA}:`);

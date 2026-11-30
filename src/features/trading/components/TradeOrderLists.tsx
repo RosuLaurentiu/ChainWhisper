@@ -65,39 +65,6 @@ export function TradeOverviewCard({
   );
 }
 
-type TradeOrderListProps = TradeOrderCardProps & {
-  trades: TradeSnapshot[];
-  emptyLabel: string;
-  gridClassName?: string;
-  emptyState?: ReactNode;
-  selectedTradeKey: string;
-};
-
-export function TradeOrderList({
-  trades,
-  emptyLabel,
-  gridClassName = '',
-  emptyState,
-  selectedTradeKey,
-  ...cardProps
-}: TradeOrderListProps) {
-  return trades.length > 0 ? (
-    <div className={`p2p-offer-grid${gridClassName ? ` ${gridClassName}` : ''}`}>
-      {trades.map((trade) => (
-        <TradeOverviewCard
-          key={getSnapshotKey(trade)}
-          trade={trade}
-          options={{
-            selected: selectedTradeKey ? getSnapshotKey(trade) === selectedTradeKey : false
-          }}
-          {...cardProps}
-        />
-      ))}
-    </div>
-  ) : (
-    emptyState ?? <p className="standalone-trade-state">{emptyLabel}</p>
-  );
-}
 
 type TradeMyOrderListProps = TradeOrderCardProps & {
   trades: TradeSnapshot[];

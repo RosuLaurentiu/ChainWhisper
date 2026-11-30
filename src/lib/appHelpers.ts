@@ -14,8 +14,7 @@ import {
   shortenAddress,
   type ChatMessage,
   type TradeAssetPayload,
-  type TradeOfferMessagePayload,
-  type TradeSnapshot
+  type TradeOfferMessagePayload
 } from './appShared';
 import {
   CHAINWHISPER_TESTNET_CANDIDATE_CONFIG,
@@ -296,11 +295,6 @@ export type PendingTradeCounterContext = {
 
 export const DEFAULT_TRADE_EXPIRY_HOURS = '24';
 
-const TRADE_STATUS_OPEN = 1;
-const TRADE_STATUS_ACCEPTED = 2;
-const TRADE_STATUS_CANCELLED = 3;
-const TRADE_STATUS_DECLINED = 4;
-const TRADE_STATUS_EXPIRED = 5;
 const TRADE_ASSET_TYPE_NATIVE = 0;
 const TRADE_ASSET_TYPE_ERC20 = 1;
 const TRADE_ASSET_TYPE_PRIVATE_ERC20 = 2;
@@ -315,26 +309,6 @@ const TRADE_ERROR_MESSAGE_BY_SELECTOR: Record<string, string> = {
   '0x8b2024a5': 'This order side does not have enough inventory for that fill.',
   '0x914e7cb8': 'Enter a private-token amount greater than zero.',
   '0x90b8ec18': 'Private token transfer failed. Check balance, privacy unlock, and approval.'
-};
-
-export const resolveTradeSnapshotStatus = (statusRaw: unknown, expiresAt: number): TradeSnapshot['status'] => {
-  const status = Number(statusRaw);
-  if (status === TRADE_STATUS_OPEN) {
-    return expiresAt > 0 && expiresAt <= Math.floor(Date.now() / 1000) ? 'expired' : 'open';
-  }
-  if (status === TRADE_STATUS_ACCEPTED) {
-    return 'accepted';
-  }
-  if (status === TRADE_STATUS_CANCELLED) {
-    return 'cancelled';
-  }
-  if (status === TRADE_STATUS_DECLINED) {
-    return 'declined';
-  }
-  if (status === TRADE_STATUS_EXPIRED) {
-    return 'expired';
-  }
-  return 'unknown';
 };
 
 export const isCustomTradeTokenSelection = (selection: TradeTokenPresetKey): boolean =>

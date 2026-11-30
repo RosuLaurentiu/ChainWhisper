@@ -28,7 +28,6 @@ export const CHAT_REACTIONS_V1_DIRECT_REACTION_TOPIC =
   REACTIONS_INTERFACE.getEvent('DirectReactionSet')?.topicHash ?? '';
 export const CHAT_REACTIONS_V1_GROUP_REACTION_TOPIC =
   REACTIONS_INTERFACE.getEvent('GroupReactionSet')?.topicHash ?? '';
-export const CHAT_REACTIONS_V1_EMOJI_SET_VERSION = 1;
 export const CHAT_REACTIONS_V1_EMOJIS = Object.freeze([
   '👍', '❤️', '😂', '😮', '😢', '🔥', '🫡',
   '🤯', '🌭', '✍️', '🤷‍♂️', '🤪', '💯'

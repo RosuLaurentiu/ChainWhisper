@@ -232,10 +232,6 @@
   padding: 11px;
 }
 
-.contact-profile-card-fixed {
-  flex: 0 0 auto;
-}
-
 .contact-profile-card-scroll {
   flex-basis: 0;
   flex-shrink: 1;
@@ -340,73 +336,11 @@
   display: none;
 }
 
-.mark-read-button {
-  width: auto;
-  justify-self: flex-start;
-  padding: 6px 10px;
-  font-size: 0.75rem;
-}
-
-.contact-actions-panel {
-  display: grid;
-  gap: 8px;
-}
-
-.contact-actions-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.contact-action-btn {
-  width: 100%;
-  justify-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 0;
-  min-height: 34px;
-  border-radius: 8px;
-  padding: 8px 10px;
-}
-
-.contact-action-btn-primary {
-  border-color: rgba(167, 139, 250, 0.5);
-  background: rgba(139, 92, 246, 0.18);
-}
-
-.contact-action-btn-primary:hover {
-  background: rgba(139, 92, 246, 0.26);
-}
-
-.contact-action-btn-toggle.active {
-  border-color: rgba(167, 139, 250, 0.65);
-  background: rgba(139, 92, 246, 0.2);
-  color: #f3eeff;
-}
-
 .contacts-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.contact-view-badge {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 0.7rem;
-  color: var(--muted);
-  background: var(--bg-elev-1);
-  white-space: nowrap;
-}
-
-.contact-view-badge.hidden {
-  border-color: rgba(167, 139, 250, 0.55);
-  color: #e4d7ff;
-  background: rgba(139, 92, 246, 0.18);
 }
 
 .contacts-empty-state {
@@ -475,45 +409,6 @@
   flex: 1;
 }
 
-.contact-icon {
-  border: 1px solid var(--border);
-  background: var(--bg-elev-2);
-  color: var(--text);
-  border-radius: 6px;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  font-size: 0.75rem;
-  position: relative;
-}
-
-.contact-icon:hover {
-  background: rgba(139, 92, 246, 0.16);
-}
-
-.contact-icon.loading {
-  pointer-events: none;
-}
-
-.contact-icon.loading svg {
-  opacity: 0;
-}
-
-.contact-icon.loading::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 2px solid rgba(167, 139, 250, 0.28);
-  border-top-color: rgba(232, 219, 255, 0.95);
-  animation: coti-spin-centered 0.85s linear infinite;
-}
-
 .contact-copy {
   background: transparent;
   border: none;
@@ -524,23 +419,6 @@
   font-size: 0.8125rem;
   width: fit-content;
   border-radius: 4px;
-}
-
-.contact-chat-icon {
-  display: inline-block;
-  vertical-align: middle;
-}
-
-.contact-chat-icon svg {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
-
-.contact-copy-secondary {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 400;
 }
 
 .contact-copy:hover {
@@ -599,11 +477,6 @@
   border-color: var(--border-subtle);
   border-radius: 10px;
   font-size: 0.8125rem;
-}
-
-.contacts-sidebar .contact-action-btn:disabled {
-  color: rgba(184, 180, 201, 0.54);
-  opacity: 1;
 }
 
 .contacts-sidebar .contacts-empty-state {
@@ -700,10 +573,6 @@
     gap: 8px;
   }
 
-  .contacts-sidebar .contact-profile-card-fixed {
-    flex: 0 0 auto;
-  }
-
   .contacts-sidebar .contact-profile-editor {
     min-height: 38px;
     padding-top: 8px;
@@ -735,19 +604,10 @@
     min-height: 0;
   }
 
-  .contact-actions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-
   .contacts-sidebar .groups-invites-list {
     max-height: 34%;
   }
 
-  .contacts-sidebar .contact-action-btn {
-    min-height: 32px;
-    padding: 7px 9px;
-  }
 }
 
 @media (max-width: 860px) {
@@ -1955,13 +1815,6 @@
   color: var(--text-primary);
   font-size: 0.75rem;
   font-weight: 600;
-}
-:root body .app-shell.app-shell-chat .contact-section-label {
-  color: var(--text-tertiary);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
 }
 :root body .app-shell.app-shell-chat .contacts-sidebar .contacts-list { gap: 6px; }
 :root body .app-shell.app-shell-chat .contacts-sidebar .groups-invites-list { max-height: none; }

@@ -1,5 +1,5 @@
 import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
-import type { TradeEntryMode, TradeSwapVenue } from '../hooks/useP2PTradeRoute';
+import type { TradeEntryMode } from '../hooks/useP2PTradeRoute';
 
 type DeskNavigationPath = '/otc' | '/otc/agent' | '/otc/desk' | '/otc/limit' | '/otc/orders';
 type TradingProduct = 'dex' | 'otc';
@@ -157,29 +157,5 @@ export function TradeEntryModeTabs({
   );
 }
 
-type TradeSwapVenueTabsProps = {
-  activeVenue: TradeSwapVenue;
-  onChange: (venue: TradeSwapVenue) => void;
-};
 
-const swapVenues = [
-  ['private-liquidity', 'Recurring Limits'],
-  ['otc', 'P2P Order']
-] as const;
 
-export function TradeSwapVenueTabs({ activeVenue, onChange }: TradeSwapVenueTabsProps) {
-  return (
-    <AppTabList className="p2p-swap-side-switch p2p-swap-venue-switch" label="Swap venue" value={activeVenue} onChange={onChange}>
-      {swapVenues.map(([venue, label]) => (
-        <AppTab
-          key={venue}
-          value={venue}
-          data-swap-venue={venue}
-          onClick={activeVenue === venue ? () => onChange(venue) : undefined}
-        >
-          {label}
-        </AppTab>
-      ))}
-    </AppTabList>
-  );
-}

@@ -558,23 +558,6 @@ export const getVisibleOfferLiquiditySummary = (trade: TradeSnapshot): TradeProg
   }
 };
 
-export const formatPriceInputFromTerms = (
-  baseAmountRaw: string,
-  quoteAmountRaw: string,
-  baseDecimals: number,
-  quoteDecimals: number
-): string => {
-  const baseAmount = BigInt(baseAmountRaw || '0');
-  const quoteAmount = BigInt(quoteAmountRaw || '0');
-  if (baseAmount <= 0n || quoteAmount <= 0n) {
-    return '';
-  }
-  const priceScale = decimalScale(RECURRING_PRICE_DECIMALS);
-  const scaledPrice =
-    (quoteAmount * decimalScale(baseDecimals) * priceScale) / (baseAmount * decimalScale(quoteDecimals));
-  return formatDecimalInput(scaledPrice, RECURRING_PRICE_DECIMALS);
-};
-
 export const pricingFieldsEqual = (left: TradePricingField[], right: TradePricingField[]): boolean =>
   left.length === right.length && left.every((field, index) => field === right[index]);
 
@@ -703,21 +686,6 @@ export const formatRecurringPriceDeskAriaLabel = (
 ): string =>
   `${subjectLabel} price desk quoted in ${display.basisLabel}. ${display.sellSide.label}: ${display.sellSide.priceLabel}. ${display.buySide.label}: ${display.buySide.priceLabel}. Switch to ${display.nextBasisLabel}.`;
 
-export const renderDeskLiquidityLabel = (label: string) => {
-  const trimmedLabel = label.trim();
-  const [amount, ...unitParts] = trimmedLabel.split(/\s+/);
-  const unit = unitParts.join(' ');
-  if (!amount || !unit) {
-    return <span className="p2p-liquidity-number">{trimmedLabel}</span>;
-  }
-  return (
-    <>
-      <span className="p2p-liquidity-number">{amount}</span>
-      <span className="p2p-liquidity-unit">{unit}</span>
-    </>
-  );
-};
-
 export const renderP2PEmptyState = (
   title: string,
   description: string,
@@ -737,60 +705,6 @@ export const renderP2PEmptyState = (
       </div>
     ) : null}
     {actions ? <div className="p2p-empty-actions">{actions}</div> : null}
-  </div>
-);
-
-export const renderDeskLoadingSkeletons = () => (
-  <div
-    className="p2p-offer-grid p2p-public-trade-grid p2p-desk-skeleton-grid"
-    role="status"
-    aria-live="polite"
-    aria-label="Loading active offers"
-  >
-    <span className="p2p-sr-only">Loading active offers from escrow events.</span>
-    {Array.from({ length: 5 }, (_, index) => {
-      const recurringSkeleton = index >= 2;
-      return (
-        <article
-          key={`desk-skeleton-${index}`}
-          className={`p2p-desk-skeleton-card${recurringSkeleton ? ' p2p-desk-skeleton-card-recurring' : ''}`}
-          aria-hidden="true"
-        >
-          <div className="p2p-desk-skeleton-head">
-            <span className="p2p-skeleton-line p2p-skeleton-title" />
-            <span className="p2p-skeleton-pill" />
-            <span className="p2p-skeleton-line p2p-skeleton-meta" />
-          </div>
-          <div className="p2p-desk-skeleton-market">
-            <span className="p2p-skeleton-line p2p-skeleton-label" />
-            {recurringSkeleton ? (
-              <div className="p2p-desk-skeleton-price-grid">
-                <span className="p2p-skeleton-cell" />
-                <span className="p2p-skeleton-cell" />
-              </div>
-            ) : (
-              <>
-                <span className="p2p-skeleton-line p2p-skeleton-price" />
-                <span className="p2p-skeleton-line p2p-skeleton-unit" />
-              </>
-            )}
-          </div>
-          <div className={`p2p-desk-skeleton-detail${recurringSkeleton ? ' p2p-desk-skeleton-detail-grid' : ''}`}>
-            <span className="p2p-skeleton-cell" />
-            <span className="p2p-skeleton-cell" />
-            {recurringSkeleton ? <span className="p2p-skeleton-cell" /> : null}
-          </div>
-          <div className="p2p-desk-skeleton-verify">
-            <span className="p2p-skeleton-line" />
-            <span className="p2p-skeleton-pill" />
-          </div>
-          <div className="p2p-desk-skeleton-actions">
-            <span className="p2p-skeleton-button" />
-            <span className="p2p-skeleton-button" />
-          </div>
-        </article>
-      );
-    })}
   </div>
 );
 

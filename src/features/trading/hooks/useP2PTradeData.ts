@@ -281,5 +281,4 @@ export const mergeTradeSnapshotEnrichment = (
 };
 
 export const __mergeTradeSnapshotEnrichmentForTest = mergeTradeSnapshotEnrichment;
-export const __filterWalletScopedTradeSnapshotForTest = filterWalletScopedTradeSnapshot;
 export const __stripWalletScopedTradeSnapshotForTest = stripWalletScopedTradeSnapshot;

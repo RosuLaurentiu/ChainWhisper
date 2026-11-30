@@ -18,8 +18,6 @@ import {
   buildMessageWithReactionPayload,
   buildMessageWithReplyPayload,
   buildMessageWithTradeReferencePayload,
-  buildStateBackupText,
-  bytesToBase64,
   decodeMemoPlaintextStrict,
   decryptMemoWithCellLimit,
   DIRECT_TRADE_ESCROW_CONTRACT_ADDRESS,
@@ -29,12 +27,8 @@ import {
   MAX_CHAT_MEMO_CIPHERTEXT_CELLS,
   MAX_CHAT_MEMO_PLAINTEXT_BYTES,
   MAX_MESSAGE_LENGTH,
-  MAX_STATE_BACKUP_PLAINTEXT_BYTES,
   parseChatMessagePayload,
-  parseStateBackupText,
   RECURRING_OTC_CONTRACT_ADDRESS,
-  STATE_BACKUP_COMPRESSED_PREFIX,
-  STATE_BACKUP_PREFIX,
   TRADE_REFERENCE_METADATA_PREFIX
 } from './appShared';
 import { encodeTradeLink } from './tradeLinks';
@@ -243,35 +237,6 @@ describe('memo plaintext decoding', () => {
 
   it('rejects wrong-key decoder output with replacement/control characters', () => {
     expect(decodeMemoPlaintextStrict('2&#\uFFFD~kh\u0004random')).toBeNull();
-  });
-});
-
-describe('state backup decoding limits', () => {
-  it('round-trips current state backups within the compatibility allowance', () => {
-    const backupText = buildStateBackupText({
-      version: 1,
-      updatedAt: 1234,
-      lastReadAllTs: 1200
-    });
-
-    expect(parseStateBackupText(backupText)).toEqual({
-      version: 1,
-      updatedAt: 1234,
-      lastReadAllTs: 1200
-    });
-  });
-
-  it('rejects a compressed state-backup expansion beyond its explicit limit', () => {
-    const oversizedBackupJson = JSON.stringify({
-      version: 1,
-      updatedAt: 1234,
-      padding: 'A'.repeat(MAX_STATE_BACKUP_PLAINTEXT_BYTES)
-    });
-    const compressed = zlibSync(new TextEncoder().encode(oversizedBackupJson), { level: 9 });
-    const backupText = `${STATE_BACKUP_PREFIX}${STATE_BACKUP_COMPRESSED_PREFIX}${bytesToBase64(compressed)}`;
-
-    expect(backupText.length).toBeLessThan(MAX_CHAT_MEMO_PLAINTEXT_BYTES);
-    expect(parseStateBackupText(backupText)).toBeNull();
   });
 });
 

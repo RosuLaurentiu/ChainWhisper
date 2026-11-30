@@ -27,7 +27,6 @@ export const checkCurrentPoolPositionValues = (values: bigint[]) => {
   }
   return Object.freeze({ amount0: values[0], amount1: values[1], shares: values[2], totalShares: values[3], classId: values[9] });
 };
-export type CurrentPoolClaimAmounts = ReturnType<typeof checkCurrentPoolPositionValues>;
 export type CurrentPoolOwnerAction = 'withdraw' | 'close' | 'activate' | 'resume' | 'transfer';
 // Frozen 04ea/c7a EOA trial: app-owner-proof/ROOT_NATIVE_CHECKPOINT.md.
 // These diagnostic limits are not measured gas or production certification.

@@ -1,6 +1,5 @@
 // Historical configuration fixture only; the replacement App does not import this file.
-import { COTI_TESTNET_NETWORK } from '../../src/lib/chainWhisperNetworks';
-import { type CurrentDexDailyPriceConfig, type CurrentDexDailyPriceManifest } from '../../src/lib/currentDexDailyPrice';
+import { type CurrentDexDailyPriceManifest } from '../../src/lib/currentDexDailyPrice';
 import { CURRENT_DEX_DAILY_PRICE_SOURCE } from './historicalDailyPriceSources';
 
 // CW-040.01: native-record-1/NATIVE_FINAL_SEAL.json
@@ -32,7 +31,3 @@ export const TESTNET_DEX_DAILY_PRICE_MANIFEST: CurrentDexDailyPriceManifest = Ob
   symbols: Object.freeze(['Test token 1', 'Test token 0'] as const)
 });
 
-export const TESTNET_DEX_DAILY_PRICE_CONFIG: CurrentDexDailyPriceConfig = Object.freeze({
-  status: 'active', manifest: TESTNET_DEX_DAILY_PRICE_MANIFEST,
-  rpcUrl: COTI_TESTNET_NETWORK.rpcUrl, finalityLagBlocks: 2
-});

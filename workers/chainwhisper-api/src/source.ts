@@ -818,10 +818,3 @@ export class LiveApiSource implements ChainWhisperApiSource {
   }
 }
 
-export const ABI_FOR_TESTS = {
-  reader: READER_ABI as Abi,
-  registry: REGISTRY_ABI as Abi,
-  standard: STANDARD_ABI as Abi,
-  private: PRIVATE_ABI as Abi,
-  recurring: RECURRING_ABI as Abi
-};

@@ -1,5 +1,5 @@
 import {
-  COTI_NETWORK, loadCotiWsProvider, markCotiWsHealthyNow, resetCotiWsProvider,
+  COTI_NETWORK, loadCotiWsProvider, resetCotiWsProvider,
   WS_HEALTHCHECK_TTL_MS, WS_RETRY_COOLDOWN_MS
 } from './core';
 import { attachWsDisconnectListeners, ignoreRealtimeSubscriptionAction } from '../../shell/realtimeConnection';
@@ -257,6 +257,5 @@ export const createCotiEventHintSubscriber = ({
 export const subscribeCotiEventHints = createCotiEventHintSubscriber({
   loadProvider: loadCotiWsProvider,
   resetProvider: resetCotiWsProvider,
-  chainId: BigInt(COTI_NETWORK.chainIdDecimal),
-  onHealthy: markCotiWsHealthyNow
+  chainId: BigInt(COTI_NETWORK.chainIdDecimal)
 });

@@ -8,8 +8,7 @@ import {
 } from '../byteEncoding';
 import {
   isWalletAddress,
-  normalizeContactName,
-  shortenAddress
+  normalizeContactName
 } from './identity';
 
 export type LegacyGroupInviteCodePayload = {
@@ -40,7 +39,6 @@ export const GROUP_JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const GROUP_JOIN_CODE_LENGTH = 26;
 export const LEGACY_GROUP_JOIN_CODE_LENGTH = 5;
 export const GROUP_JOIN_CODE_SIGNER_KEY_PREFIX = 'coti-group-join-key-v1:';
-export const GROUP_JOIN_CODE_PROOF_DOMAIN = 'COTI_GROUP_JOIN_CODE_PROOF_V1';
 export const GROUP_JOIN_CODE_SIGNATURE_WINDOW_SECONDS = 15 * 60;
 
 let groupTitleCryptoKeyPromise: Promise<CryptoKey | null> | null = null;
@@ -381,17 +379,3 @@ export const parseStoredGroupTitle = async (rawTitle: string, groupId?: number):
   }
 };
 
-export const formatGroupMembershipEventText = (
-  event: 'added' | 'removed' | 'left',
-  account?: string
-): string => {
-  const normalizedAddress = String(account ?? '').trim();
-  const memberLabel = isWalletAddress(normalizedAddress) ? shortenAddress(normalizedAddress) : 'A member';
-  if (event === 'added') {
-    return `[GROUP] ${memberLabel} joined the group.`;
-  }
-  if (event === 'removed') {
-    return `[GROUP] ${memberLabel} was removed from the group.`;
-  }
-  return `[GROUP] ${memberLabel} left the group.`;
-};

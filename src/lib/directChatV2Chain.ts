@@ -69,8 +69,6 @@ export const DIRECT_CHAT_V2_ROTATE_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFuncti
 export const DIRECT_CHAT_V2_WITHDRAW_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('withdrawNativeCredit')?.selector ?? '';
 export const DIRECT_CHAT_V2_CONVERSATION_CREATED_TOPIC = DIRECT_CHAT_V2_INTERFACE.getEvent('ConversationCreated')?.topicHash ?? '';
 export const DIRECT_CHAT_V2_MESSAGE_POSTED_TOPIC = DIRECT_CHAT_V2_INTERFACE.getEvent('MessagePosted')?.topicHash ?? '';
-export const DIRECT_CHAT_V2_NICKNAME_SET_TOPIC = DIRECT_CHAT_V2_INTERFACE.getEvent('NicknameSet')?.topicHash ?? '';
-export const DIRECT_CHAT_V2_SET_NICKNAME_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('setMyNickname')?.selector ?? '';
 export const DIRECT_CHAT_V2_SET_CONTACT_SETTINGS_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('setMyContactSettings')?.selector ?? '';
 export const DIRECT_CHAT_V2_MAX_LOG_BLOCK_SPAN = 2_048n;
 

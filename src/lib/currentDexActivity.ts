@@ -52,12 +52,4 @@ export const readCurrentDexActivityPage = async (session: SharedWalletSession, c
   assertCurrent(); return page;
 };
 
-type Sender = Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexSubmissionCapability']>>>;
-type Amounts = Awaited<ReturnType<Sender['readCurrentCheapActivityReceipt']>>['amounts'];
-export type CurrentDexActivitySwap = Readonly<{
-  operationId: bigint; quoteHash: string; inputToken: string; outputToken: string;
-  mode: 'cheap-async'; status: string; quoteBlock: bigint; unusedInput: boolean;
-  originalQuoteRateVerification: 'unavailable';
-  amounts: Pick<Amounts, 'filled' | 'actualInput' | 'netOutput' | 'refund'> | null;
-}>;
 

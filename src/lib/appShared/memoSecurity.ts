@@ -4,7 +4,6 @@ export const MAX_CHAT_MEMO_CIPHERTEXT_CELLS = MAX_CHAT_MEMO_PLAINTEXT_BYTES / 8;
 // Historical self-backups could include per-contact read state. Keep a larger,
 // still-bounded allowance for those wallet-authored compatibility payloads.
 export const MAX_STATE_BACKUP_PLAINTEXT_BYTES = 256 * 1024;
-export const MAX_STATE_BACKUP_CIPHERTEXT_CELLS = 64 * 1024;
 
 export type MemoSecurityLimits = Readonly<{
   maxCiphertextCells: number;
@@ -14,11 +13,6 @@ export type MemoSecurityLimits = Readonly<{
 export const CHAT_MEMO_SECURITY_LIMITS: MemoSecurityLimits = {
   maxCiphertextCells: MAX_CHAT_MEMO_CIPHERTEXT_CELLS,
   maxPlaintextBytes: MAX_CHAT_MEMO_PLAINTEXT_BYTES
-};
-
-export const STATE_BACKUP_MEMO_SECURITY_LIMITS: MemoSecurityLimits = {
-  maxCiphertextCells: MAX_STATE_BACKUP_CIPHERTEXT_CELLS,
-  maxPlaintextBytes: MAX_STATE_BACKUP_PLAINTEXT_BYTES
 };
 
 const getCiphertextCellCount = (ciphertext: unknown): number | null => {

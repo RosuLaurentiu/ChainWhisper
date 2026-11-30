@@ -580,32 +580,6 @@ export const buildTradeAssetExplorerUrl = (asset: TradeAssetPayload): string => 
 export const buildTransactionExplorerUrl = (txHash?: string): string =>
   txHash ? `${COTI_NETWORK.blockExplorerUrl}/tx/${txHash}` : '';
 
-export const getTradeHistoryKindLabel = (trade: TradeSnapshot): string => {
-  if (trade.recurringOrder) {
-    return 'Recurring P2P order';
-  }
-  if (getTradeTermsVisibility(trade) === 'hidden-liquidity') {
-    return getTradeLiquidityLabel(trade.offer, trade.request);
-  }
-  if (trade.counterParentTradeId) {
-    return `Counter to #${trade.counterParentTradeId}`;
-  }
-  if (trade.replacesTradeId) {
-    return `Edited from #${trade.replacesTradeId}`;
-  }
-  if (trade.replacementTradeId) {
-    return `Replaced by #${trade.replacementTradeId}`;
-  }
-  return getTradeLiquidityLabel(trade.offer, trade.request);
-};
-
-export const getTradeHistoryOutcomeLabel = (trade: TradeSnapshot, statusLabel: string): string => {
-  if (trade.status === 'accepted') {
-    return trade.acceptedTxHash ? 'Accepted on-chain' : 'Accepted';
-  }
-  return statusLabel;
-};
-
 export const matchesTradeSearch = (trade: TradeSnapshot, query: string): boolean => {
   const normalizedQuery = query.trim().toLowerCase();
   if (!normalizedQuery) {

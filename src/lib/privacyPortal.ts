@@ -193,8 +193,6 @@ export const PRIVACY_TOKEN_PAIRS = [
   }
 ] as const satisfies readonly PrivacyTokenPair[];
 
-export type PrivacyTokenPairId = (typeof PRIVACY_TOKEN_PAIRS)[number]['id'];
-
 export const getPrivacyTokenPair = (pairId: string): PrivacyTokenPair | null =>
   PRIVACY_TOKEN_PAIRS.find((pair) => pair.id === pairId) ?? null;
 

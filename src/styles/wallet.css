@@ -1294,37 +1294,6 @@
   color: #fecdd3;
 }
 
-.p2p-wallet-menu-section {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-}
-
-.p2p-wallet-menu-section > span {
-  color: var(--muted);
-  font-size: 0.64rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 0 2px;
-  text-transform: uppercase;
-}
-
-.p2p-wallet-menu-action-section {
-  border: 1px solid rgba(74, 64, 112, 0.42);
-  border-radius: 10px;
-  background: rgba(8, 8, 15, 0.46);
-  padding: 8px;
-}
-
-.p2p-wallet-menu-action-section.muted {
-  background: rgba(7, 7, 14, 0.32);
-}
-
 .p2p-wallet-menu .p2p-wallet-action {
   display: flex;
   align-items: center;
