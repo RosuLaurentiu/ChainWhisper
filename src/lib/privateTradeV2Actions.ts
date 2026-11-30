@@ -15,7 +15,9 @@ import {
 } from './tradeHistoryV2Chain';
 import {
   assertOwnerTradeV2CapabilityCurrent,
+  afterOwnerTradeV2Send,
   assertOwnerTradeV2CapabilitySnapshotCurrent,
+  sendOwnerTradeV2Transaction,
   getOwnerTradeV2CapabilityBinding,
   getOwnerTradeV2ReadRunner,
   waitForOwnerTradeV2Receipt,
@@ -341,8 +343,12 @@ export const executePrivateTradeV2Action = async ({ capability, deployment, acti
   await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
   const data = ACTIONS.encodeFunctionData(intent.functionName, intent.args).toLowerCase(); const { Contract } = await loadCotiEthersModule();
   const contract = new Contract(deployment.contractAddress, PRIVATE_TRADE_V2_ACTION_ABI, binding.signer) as unknown as Record<string, unknown>; const write = contract[intent.functionName]; if (typeof write !== 'function') throw new Error('Private OTC action is unavailable.');
-  const raw = await (write as (...args: unknown[]) => Promise<unknown>)(...intent.args, ...(intent.value > 0n ? [{ value: intent.value }] : [])); await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
-  const transaction = normalizeTransaction(raw, { chainId: binding.chainId, from: binding.ownerAddress, to: deployment.contractAddress, data, value: intent.value }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  const raw = await sendOwnerTradeV2Transaction(() => (write as (...args: unknown[]) => Promise<unknown>)(...intent.args, ...(intent.value > 0n ? [{ value: intent.value }] : [])));
+  // The wallet has sent the transaction. A failure from here on is an unconfirmed send, not a failed action.
+  const transaction = await afterOwnerTradeV2Send(raw, async () => {
+    await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
+    return normalizeTransaction(raw, { chainId: binding.chainId, from: binding.ownerAddress, to: deployment.contractAddress, data, value: intent.value }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  });
   const submission = Object.freeze({ action: action.kind, submittedTransactionHash: transaction.hash, transaction }) as PrivateTradeV2Submission; SUBMISSIONS.set(submission, Object.freeze({ deployment, ownerAddress: binding.ownerAddress, expectedEvent: intent.expectedEvent, expectedOrderId: intent.expectedOrderId, expectedStatus: intent.expectedStatus }));
   return confirmPrivateTradeV2Action(submission);
 };

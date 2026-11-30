@@ -24,6 +24,7 @@ import type { TradeVisibility } from '../../../lib/tradeCreationAccess';
 import { ZERO_TRADE_TAKER_ADDRESS } from '../../../lib/tradePerspective';
 import {
   getP2PActionFailureStatus,
+  getP2PUnconfirmedSend,
   type P2PActionNoticeAction,
   type P2PActionNoticeInput
 } from '../../../lib/p2pActionNotice';
@@ -858,12 +859,15 @@ export default function useP2PTradeComposerActions({
       if (isTradeActionConfirmationCancelledError(error)) {
         return;
       }
-      const actionError = getOnChainFailureMessage(error, 'Failed to create trade.');
+      // A transaction that the wallet sent is never shown as a plain failure (CW-201).
+      const unconfirmed = getP2PUnconfirmedSend(error);
+      const actionError = unconfirmed?.message ?? getOnChainFailureMessage(error, 'Failed to create trade.');
       setTradeActionError(actionError);
       notifyComposerAction({
         action: composerAction,
         message: actionError,
-        status: getP2PActionFailureStatus(actionError)
+        status: unconfirmed ? 'uncertain' : getP2PActionFailureStatus(actionError),
+        txHash: unconfirmed?.txHash
       });
     } finally {
       setCreatingTrade(false);

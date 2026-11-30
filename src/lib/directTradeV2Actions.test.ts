@@ -498,6 +498,7 @@ describe('directTradeV2Actions', () => {
     await expect(confirmDirectTradeV2Action(submission)).resolves.toMatchObject({ tradeId: '17' });
   });
 
+  // CW-201: the wallet has sent this transaction, so the mismatch is an unconfirmed send with the reason as its cause.
   it('still rejects an explicit transaction chain that differs from the bound deployment', async () => {
     const context = await setup();
     installAction({
@@ -508,7 +509,7 @@ describe('directTradeV2Actions', () => {
       transactionChainId: 1n
     });
 
-    await expect(submitDirectTradeV2Action({
+    const error = await submitDirectTradeV2Action({
       ...context,
       action: {
         kind: 'create-public',
@@ -519,7 +520,10 @@ describe('directTradeV2Actions', () => {
         taker: TAKER,
         expiresAt: 0n
       }
-    })).rejects.toThrow('does not match the exact intended action');
+    }).then(() => null, (caught: unknown) => caught as Error & { code?: string; cause?: Error });
+    expect(error?.code).toBe('OTC_V2_TRANSACTION_UNCONFIRMED');
+    expect(error?.message).toContain('Do not send it again');
+    expect(error?.cause?.message).toContain('does not match the exact intended action');
   });
 
   it('packs a private create into exactly two sequential COTI inputs and one transaction', async () => {

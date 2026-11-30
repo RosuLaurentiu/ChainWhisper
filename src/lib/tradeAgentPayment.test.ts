@@ -5,7 +5,9 @@ import {
   TRADE_AGENT_PAYMENT_FEE_TOKEN_ADDRESS,
   TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY,
   buildTradeAgentRecoveryMessage,
+  doesTradeAgentPaymentRetryMatch,
   hashTradeAgentPaymentRequest,
+  isTradeAgentRetryTextOmitted,
   normalizeTradeAgentPaymentResult,
   orchestrateTradeAgentPayment,
   readTradeAgentPaymentRetry,
@@ -587,5 +589,154 @@ describe('tradeAgentPayment', () => {
       })
     ).rejects.toThrow('Payment verification failed.');
     expect(readTradeAgentPaymentRetry(storage, Date.parse(ISSUED_AT))).not.toBeNull();
+  });
+});
+
+describe('Trade Agent payment record at the payment hash (CW-201)', () => {
+  it('saves the record when the wallet returns the hash and keeps it when the confirmation is not known', async () => {
+    const storage = createMemoryStorage();
+    const callbacks = createCallbacks();
+    const paid = vi.fn();
+    callbacks.transferPayment.mockImplementation((async ({ onSubmitted }: { onSubmitted: (hash: string) => void }) => {
+      onSubmitted(PAYMENT_HASH);
+      // The record is on disk before the confirmation wait ends.
+      expect(readTradeAgentPaymentRetry(storage, NOW)?.paymentTxHash).toBe(PAYMENT_HASH);
+      throw new Error('WISP transfer was submitted, but COTI confirmation timed out.');
+    }) as never);
+
+    const result = await orchestrateTradeAgentPayment({ callbacks, onPaidRequest: paid, request, storage, now: () => NOW });
+
+    expect(result).toMatchObject({ requestId: REQUEST_ID, status: 'retryable' });
+    expect((result as { error?: string }).error).toContain('No second payment is needed');
+    expect(callbacks.runRequest).not.toHaveBeenCalled();
+    expect(paid).toHaveBeenCalledTimes(1);
+    expect(readTradeAgentPaymentRetry(storage, NOW)).toMatchObject({ paymentTxHash: PAYMENT_HASH, requestId: REQUEST_ID });
+
+    // The next try for the same request, for example after a reload, does not quote, sign or pay again.
+    const retry = createCallbacks();
+    await expect(orchestrateTradeAgentPayment({ callbacks: retry, request, storage, now: () => NOW }))
+      .resolves.toMatchObject({ status: 'completed' });
+    expect(retry.createQuote).not.toHaveBeenCalled();
+    expect(retry.signAuthorization).not.toHaveBeenCalled();
+    expect(retry.transferPayment).not.toHaveBeenCalled();
+    expect(retry.runRequest).toHaveBeenCalledWith(expect.objectContaining({ paymentTxHash: PAYMENT_HASH }));
+  });
+
+  it('removes the record when the payment has a failed receipt, so a new payment is possible', async () => {
+    const storage = createMemoryStorage();
+    const callbacks = createCallbacks();
+    const paid = vi.fn();
+    const reverted = Object.assign(new Error('WISP transfer failed on-chain.'), { code: 'WALLET_FUND_TRANSFER_REVERTED' });
+    callbacks.transferPayment.mockImplementation((async ({ onSubmitted }: { onSubmitted: (hash: string) => void }) => {
+      onSubmitted(PAYMENT_HASH);
+      throw reverted;
+    }) as never);
+
+    await expect(orchestrateTradeAgentPayment({ callbacks, onPaidRequest: paid, request, storage, now: () => NOW }))
+      .rejects.toBe(reverted);
+    expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).toBeNull();
+    expect(paid).not.toHaveBeenCalled();
+    expect(callbacks.runRequest).not.toHaveBeenCalled();
+  });
+
+  it('keeps no record when the wallet did not send the payment', async () => {
+    const storage = createMemoryStorage();
+    const callbacks = createCallbacks();
+    const rejected = new Error('User rejected the request.');
+    callbacks.transferPayment.mockRejectedValue(rejected as never);
+
+    await expect(orchestrateTradeAgentPayment({ callbacks, request, storage, now: () => NOW })).rejects.toBe(rejected);
+    expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).toBeNull();
+  });
+
+  it('ignores an invalid hash from the wallet and still records the final hash', async () => {
+    const storage = createMemoryStorage();
+    const callbacks = createCallbacks();
+    callbacks.transferPayment.mockImplementation((async ({ onSubmitted }: { onSubmitted: (hash: string) => void }) => {
+      onSubmitted('not-a-hash');
+      expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).toBeNull();
+      return PAYMENT_HASH;
+    }) as never);
+
+    await expect(orchestrateTradeAgentPayment({ callbacks, request, storage, now: () => NOW }))
+      .resolves.toMatchObject({ status: 'completed' });
+    expect(callbacks.runRequest).toHaveBeenCalledWith(expect.objectContaining({ paymentTxHash: PAYMENT_HASH }));
+  });
+});
+
+describe('Trade Agent chat request in browser storage (CW-201)', () => {
+  const SECRET_TEXT = 'I can sell 1,250 BCN at 0.62 HBR until tomorrow.';
+  const chatRequest: TradeAgentPaymentRequest = {
+    action: 'chat_to_trade',
+    context: { clientSurface: 'chat', selectedMessage: { direction: 'incoming', text: SECRET_TEXT }, linkedTrade: null },
+    payerAddress: PAYER,
+    prompt: 'Turn the explicitly selected chat message into a ChainWhisper trade draft.'
+  };
+  const otherMessage: TradeAgentPaymentRequest = {
+    ...chatRequest,
+    context: { clientSurface: 'chat', selectedMessage: { direction: 'incoming', text: 'A different private message.' }, linkedTrade: null }
+  };
+
+  it('stores no message text, and gives the caller the full record', async () => {
+    const storage = createMemoryStorage();
+    const record = await createRetryRecord(chatRequest);
+
+    const returned = writeTradeAgentPaymentRetry(record, storage, NOW);
+
+    expect(JSON.stringify(returned)).toContain(SECRET_TEXT);
+    expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).not.toContain(SECRET_TEXT);
+    expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).not.toContain('1,250');
+    const stored = readTradeAgentPaymentRetry(storage, NOW);
+    expect(stored).toMatchObject({ requestId: REQUEST_ID, requestHash: record.requestHash, paymentTxHash: PAYMENT_HASH });
+    expect(isTradeAgentRetryTextOmitted(stored!)).toBe(true);
+    expect(isTradeAgentRetryTextOmitted(record)).toBe(false);
+  });
+
+  it('keeps the text of a request that is not from Chat', async () => {
+    const storage = createMemoryStorage();
+    writeTradeAgentPaymentRetry(await createRetryRecord(), storage, NOW);
+    expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).toContain(request.prompt);
+    expect(isTradeAgentRetryTextOmitted(readTradeAgentPaymentRetry(storage, NOW)!)).toBe(false);
+  });
+
+  it('matches a stored chat record only with the hash of the same request', async () => {
+    const storage = createMemoryStorage();
+    const record = await createRetryRecord(chatRequest);
+    writeTradeAgentPaymentRetry(record, storage, NOW);
+    const stored = readTradeAgentPaymentRetry(storage, NOW)!;
+
+    expect(doesTradeAgentPaymentRetryMatch(stored, chatRequest, record.requestHash)).toBe(true);
+    expect(doesTradeAgentPaymentRetryMatch(stored, chatRequest)).toBe(false);
+    expect(doesTradeAgentPaymentRetryMatch(stored, otherMessage, await hashTradeAgentPaymentRequest(otherMessage))).toBe(false);
+    expect(doesTradeAgentPaymentRetryMatch(stored, otherMessage, record.requestHash)).toBe(true);
+    expect(await hashTradeAgentPaymentRequest(otherMessage)).not.toBe(record.requestHash);
+  });
+
+  it('runs the paid request again with the full text after a reload, without a new payment', async () => {
+    const storage = createMemoryStorage();
+    writeTradeAgentPaymentRetry(await createRetryRecord(chatRequest), storage, NOW);
+    const callbacks = createCallbacks();
+
+    await expect(orchestrateTradeAgentPayment({ callbacks, request: chatRequest, rejectConflictingRetry: true, storage, now: () => NOW }))
+      .resolves.toMatchObject({ status: 'completed' });
+
+    expect(callbacks.createQuote).not.toHaveBeenCalled();
+    expect(callbacks.transferPayment).not.toHaveBeenCalled();
+    const sent = (callbacks.runRequest.mock.calls as unknown as TradeAgentPaymentRetryRecord[][])[0]?.[0];
+    expect(sent?.context).toEqual(chatRequest.context);
+    expect(sent?.paymentTxHash).toBe(PAYMENT_HASH);
+  });
+
+  it('does not take a different chat message for the paid one and does not remove the paid record', async () => {
+    const storage = createMemoryStorage();
+    writeTradeAgentPaymentRetry(await createRetryRecord(chatRequest), storage, NOW);
+    const before = storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY);
+    const callbacks = createCallbacks();
+
+    await expect(orchestrateTradeAgentPayment({ callbacks, request: otherMessage, rejectConflictingRetry: true, storage, now: () => NOW }))
+      .rejects.toThrow('Recover the existing paid Trade Agent request');
+
+    expect(callbacks.createQuote).not.toHaveBeenCalled();
+    expect(storage.getItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY)).toBe(before);
   });
 });

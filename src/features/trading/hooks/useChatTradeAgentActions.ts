@@ -376,6 +376,7 @@ export default function useChatTradeAgentActions({
 
       chatTradeAgentRequestInFlightRef.current = true;
       let currentPaymentRequest: TradeAgentPaymentRequest | null = null;
+      let currentRequestHash = '';
       try {
         const paymentRequest: TradeAgentPaymentRequest = {
           action,
@@ -393,11 +394,12 @@ export default function useChatTradeAgentActions({
           rememberChatTradeAgentPaidRequest(storedRetry);
         }
         const expectedRequestHash = await hashTradeAgentPaymentRequest(paymentRequest);
+        currentRequestHash = expectedRequestHash;
         origin.assertCurrent();
         const retryingExactRequest = Boolean(
           storedRetry &&
           storedRetry.context.clientSurface === 'chat' &&
-          doesTradeAgentPaymentRetryMatch(storedRetry, paymentRequest) &&
+          doesTradeAgentPaymentRetryMatch(storedRetry, paymentRequest, expectedRequestHash) &&
           storedRetry.requestHash === expectedRequestHash
         );
         const linkedTrade =
@@ -454,7 +456,7 @@ export default function useChatTradeAgentActions({
               origin.assertCurrent();
               return signature;
             },
-            transferPayment: async ({ quote }) => {
+            transferPayment: async ({ onSubmitted, quote }) => {
               origin.commit(() =>
                 setStatus(
                   `Paying ${formatTokenAmount(BigInt(quote.feeAmountWei), quote.feeTokenDecimals, 4)} WISP...`
@@ -473,6 +475,7 @@ export default function useChatTradeAgentActions({
                     symbol: 'WISP',
                     decimals: quote.feeTokenDecimals
                   },
+                  onSubmitted,
                   signer,
                   toAddress: quote.feeRecipient
                 });
@@ -578,7 +581,7 @@ export default function useChatTradeAgentActions({
         if (
           paidRequest &&
           currentPaymentRequest &&
-          doesTradeAgentPaymentRetryMatch(paidRequest, currentPaymentRequest) &&
+          doesTradeAgentPaymentRetryMatch(paidRequest, currentPaymentRequest, currentRequestHash) &&
           isTradeAgentTerminalPaymentError(error)
         ) {
           const message = error instanceof Error ? error.message : 'The WISP payment could not be verified.';

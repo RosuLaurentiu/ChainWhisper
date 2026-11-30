@@ -772,7 +772,7 @@ export default function useP2PTradeAgentActions({
               setTradeAgentStatus('Authorizing this exact request...');
               return (await getPaymentSigner()).signMessage(authorizationMessage);
             },
-            transferPayment: async ({ quote }) => {
+            transferPayment: async ({ onSubmitted, quote }) => {
               const feeAmountWei = BigInt(quote.feeAmountWei);
               setTradeAgentStatus(
                 `Paying ${formatTokenAmount(feeAmountWei, quote.feeTokenDecimals, 4)} WISP...`
@@ -785,6 +785,7 @@ export default function useP2PTradeAgentActions({
                   symbol: 'WISP',
                   decimals: quote.feeTokenDecimals
                 },
+                onSubmitted,
                 signer: await getPaymentSigner(),
                 toAddress: quote.feeRecipient
               });
