@@ -518,3 +518,254 @@ describe('ChainWhisper API handler', () => {
     expect(limiter.limit).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ChainWhisper API handler read limiter and response cache', () => {
+  const origin = 'https://chainwhisper.chat';
+  const upstreamReadUrls = [
+    `${origin}${API_ROUTES.status.path}`,
+    `${origin}${API_ROUTES.orders.path}?limit=5`,
+    `${origin}${API_ROUTES.orders.path}/standard/1`,
+    `${origin}${API_ROUTES.marketReference.path}?base=WISP&quote=COTI`,
+    `${origin}${API_ROUTES.testnetRegistryV2.path}`,
+    `${origin}${API_ROUTES.privateLiquidityPair.path}`,
+    `${origin}${API_ROUTES.privateLiquidityDailyPrices.path}?pairKey=${privateLiquidityPair.pairKey}`
+  ];
+  const makeTestnetSources = () => ({
+    pair: { getPair: vi.fn(async () => privateLiquidityPair) },
+    dailyPrices: { getDailyPrices: vi.fn(async () => dailyPricePage) },
+    registry: { getRegistry: vi.fn(async () => testnetRegistry) }
+  });
+  const get = (url: string, ip = '203.0.113.5') =>
+    new Request(url, { headers: { 'cf-connecting-ip': ip } });
+
+  it('refuses every upstream GET route through the read limiter and leaves static routes open', async () => {
+    const source = makeSource();
+    const testnet = makeTestnetSources();
+    const quoteLimiter = { limit: vi.fn(async () => ({ success: true })) };
+    const readLimiter = { limit: vi.fn(async () => ({ success: false })) };
+    const handler = createChainWhisperApiHandler(
+      source,
+      quoteLimiter,
+      testnet.pair,
+      testnet.dailyPrices,
+      testnet.registry,
+      { readRateLimiter: readLimiter }
+    );
+
+    for (const url of upstreamReadUrls) {
+      const response = await handler(get(url));
+      expect(response.status, url).toBe(429);
+      expect(await response.json()).toMatchObject({ error: { code: 'rate_limited' } });
+    }
+    expect(readLimiter.limit).toHaveBeenCalledTimes(upstreamReadUrls.length);
+    expect(readLimiter.limit).toHaveBeenCalledWith({ key: '203.0.113.5' });
+    expect(source.getStatus).not.toHaveBeenCalled();
+    expect(source.listOrders).not.toHaveBeenCalled();
+    expect(source.getOrder).not.toHaveBeenCalled();
+    expect(source.getMarketReference).not.toHaveBeenCalled();
+    expect(testnet.pair.getPair).not.toHaveBeenCalled();
+    expect(testnet.dailyPrices.getDailyPrices).not.toHaveBeenCalled();
+    expect(testnet.registry.getRegistry).not.toHaveBeenCalled();
+
+    for (const path of [
+      API_ROUTES.catalog.path,
+      API_ROUTES.openapi.path,
+      API_ROUTES.capabilities.path
+    ]) {
+      expect((await handler(get(`${origin}${path}`))).status, path).toBe(200);
+    }
+    expect(readLimiter.limit).toHaveBeenCalledTimes(upstreamReadUrls.length);
+    expect(quoteLimiter.limit).not.toHaveBeenCalled();
+  });
+
+  it('separates callers by connecting address and fails closed when the read limiter fails', async () => {
+    const source = makeSource();
+    const readLimiter = {
+      limit: vi.fn(async ({ key }: { key: string }) => ({ success: key !== '203.0.113.5' }))
+    };
+    const handler = createChainWhisperApiHandler(
+      source, undefined, undefined, undefined, undefined, { readRateLimiter: readLimiter }
+    );
+    expect((await handler(get(`${origin}/api/v1/orders`, '203.0.113.5'))).status).toBe(429);
+    expect((await handler(get(`${origin}/api/v1/orders`, '198.51.100.7'))).status).toBe(200);
+    expect((await handler(new Request(`${origin}/api/v1/orders?limit=3`))).status).toBe(200);
+    expect(readLimiter.limit).toHaveBeenLastCalledWith({ key: 'anonymous' });
+
+    const broken = createChainWhisperApiHandler(
+      source, undefined, undefined, undefined, undefined,
+      { readRateLimiter: { limit: vi.fn(async () => { throw new Error('binding outage'); }) } }
+    );
+    const response = await broken(get(`${origin}/api/v1/orders?limit=4`));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: { code: 'rate_limit_unavailable' } });
+  });
+
+  it('serves a second identical GET from memory without a source call until max-age ends', async () => {
+    const source = makeSource();
+    const testnet = makeTestnetSources();
+    const readLimiter = { limit: vi.fn(async () => ({ success: true })) };
+    let now = 1_800_000_000_000;
+    const handler = createChainWhisperApiHandler(
+      source,
+      undefined,
+      testnet.pair,
+      testnet.dailyPrices,
+      testnet.registry,
+      { readRateLimiter: readLimiter, now: () => now }
+    );
+    const sourceCalls = () =>
+      vi.mocked(source.getStatus).mock.calls.length +
+      vi.mocked(source.listOrders).mock.calls.length +
+      vi.mocked(source.getOrder).mock.calls.length +
+      vi.mocked(source.getMarketReference).mock.calls.length +
+      testnet.pair.getPair.mock.calls.length +
+      testnet.dailyPrices.getDailyPrices.mock.calls.length +
+      testnet.registry.getRegistry.mock.calls.length;
+
+    for (const [index, url] of upstreamReadUrls.entries()) {
+      const first = await handler(get(url));
+      expect(first.status, url).toBe(200);
+      expect(sourceCalls(), url).toBe(index + 1);
+      const firstBody = await first.text();
+
+      const second = await handler(get(url, '198.51.100.7'));
+      expect(second.status, url).toBe(200);
+      expect(await second.text(), url).toBe(firstBody);
+      expect(second.headers.get('cache-control'), url).toBe(first.headers.get('cache-control'));
+      expect(second.headers.get('content-type'), url).toBe(first.headers.get('content-type'));
+      expect(second.headers.get('access-control-allow-origin'), url).toBe('*');
+      expect(sourceCalls(), url).toBe(index + 1);
+    }
+    // A response from memory makes no upstream call and uses no limiter request.
+    expect(readLimiter.limit).toHaveBeenCalledTimes(upstreamReadUrls.length);
+
+    // orders: max-age=5
+    const ordersUrl = upstreamReadUrls[1]!;
+    now += 4_999;
+    await handler(get(ordersUrl));
+    expect(source.listOrders).toHaveBeenCalledTimes(1);
+    now += 1;
+    expect((await handler(get(ordersUrl))).status).toBe(200);
+    expect(source.listOrders).toHaveBeenCalledTimes(2);
+
+    // A different URL is a different entry.
+    await handler(get(`${origin}${API_ROUTES.orders.path}?limit=6`));
+    expect(source.listOrders).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not keep error responses', async () => {
+    const source = makeSource();
+    let fail = true;
+    source.listOrders = vi.fn(async () => {
+      if (fail) throw new RpcUnavailableError();
+      return { items: [order], nextCursor: null };
+    });
+    source.getOrder = vi.fn(async () => null);
+    const ready = await makeSource().getStatus();
+    source.getStatus = vi.fn(async (): Promise<ApiStatus> => (
+      fail ? { ...ready, ready: false, runtimeVerified: false, issueCode: 'rpc-unavailable' } : ready
+    ));
+    const handler = createChainWhisperApiHandler(source);
+
+    expect((await handler(get(`${origin}/api/v1/orders`))).status).toBe(503);
+    expect((await handler(get(`${origin}/api/v1/status`))).status).toBe(503);
+    expect((await handler(get(`${origin}/api/v1/orders/standard/7`))).status).toBe(404);
+    expect((await handler(get(`${origin}/api/v1/orders/standard/7`))).status).toBe(404);
+    expect(source.getOrder).toHaveBeenCalledTimes(2);
+
+    fail = false;
+    expect((await handler(get(`${origin}/api/v1/orders`))).status).toBe(200);
+    expect((await handler(get(`${origin}/api/v1/status`))).status).toBe(200);
+    expect(source.listOrders).toHaveBeenCalledTimes(2);
+    expect(source.getStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps at most 200 responses and drops the oldest first', async () => {
+    const source = makeSource();
+    const handler = createChainWhisperApiHandler(source);
+    const url = (cursor: number) => `${origin}/api/v1/orders?cursor=${cursor}`;
+    for (let cursor = 0; cursor <= 200; cursor += 1) await handler(get(url(cursor)));
+    expect(source.listOrders).toHaveBeenCalledTimes(201);
+
+    await handler(get(url(1)));
+    await handler(get(url(200)));
+    expect(source.listOrders).toHaveBeenCalledTimes(201);
+
+    await handler(get(url(0)));
+    expect(source.listOrders).toHaveBeenCalledTimes(202);
+  });
+});
+
+describe('ChainWhisper API handler request faults', () => {
+  it('answers a malformed percent sequence in the order path with the unsupported-contract fault', async () => {
+    const source = makeSource();
+    const response = await createChainWhisperApiHandler(source)(
+      new Request('https://chainwhisper.chat/api/v1/orders/%E0%A4%A/1')
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: {
+        code: 'unsupported_contract',
+        message: 'Only verified public-order contracts are supported.'
+      }
+    });
+    expect(source.getOrder).not.toHaveBeenCalled();
+  });
+
+  const chunkedBody = (chunks: Uint8Array[], counters: { pulled: number; cancelled: boolean }) =>
+    new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const chunk = chunks[counters.pulled];
+        if (!chunk) {
+          controller.close();
+          return;
+        }
+        counters.pulled += 1;
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        counters.cancelled = true;
+      }
+    });
+  const quoteRequest = (body: ReadableStream<Uint8Array>) =>
+    new Request('https://chainwhisper.chat/api/v1/quote/swap', {
+      method: 'POST',
+      body,
+      duplex: 'half'
+    } as RequestInit);
+
+  it('stops reading a chunked body when it passes the size limit', async () => {
+    const source = makeSource();
+    const counters = { pulled: 0, cancelled: false };
+    const chunks = Array.from({ length: 64 }, () => new Uint8Array(1_024).fill(0x20));
+    const response = await createChainWhisperApiHandler(source)(
+      quoteRequest(chunkedBody(chunks, counters))
+    );
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({
+      error: { code: 'body_too_large', message: 'Request body is too large.' }
+    });
+    // 4 096 bytes are allowed; the fifth 1 024 byte chunk passes the limit.
+    expect(counters.pulled).toBeLessThanOrEqual(8);
+    expect(counters.cancelled).toBe(true);
+    expect(source.quoteBestSingleSwap).not.toHaveBeenCalled();
+  });
+
+  it('reads a chunked body inside the size limit', async () => {
+    const source = makeSource();
+    const bytes = new TextEncoder().encode(JSON.stringify({
+      sellAsset: 'COTI',
+      buyAsset: 'WISP',
+      amount: '1',
+      amountMode: 'sell'
+    }));
+    const counters = { pulled: 0, cancelled: false };
+    const response = await createChainWhisperApiHandler(source)(
+      quoteRequest(chunkedBody([bytes.slice(0, 7), bytes.slice(7, 30), bytes.slice(30)], counters))
+    );
+    expect(response.status).toBe(200);
+    expect(source.quoteBestSingleSwap).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: '1', amountMode: 'sell' })
+    );
+  });
+});

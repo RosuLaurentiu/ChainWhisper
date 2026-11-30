@@ -27,10 +27,22 @@ const MAX_CURSOR = 1_000_000_000;
 const MAX_UINT256 = (1n << 256n) - 1n;
 const BYTES32 = /^0x[0-9a-fA-F]{64}$/u;
 const ZERO_BYTES32 = `0x${'00'.repeat(32)}`;
+const MAX_CACHED_READS = 200;
 
 export type QuoteRateLimiter = {
   limit(input: { key: string }): Promise<{ success: boolean }>;
 };
+
+export type ApiHandlerOptions = {
+  // Optional limiter for the GET routes that read an upstream service.
+  readRateLimiter?: QuoteRateLimiter;
+  now?: () => number;
+};
+
+type CachedRead = { expiresAt: number; body: string; cacheControl: string };
+
+const rateLimitKey = (request: Request): string =>
+  request.headers.get('cf-connecting-ip')?.trim().slice(0, 64) || 'anonymous';
 
 const baseHeaders = {
   'access-control-allow-origin': '*',
@@ -96,9 +108,24 @@ const readJsonObject = async (request: Request): Promise<Record<string, unknown>
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
     throw new ApiFault('body_too_large', 'Request body is too large.', 413);
   }
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
-    throw new ApiFault('body_too_large', 'Request body is too large.', 413);
+  let text = '';
+  if (request.body) {
+    // Read the stream in parts and stop at the limit. The declared length can
+    // be absent or wrong, so the limit applies to the bytes that arrive.
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder();
+    let receivedBytes = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      receivedBytes += value.byteLength;
+      if (receivedBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new ApiFault('body_too_large', 'Request body is too large.', 413);
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
   }
   try {
     const value = JSON.parse(text) as unknown;
@@ -133,9 +160,61 @@ export const createChainWhisperApiHandler = (
   quoteRateLimiter?: QuoteRateLimiter,
   privateLiquidityV2Source?: PrivateLiquidityV2ApiSource,
   privateLiquidityDailyPriceSource?: PrivateLiquidityDailyPriceApiSource,
-  testnetRegistryV2Source?: TestnetRegistryV2ApiSource
-): ((request: Request) => Promise<Response>) =>
-  async (request) => {
+  testnetRegistryV2Source?: TestnetRegistryV2ApiSource,
+  options: ApiHandlerOptions = {}
+): ((request: Request) => Promise<Response>) => {
+  const now = options.now ?? Date.now;
+  const readRateLimiter = options.readRateLimiter;
+  // Successful upstream reads, oldest first. One handler lives for one isolate.
+  const cachedReads = new Map<string, CachedRead>();
+  const readKey = (request: Request): string => `${request.method} ${request.url}`;
+
+  const cachedRead = (request: Request): Response | null => {
+    const key = readKey(request);
+    const entry = cachedReads.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt <= now()) {
+      cachedReads.delete(key);
+      return null;
+    }
+    return new Response(entry.body, {
+      status: 200,
+      headers: { ...baseHeaders, 'cache-control': entry.cacheControl }
+    });
+  };
+
+  // Answer a successful read and keep it for the max-age of its cache-control.
+  const storeRead = (request: Request, value: unknown, cacheControl: string): Response => {
+    const maxAgeSeconds = Number(/(?:^|[\s,])max-age=(\d+)/u.exec(cacheControl)?.[1] ?? 0);
+    if (maxAgeSeconds > 0) {
+      const key = readKey(request);
+      cachedReads.delete(key);
+      cachedReads.set(key, {
+        expiresAt: now() + maxAgeSeconds * 1_000,
+        body: JSON.stringify(value),
+        cacheControl
+      });
+      while (cachedReads.size > MAX_CACHED_READS) {
+        cachedReads.delete(cachedReads.keys().next().value as string);
+      }
+    }
+    return json(value, 200, cacheControl);
+  };
+
+  const limitRead = async (request: Request): Promise<void> => {
+    if (!readRateLimiter) return;
+    let rateLimit;
+    try {
+      rateLimit = await readRateLimiter.limit({ key: rateLimitKey(request) });
+    } catch {
+      throw new ApiFault('rate_limit_unavailable', 'Public reads are temporarily unavailable.', 503);
+    }
+    if (!rateLimit.success) {
+      throw new ApiFault('rate_limited', 'Too many read requests. Try again shortly.', 429);
+    }
+  };
+
+  return async (request) => {
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
@@ -165,8 +244,13 @@ export const createChainWhisperApiHandler = (
       if (path === API_ROUTES.status.path) {
         if (request.method !== 'GET') throw new ApiFault('method_not_allowed', 'Method not allowed.', 405);
         assertQueryKeys(url, []);
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
         const status = await source.getStatus();
-        return json(status, status.ready ? 200 : 503, 'public, max-age=10');
+        return status.ready
+          ? storeRead(request, status, 'public, max-age=10')
+          : json(status, 503, 'public, max-age=10');
       }
 
       if (path === API_ROUTES.capabilities.path) {
@@ -229,10 +313,13 @@ export const createChainWhisperApiHandler = (
             503
           );
         }
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
         try {
-          return json(
+          return storeRead(
+            request,
             await testnetRegistryV2Source.getRegistry(),
-            200,
             'public, max-age=30, stale-while-revalidate=120'
           );
         } catch {
@@ -254,10 +341,13 @@ export const createChainWhisperApiHandler = (
             503
           );
         }
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
         try {
-          return json(
+          return storeRead(
+            request,
             await privateLiquidityV2Source.getPair(),
-            200,
             'public, max-age=5, stale-while-revalidate=15'
           );
         } catch {
@@ -296,14 +386,17 @@ export const createChainWhisperApiHandler = (
           MAX_DAILY_PRICE_LIMIT,
           'limit'
         );
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
         try {
-          return json(
+          return storeRead(
+            request,
             await privateLiquidityDailyPriceSource.getDailyPrices({
               pairKey: rawPairKey.toLowerCase() as `0x${string}`,
               start,
               limit
             }),
-            200,
             'public, max-age=30, stale-while-revalidate=120'
           );
         } catch {
@@ -320,9 +413,12 @@ export const createChainWhisperApiHandler = (
         assertQueryKeys(url, ['cursor', 'limit']);
         const cursor = parseBoundedInteger(url.searchParams.get('cursor'), 0, 0, MAX_CURSOR, 'cursor');
         const limit = parseBoundedInteger(url.searchParams.get('limit'), 10, 1, MAX_ORDER_LIMIT, 'limit');
-        return json(
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
+        return storeRead(
+          request,
           await source.listOrders({ cursor, limit }),
-          200,
           'public, max-age=5, stale-while-revalidate=15'
         );
       }
@@ -334,12 +430,21 @@ export const createChainWhisperApiHandler = (
       if (orderMatch) {
         if (request.method !== 'GET') throw new ApiFault('method_not_allowed', 'Method not allowed.', 405);
         assertQueryKeys(url, []);
-        const contract = decodeURIComponent(orderMatch[1]!);
+        let contract: string;
+        try {
+          contract = decodeURIComponent(orderMatch[1]!);
+        } catch {
+          // A malformed percent sequence cannot name a verified contract.
+          throw new ApiFault('unsupported_contract', 'Only verified public-order contracts are supported.', 400);
+        }
         const localId = BigInt(orderMatch[2]!);
         if (localId > MAX_UINT256) throw new ApiFault('invalid_order_id', 'Order id is outside uint256.', 400);
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
         const order = await source.getOrder(contract, localId);
         if (!order) throw new ApiFault('order_not_found', 'Public order was not found.', 404);
-        return json(order, 200, 'public, max-age=5, stale-while-revalidate=15');
+        return storeRead(request, order, 'public, max-age=5, stale-while-revalidate=15');
       }
 
       if (path === API_ROUTES.marketReference.path) {
@@ -348,9 +453,12 @@ export const createChainWhisperApiHandler = (
         const base = requireAsset(url.searchParams.get('base'), 'base');
         const quote = requireAsset(url.searchParams.get('quote'), 'quote');
         if (base.id === quote.id) throw new ApiFault('invalid_pair', 'base and quote must be different assets.', 400);
+        const cached = cachedRead(request);
+        if (cached) return cached;
+        await limitRead(request);
         const reference = await source.getMarketReference(base, quote);
         if (!reference) throw new ApiFault('market_unavailable', 'Market reference is unavailable for this pair.', 503);
-        return json(reference, 200, 'public, max-age=30, stale-while-revalidate=60');
+        return storeRead(request, reference, 'public, max-age=30, stale-while-revalidate=60');
       }
 
       if (path === API_ROUTES.swapQuote.path) {
@@ -359,9 +467,7 @@ export const createChainWhisperApiHandler = (
         if (quoteRateLimiter) {
           let rateLimit;
           try {
-            rateLimit = await quoteRateLimiter.limit({
-              key: request.headers.get('cf-connecting-ip')?.trim().slice(0, 64) || 'anonymous'
-            });
+            rateLimit = await quoteRateLimiter.limit({ key: rateLimitKey(request) });
           } catch {
             throw new ApiFault('rate_limit_unavailable', 'Swap quotes are temporarily unavailable.', 503);
           }
@@ -405,3 +511,4 @@ export const createChainWhisperApiHandler = (
       return errorResponse(new ApiFault('internal_error', 'The API could not complete this request.', 500));
     }
   };
+};

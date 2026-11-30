@@ -64,31 +64,71 @@ const wait = (delayMs: number): Promise<void> => delayMs === 0
   ? Promise.resolve()
   : new Promise((resolve) => globalThis.setTimeout(resolve, delayMs));
 
+const DEFAULT_MAX_CONCURRENT_CALLS = 4;
+const SLOT_POLL_MS = 5;
+const SLOT_LEASE_MARGIN_MS = 1_000;
+
+type CallSlot = { expiresAt: number };
+
 export class HttpContractReader implements ContractReader {
   readonly #url: string;
   readonly #fetcher: typeof fetch;
   readonly #timeoutMs: number;
   readonly #maxAttempts: number;
   readonly #retryDelayMs: number;
+  readonly #maxConcurrentCalls: number;
+  readonly #slotLeaseMs: number;
+  readonly #slots = new Set<CallSlot>();
   #requestId = 0;
-  #requestQueue: Promise<void> = Promise.resolve();
 
   constructor(
     url: string,
     fetcher: typeof fetch = fetch,
     timeoutMs = 5_000,
-    retryPolicy: Readonly<{ maxAttempts?: number; retryDelayMs?: number }> = {}
+    retryPolicy: Readonly<{
+      maxAttempts?: number;
+      retryDelayMs?: number;
+      maxConcurrentCalls?: number;
+    }> = {}
   ) {
     this.#url = validateRpcUrl(url);
     this.#fetcher = fetcher;
     this.#timeoutMs = timeoutMs;
     this.#maxAttempts = retryPolicy.maxAttempts ?? 3;
     this.#retryDelayMs = retryPolicy.retryDelayMs ?? 100;
+    this.#maxConcurrentCalls = retryPolicy.maxConcurrentCalls ?? DEFAULT_MAX_CONCURRENT_CALLS;
     if (
       !Number.isSafeInteger(this.#timeoutMs) || this.#timeoutMs < 1_000 || this.#timeoutMs > 120_000 ||
       !Number.isSafeInteger(this.#maxAttempts) || this.#maxAttempts < 1 || this.#maxAttempts > 5 ||
-      !Number.isSafeInteger(this.#retryDelayMs) || this.#retryDelayMs < 0 || this.#retryDelayMs > 5_000
+      !Number.isSafeInteger(this.#retryDelayMs) || this.#retryDelayMs < 0 || this.#retryDelayMs > 5_000 ||
+      !Number.isSafeInteger(this.#maxConcurrentCalls) ||
+      this.#maxConcurrentCalls < 1 || this.#maxConcurrentCalls > 16
     ) throw new Error('RPC reader configuration is invalid.');
+    // The longest time one call can hold a slot: each attempt runs to its timeout
+    // and each retry waits its full delay. A slot older than this is free again.
+    this.#slotLeaseMs =
+      this.#maxAttempts * this.#timeoutMs +
+      this.#retryDelayMs * (this.#maxAttempts * (this.#maxAttempts - 1) / 2) +
+      SLOT_LEASE_MARGIN_MS;
+  }
+
+  // A bounded number of calls runs at one time for each reader. A waiting call
+  // holds no promise of another call: it checks the slots again on its own
+  // timer. A call that never settles (for example a cancelled Worker request)
+  // loses its slot when the lease ends, so it cannot block later requests.
+  async #acquireSlot(): Promise<CallSlot> {
+    for (;;) {
+      const now = Date.now();
+      for (const held of this.#slots) {
+        if (held.expiresAt <= now) this.#slots.delete(held);
+      }
+      if (this.#slots.size < this.#maxConcurrentCalls) {
+        const slot = { expiresAt: now + this.#slotLeaseMs };
+        this.#slots.add(slot);
+        return slot;
+      }
+      await new Promise<void>((resolve) => globalThis.setTimeout(resolve, SLOT_POLL_MS));
+    }
   }
 
   async request<T>(method: string, params: readonly unknown[]): Promise<T> {
@@ -149,9 +189,12 @@ export class HttpContractReader implements ContractReader {
       }
       throw new RpcUnavailableError();
     };
-    const pending = this.#requestQueue.then(execute, execute);
-    this.#requestQueue = pending.then(() => undefined, () => undefined);
-    return pending;
+    const slot = await this.#acquireSlot();
+    try {
+      return await execute();
+    } finally {
+      this.#slots.delete(slot);
+    }
   }
 
   async readContract(input: {

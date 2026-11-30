@@ -15,6 +15,20 @@ type Env = {
   QUOTE_RATE_LIMITER: {
     limit(input: { key: string }): Promise<{ success: boolean }>;
   };
+  // Optional: without this binding the upstream GET routes are not rate limited.
+  READ_RATE_LIMITER?: {
+    limit(input: { key: string }): Promise<{ success: boolean }>;
+  };
+};
+
+// A testnet setting that fails validation must turn off only its own route.
+// The route then fails closed as it does when the setting is absent.
+const optionalSource = <T>(create: () => T): T | undefined => {
+  try {
+    return create();
+  } catch {
+    return undefined;
+  }
 };
 
 let cached:
@@ -38,24 +52,24 @@ const handlerFor = (env: Env) => {
       carbonApiUrl
     });
     const privateLiquidityV2Source = testnetManifest && testnetRpcUrl
-      ? new ManifestPrivateLiquidityV2ApiSource({
+      ? optionalSource(() => new ManifestPrivateLiquidityV2ApiSource({
           manifestJson: testnetManifest,
           rpc: new HttpContractReader(testnetRpcUrl)
-        })
+        }))
       : undefined;
     const privateLiquidityDailyPriceSource =
       testnetManifest && analyticsManifest && testnetRpcUrl
-        ? new ManifestPrivateLiquidityDailyPriceApiSource({
+        ? optionalSource(() => new ManifestPrivateLiquidityDailyPriceApiSource({
             analyticsManifestJson: analyticsManifest,
             candidateManifestJson: testnetManifest,
             rpc: new HttpContractReader(testnetRpcUrl)
-          })
+          }))
         : undefined;
     const testnetRegistryV2Source = testnetManifest && testnetRpcUrl
-      ? new ManifestTestnetRegistryV2ApiSource({
+      ? optionalSource(() => new ManifestTestnetRegistryV2ApiSource({
           manifestJson: testnetManifest,
           rpc: new HttpContractReader(testnetRpcUrl)
-        })
+        }))
       : undefined;
     cached = {
       key,
@@ -64,7 +78,8 @@ const handlerFor = (env: Env) => {
         env.QUOTE_RATE_LIMITER,
         privateLiquidityV2Source,
         privateLiquidityDailyPriceSource,
-        testnetRegistryV2Source
+        testnetRegistryV2Source,
+        { readRateLimiter: env.READ_RATE_LIMITER }
       )
     };
   }

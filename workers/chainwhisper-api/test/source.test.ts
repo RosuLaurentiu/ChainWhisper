@@ -301,3 +301,106 @@ describe('Live ChainWhisper API source', () => {
     );
   });
 });
+
+class StatusFakeReader extends FakeReader {
+  chainIdReads = 0;
+  chainIdError: Error | null = null;
+  chainIdGate: Promise<void> | null = null;
+
+  override async request<T>(method: string): Promise<T> {
+    if (method === 'eth_chainId') {
+      this.chainIdReads += 1;
+      if (this.chainIdGate) await this.chainIdGate;
+      if (this.chainIdError) throw this.chainIdError;
+    }
+    return super.request<T>(method);
+  }
+}
+
+describe('Live ChainWhisper API status cache', () => {
+  const start = Date.parse('2026-07-29T00:00:00.000Z');
+  const statusSourceFor = (reader: StatusFakeReader, clock: { now: number }) =>
+    new LiveApiSource({
+      rpc: reader,
+      now: () => clock.now,
+      codeHashes: new Map([[CONTRACTS.registry.toLowerCase(), keccak256(fakeCode)]])
+    });
+
+  it('reads a not-ready status again after 5 s', async () => {
+    const reader = new StatusFakeReader();
+    const clock = { now: start };
+    const source = statusSourceFor(reader, clock);
+
+    reader.chainIdError = new RpcUnavailableError();
+    await expect(source.getStatus()).resolves.toMatchObject({
+      ready: false,
+      issueCode: 'rpc-unavailable'
+    });
+    expect(reader.chainIdReads).toBe(1);
+
+    reader.chainIdError = null;
+    clock.now = start + 4_999;
+    await expect(source.getStatus()).resolves.toMatchObject({ ready: false });
+    expect(reader.chainIdReads).toBe(1);
+
+    clock.now = start + 5_000;
+    await expect(source.getStatus()).resolves.toMatchObject({ ready: true, issueCode: null });
+    expect(reader.chainIdReads).toBe(2);
+    await expect(source.listOrders({ cursor: 0, limit: 10 })).resolves.toMatchObject({
+      nextCursor: null
+    });
+  });
+
+  it('keeps a ready status for 60 s', async () => {
+    const reader = new StatusFakeReader();
+    const clock = { now: start };
+    const source = statusSourceFor(reader, clock);
+
+    await expect(source.getStatus()).resolves.toMatchObject({ ready: true });
+    reader.chainIdError = new RpcUnavailableError();
+    clock.now = start + 59_999;
+    await expect(source.getStatus()).resolves.toMatchObject({ ready: true });
+    expect(reader.chainIdReads).toBe(1);
+
+    clock.now = start + 60_000;
+    await expect(source.getStatus()).resolves.toMatchObject({ ready: false });
+    expect(reader.chainIdReads).toBe(2);
+  });
+
+  it('shares one in-flight status read between concurrent callers', async () => {
+    const reader = new StatusFakeReader();
+    const clock = { now: start };
+    const source = statusSourceFor(reader, clock);
+    let openGate = (): void => undefined;
+    reader.chainIdGate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
+
+    const first = source.getStatus();
+    const second = source.getStatus();
+    await Promise.resolve();
+    expect(reader.chainIdReads).toBe(1);
+
+    openGate();
+    const [firstStatus, secondStatus] = await Promise.all([first, second]);
+    expect(firstStatus).toMatchObject({ ready: true });
+    expect(secondStatus).toBe(firstStatus);
+    expect(reader.chainIdReads).toBe(1);
+  });
+
+  it('does not join an in-flight status read that is older than 30 s', async () => {
+    const reader = new StatusFakeReader();
+    const clock = { now: start };
+    const source = statusSourceFor(reader, clock);
+    reader.chainIdGate = new Promise<void>(() => undefined);
+
+    void source.getStatus();
+    await Promise.resolve();
+    expect(reader.chainIdReads).toBe(1);
+
+    reader.chainIdGate = null;
+    clock.now = start + 30_000;
+    await expect(source.getStatus()).resolves.toMatchObject({ ready: true });
+    expect(reader.chainIdReads).toBe(2);
+  });
+});
