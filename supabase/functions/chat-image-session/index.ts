@@ -60,16 +60,25 @@ const readJson = async (request: Request): Promise<Record<string, unknown>> => {
   }
 };
 
+const sha256Hex = async (value: string): Promise<string> => {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
+// Session issue has its own work kind and budget, separate from image confirmation. The claim
+// also records the hash of the signed message, so a repeat of the same signed request takes no
+// project budget again. The token is a fixed function of the signed message, so a repeat gets
+// the same answer.
 const claimSessionWork = async (
   supabaseAdmin: WorkAdmissionClient,
-  clientHash: string
+  clientHash: string,
+  requestHash: string,
+  expiresAt: number
 ): Promise<WorkAdmissionRow> => {
-  const { data, error } = await supabaseAdmin.rpc('claim_chat_image_work', {
-    p_kind: 'confirm',
+  const { data, error } = await supabaseAdmin.rpc('claim_chat_image_session_work', {
     p_client_hash: clientHash,
-    p_wallet_address: null,
-    p_cost_units: 1,
-    p_bytes: 0
+    p_request_hash: requestHash,
+    p_expires_at: new Date(expiresAt * 1000).toISOString()
   });
   if (error) throw new ChatImageRequestError('Chat image session admission is unavailable.', 503);
   const row = (Array.isArray(data) ? data[0] : data) as WorkAdmissionRow | null;
@@ -96,7 +105,7 @@ export const handleChatImageSessionHttpRequest = async (request: Request): Promi
   try {
     const clientHash = await getChatImageClientHash(request, CHAT_IMAGE_RATE_LIMIT_SECRET);
     // CW-154: check the signed request before it takes shared work budget, so invalid requests
-    // cannot use up the global limit that real image confirmations need.
+    // cannot use up the global session limit.
     const body = await readJson(request);
     const authorization = normalizeChatImageSessionAuthorization({
       audience: SUPABASE_URL,
@@ -113,8 +122,9 @@ export const handleChatImageSessionHttpRequest = async (request: Request): Promi
     const signature = assertChatImageAuthorizationSignature(
       typeof body.signature === 'string' ? body.signature : ''
     );
+    const authorizationMessage = buildChatImageSessionAuthorizationMessage(authorization);
     const recoveredAddress = await recoverMessageAddress({
-      message: buildChatImageSessionAuthorizationMessage(authorization),
+      message: authorizationMessage,
       signature: signature as Hex
     });
     if (recoveredAddress.toLowerCase() !== authorization.ownerAddress) {
@@ -123,7 +133,9 @@ export const handleChatImageSessionHttpRequest = async (request: Request): Promi
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const admission = await claimSessionWork(
       supabaseAdmin as unknown as WorkAdmissionClient,
-      clientHash
+      clientHash,
+      await sha256Hex(authorizationMessage),
+      authorization.expiresAt
     );
     if (!admission.allowed) {
       const retryAfter = Math.max(1, Math.floor(Number(admission.retry_after_seconds) || 60));
