@@ -11,7 +11,7 @@ import {
 const DECIMAL_PATTERN = /^(0|[1-9][0-9]*)$/;
 const BYTES32_PATTERN = /^0x[0-9a-f]{64}$/;
 
-export type PrivateLiquidityHistoryCheckpoint = Readonly<{
+type PrivateLiquidityHistoryCheckpoint = Readonly<{
   blockNumber: string;
   blockHash: string;
 }>;

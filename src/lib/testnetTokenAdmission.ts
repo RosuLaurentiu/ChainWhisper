@@ -55,7 +55,7 @@ export type TestnetTokenAdmissionOperation = Readonly<{
   selector: string;
 }>;
 
-export type TestnetTokenAdmissionState = Readonly<{
+type TestnetTokenAdmissionState = Readonly<{
   operation: TestnetTokenAdmissionOperation;
   applied: boolean;
 }>;
@@ -174,7 +174,7 @@ const tokenByKey = new Map(TESTNET_TOKEN_ADMISSION_TOKENS.map((token) => [token.
 const encode = (abi: readonly string[], fn: string, token: string): string =>
   new Interface(abi).encodeFunctionData(fn, [token, true]);
 
-export const buildTestnetTokenAdmissionPlan = (): readonly TestnetTokenAdmissionOperation[] => {
+const buildTestnetTokenAdmissionPlan = (): readonly TestnetTokenAdmissionOperation[] => {
   const operations: Array<Omit<TestnetTokenAdmissionOperation, 'index' | 'targetName' | 'tokenLabel' | 'selector'>> = [];
   const add = (
     targetKey: TargetKey,

@@ -31,7 +31,7 @@ export class MemoCiphertextLimitError extends Error {
   }
 }
 
-export const assertMemoCiphertextCellLimit = (ciphertext: unknown, maxCells: number): void => {
+const assertMemoCiphertextCellLimit = (ciphertext: unknown, maxCells: number): void => {
   if (!Number.isSafeInteger(maxCells) || maxCells < 0) {
     throw new RangeError('The ciphertext cell limit must be a non-negative safe integer.');
   }

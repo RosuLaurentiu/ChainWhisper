@@ -48,7 +48,7 @@ export type VerifiedTradeToken = Readonly<{
   decimals?: number;
 }>;
 
-export const MAINNET_VERIFIED_ECOSYSTEM_TOKENS: readonly VerifiedTradeToken[] = Object.freeze([
+const MAINNET_VERIFIED_ECOSYSTEM_TOKENS: readonly VerifiedTradeToken[] = Object.freeze([
   { address: GCOTI_TOKEN_ADDRESS, kind: 'erc20', symbol: 'gCOTI' },
   { address: '0x659AD6d1F7353Df13Dec552cc05c9c15AfdD04e8', kind: 'erc20', symbol: 'Pengo' },
   { address: '0x256353f5B4b515f488876dD1CAc2300c6C6f98B7', kind: 'erc20', symbol: 'WBBT' },
@@ -127,7 +127,7 @@ export const TESTNET_CANDIDATE_TRADE_TOKEN_SELECTIONS = Object.freeze({
   privateQuote: selectablePrivateTokens[1]?.address.toLowerCase() ?? ''
 });
 
-export const PUBLIC_TRADE_TOKEN_SYMBOL_ORDER = [
+const PUBLIC_TRADE_TOKEN_SYMBOL_ORDER = [
   'gCOTI',
   'USDC.e',
   'WISP',
@@ -140,7 +140,7 @@ export const PUBLIC_TRADE_TOKEN_SYMBOL_ORDER = [
   'NIGHT'
 ] as const;
 
-export const PRIVATE_TRADE_TOKEN_SYMBOL_ORDER = [
+const PRIVATE_TRADE_TOKEN_SYMBOL_ORDER = [
   'p.COTI',
   'p.gCOTI',
   'p.USDC.e',
@@ -163,7 +163,7 @@ export const buildPrivateTradeTokenSymbolOrder = (privateRewardTokenSymbol: stri
     ? selectablePrivateTokens.map(token => token.symbol)
     : PRIVATE_TRADE_TOKEN_SYMBOL_ORDER.map((symbol) => (symbol === 'p.WISP' ? privateRewardTokenSymbol : symbol));
 
-export const normalizePrivateTokenDisplaySymbol = (symbol: string): string => {
+const normalizePrivateTokenDisplaySymbol = (symbol: string): string => {
   const trimmedSymbol = symbol.trim();
   if (!trimmedSymbol) return trimmedSymbol;
   if (/^p\./i.test(trimmedSymbol)) return trimmedSymbol;

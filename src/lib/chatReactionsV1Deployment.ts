@@ -36,7 +36,7 @@ export type ChatReactionsV1DeploymentConfig =
       fingerprint: string;
     }>;
 
-export type ChatReactionsV1DeploymentManifest = Readonly<{
+type ChatReactionsV1DeploymentManifest = Readonly<{
   chainId: bigint;
   contractAddress: string;
   deploymentBlock: bigint;

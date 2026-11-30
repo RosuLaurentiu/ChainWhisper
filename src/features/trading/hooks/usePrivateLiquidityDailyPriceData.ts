@@ -20,7 +20,7 @@ const EMPTY_POINTS: readonly PrivateLiquidityDailyPricePoint[] = Object.freeze([
 export const PRIVATE_LIQUIDITY_DAILY_PRICE_BACKGROUND_REFRESH_MS = 5 * 60_000;
 export const PRIVATE_LIQUIDITY_DAILY_PRICE_FOCUS_REFRESH_MINIMUM_MS = 30_000;
 
-export type PrivateLiquidityDailyPriceRefreshOptions = Readonly<{ background?: boolean }>;
+type PrivateLiquidityDailyPriceRefreshOptions = Readonly<{ background?: boolean }>;
 
 export const shouldRequestPrivateLiquidityDailyPriceBackgroundRefresh = ({
   now,

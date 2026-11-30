@@ -126,6 +126,7 @@ import {
 import { type OtcSwapInputMode, type OtcSwapQuoteCandidate } from '../../../lib/otcSwapQuote';
 import {
   loadOtcSwapFillNotes,
+  selectOtcSwapFillNotesForOwner,
   type OtcSwapFillNote,
   type OtcSwapIntent
 } from '../../../lib/otcSwapIntent';
@@ -368,6 +369,8 @@ export default function P2PTradingPage({
   const [historyLifecycleTxHashes, setHistoryLifecycleTxHashes] = useState<Record<string, string>>({});
   const [historyTransactionTxHashes, setHistoryTransactionTxHashes] = useState<Record<string, string>>({});
   const [swapFillNotes, setSwapFillNotes] = useState<OtcSwapFillNote[]>(() => loadOtcSwapFillNotes());
+  // CW-204: a fill note belongs to the wallet that made the fill; another wallet in this browser does not see it.
+  const fillNoteOwnerRef = useRef('');
   const activeTerminalSwapIntentRef = useRef<OtcSwapIntent | null>(null);
   const {
     clearActionNotice,
@@ -381,7 +384,9 @@ export default function P2PTradingPage({
     tradeActionConfirmation
   } = useP2PActionFeedback({
     activeTerminalSwapIntentRef,
-    setSwapFillNotes
+    fillNoteOwnerRef,
+    setSwapFillNotes,
+    swapFillNotes
   });
   const appliedDesignQaActionStateRef = useRef('');
   useEffect(() => {
@@ -435,6 +440,13 @@ export default function P2PTradingPage({
   }, [effectiveBrowserProvider, tradingBrowserWalletState.usesSharedBrowserWallet]);
   const onCotiNetwork = chainId === COTI_NETWORK.chainIdDecimal;
   const walletKey = walletAddress.trim().toLowerCase();
+  useEffect(() => {
+    fillNoteOwnerRef.current = walletKey;
+  }, [walletKey]);
+  const ownSwapFillNotes = useMemo(
+    () => selectOtcSwapFillNotesForOwner(swapFillNotes, walletKey),
+    [swapFillNotes, walletKey]
+  );
   const privateLiquidityWalletAddress =
     sharedWalletSession?.activeSignerSource === 'metamask'
       ? sharedWalletSession.walletAddress
@@ -1734,7 +1746,7 @@ export default function P2PTradingPage({
     historyLifecycleTxHashes,
     historyTransactionTxHashes,
     historyTransactionTimestamps,
-    swapFillNotes,
+    swapFillNotes: ownSwapFillNotes,
     getTransactionLinkFeedbackProps,
     canonicalV2Rows: otcTradeHistoryV2Rows,
     canonicalV2LifecycleEvents: otcTradeHistoryV2LifecycleEvents,

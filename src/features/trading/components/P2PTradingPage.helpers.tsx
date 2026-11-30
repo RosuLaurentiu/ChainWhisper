@@ -101,7 +101,7 @@ export type TradeTermSideForHistory = {
   tone: 'send' | 'receive' | 'neutral';
 };
 
-export const getTradeAssetIdentity = (asset: TradeAssetPayload): string =>
+const getTradeAssetIdentity = (asset: TradeAssetPayload): string =>
   `${asset.kind}:${asset.tokenAddress?.trim().toLowerCase() ?? ''}:${asset.symbol.trim().toLowerCase()}`;
 
 export const resolveRevealedHistoryAssetForSide = (
@@ -267,9 +267,9 @@ export const getRecurringFillSideForDisplayAction = (
 export const OPEN_TERMINAL_LABEL = 'Open trade';
 export const SHARE_LABEL = 'Share';
 export const UNLISTED_ORDER_LABEL = 'Unlisted';
-export const PRIVATE_LIQUIDITY_LABEL = 'Private tokens';
-export const PUBLIC_LIQUIDITY_LABEL = 'Public tokens';
-export const HYBRID_LIQUIDITY_LABEL = 'Mixed tokens';
+const PRIVATE_LIQUIDITY_LABEL = 'Private tokens';
+const PUBLIC_LIQUIDITY_LABEL = 'Public tokens';
+const HYBRID_LIQUIDITY_LABEL = 'Mixed tokens';
 export const VISIBLE_LIQUIDITY_LABEL = PUBLIC_LIQUIDITY_LABEL;
 export const MY_TRADES_EMPTY_PREVIEW_GROUPS = [
   {
@@ -401,7 +401,7 @@ export type P2PTradingPageProps = {
 
 export const P2P_VISIBLE_SYNC_INTERVAL_MS = 20_000;
 export const EMPTY_STALE_TOKEN_ADDRESSES: string[] = [];
-export type TradeAgentChatRole = 'assistant' | 'user' | 'status';
+type TradeAgentChatRole = 'assistant' | 'user' | 'status';
 export type TradeAgentChatMessage = {
   id: string;
   role: TradeAgentChatRole;
@@ -421,7 +421,7 @@ export type RecurringFundingBalanceResult = {
   unavailableMessage?: string;
 };
 
-export const decimalScale = (decimals: number): bigint => 10n ** BigInt(Math.max(0, Math.floor(decimals)));
+const decimalScale = (decimals: number): bigint => 10n ** BigInt(Math.max(0, Math.floor(decimals)));
 
 export const formatDecimalInput = (wholeUnits: bigint, decimals: number): string => {
   if (wholeUnits <= 0n) {
@@ -561,10 +561,10 @@ export const getVisibleOfferLiquiditySummary = (trade: TradeSnapshot): TradeProg
 export const pricingFieldsEqual = (left: TradePricingField[], right: TradePricingField[]): boolean =>
   left.length === right.length && left.every((field, index) => field === right[index]);
 
-export const RECURRING_PRICE_DECIMALS = 18;
-export const RECURRING_PRICE_SCALE = 10n ** BigInt(RECURRING_PRICE_DECIMALS);
+const RECURRING_PRICE_DECIMALS = 18;
+const RECURRING_PRICE_SCALE = 10n ** BigInt(RECURRING_PRICE_DECIMALS);
 
-export const tokenUnitWei = (decimals: number): bigint => {
+const tokenUnitWei = (decimals: number): bigint => {
   const safeDecimals = Number.isFinite(decimals) ? Math.max(0, Math.min(36, Math.trunc(decimals))) : 18;
   return 10n ** BigInt(safeDecimals);
 };
@@ -740,7 +740,7 @@ export const getRecurringOrderOpenActionCta = (snapshot: TradeSnapshot, isMaker:
 
 export const renderOpenActionCtaContent = (action: TradeOpenActionCta) => <span>{action.label}</span>;
 
-export const formatRecurringTokenAmount = (asset: TradeAssetPayload, amount: string, hidden = false): string => {
+const formatRecurringTokenAmount = (asset: TradeAssetPayload, amount: string, hidden = false): string => {
   if (hidden) {
     return `Private ${asset.symbol}`;
   }
@@ -773,7 +773,7 @@ export const formatRecurringLiveLiquidityAmount = (
 };
 
 /** Current Direct OTC V2 escrow: Direct offers and their counters are created here. */
-export const CURRENT_DIRECT_V2_ESCROW_CONTRACT_ADDRESS = CURRENT_P2P_BINDING.deployments['direct-v2'].contractAddress;
+const CURRENT_DIRECT_V2_ESCROW_CONTRACT_ADDRESS = CURRENT_P2P_BINDING.deployments['direct-v2'].contractAddress;
 
 const TRADE_COMPOSER_SEND_CONTRACT_LABELS = Object.freeze({
   'standard-v2': 'Public Book escrow',

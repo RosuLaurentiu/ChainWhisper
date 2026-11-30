@@ -1,13 +1,13 @@
 export const COTI_PRIVACY_PORTAL_CHAIN_ID = 2_632_500;
 
 export const PRIVACY_PORTAL_REGISTRY_VERSION = 'coti-mainnet-2026-07-22';
-export const PRIVACY_PORTAL_REGISTRY_SOURCE = 'https://privacy.coti.io/';
-export const PRIVACY_PORTAL_GAS_MARGIN_PERCENT = 30n;
+const PRIVACY_PORTAL_REGISTRY_SOURCE = 'https://privacy.coti.io/';
+const PRIVACY_PORTAL_GAS_MARGIN_PERCENT = 30n;
 
 export type PrivacyDirection = 'public-to-private' | 'private-to-public';
-export type PrivacyPortalBridgeKind = 'native' | 'erc20';
+type PrivacyPortalBridgeKind = 'native' | 'erc20';
 
-export type PrivacyPortalToken = {
+type PrivacyPortalToken = {
   symbol: string;
   name: string;
   address: string | null;
@@ -196,7 +196,7 @@ export const PRIVACY_TOKEN_PAIRS = [
 export const getPrivacyTokenPair = (pairId: string): PrivacyTokenPair | null =>
   PRIVACY_TOKEN_PAIRS.find((pair) => pair.id === pairId) ?? null;
 
-export const PRIVACY_BRIDGE_COMMON_ABI = [
+const PRIVACY_BRIDGE_COMMON_ABI = [
   'error AmountZero()',
   'error InsufficientEthBalance()',
   'error EthTransferFailed()',

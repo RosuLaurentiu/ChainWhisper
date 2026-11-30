@@ -9,8 +9,8 @@ import { isZeroTradeTakerAddress } from './tradePerspective';
 
 const PRICE_SCALE = 10n ** 18n;
 
-export type NormalizedOfferSourceType = 'standard';
-export type NormalizedOfferFillKind = 'accept' | 'partialFill';
+type NormalizedOfferSourceType = 'standard';
+type NormalizedOfferFillKind = 'accept' | 'partialFill';
 
 export type NormalizedOfferAsset = {
   kind: TradeAssetKind;
@@ -40,7 +40,7 @@ export type NormalizedOffer = {
   expiresAt: number;
 };
 
-export type NormalizedOfferSkipReason =
+type NormalizedOfferSkipReason =
   | 'not-open'
   | 'unsupported-source'
   | 'not-public'
@@ -58,7 +58,7 @@ export type NormalizedOfferPairInput = {
   payToken: Pick<TradeAssetPayload, 'kind' | 'tokenAddress' | 'symbol'> | NormalizedOfferAsset;
 };
 
-export type BestFillQuoteLeg = {
+type BestFillQuoteLeg = {
   offer: NormalizedOffer;
   buyAmount: bigint;
   payAmount: bigint;
@@ -221,7 +221,7 @@ export const normalizeStandardPublicOtcOffers = (trades: TradeSnapshot[]): Norma
     return result.ok ? [result.offer] : [];
   });
 
-export const normalizedOfferMatchesPair = (offer: NormalizedOffer, pair: NormalizedOfferPairInput): boolean =>
+const normalizedOfferMatchesPair = (offer: NormalizedOffer, pair: NormalizedOfferPairInput): boolean =>
   offer.givesToken.key === getNormalizedOfferAssetKey(pair.buyToken) &&
   offer.wantsToken.key === getNormalizedOfferAssetKey(pair.payToken);
 

@@ -1,6 +1,6 @@
 import { linkTradeV2Fragment, parseLinkTradeV2Path, restoreLinkTradeV2Fragment, stripLinkTradeV2Secret } from './linkTradeV2Links';
 
-export const WALLET_BOOTSTRAP_PATH = '/wallet-connect';
+const WALLET_BOOTSTRAP_PATH = '/wallet-connect';
 export const WALLET_BOOTSTRAP_ACTIVE_ROUTE_STORAGE_KEY = 'chainwhisper:wallet-bootstrap-active-route:v1';
 export const WALLET_BOOTSTRAP_PERSISTED_ROUTE_STORAGE_KEY = 'chainwhisper:wallet-bootstrap-persisted-route:v1';
 export const WALLET_BOOTSTRAP_HISTORY_STATE_KEY = 'chainwhisperWalletBootstrapRoute';
@@ -188,7 +188,7 @@ const normalizeRouteRecord = (
   return activePath && entryPath && timestamp ? { activePath, entryPath, timestamp } : null;
 };
 
-export const getWalletBootstrapEntryPathFromLocation = (
+const getWalletBootstrapEntryPathFromLocation = (
   location: (Pick<Location, 'search' | 'origin'> & Partial<Pick<Location, 'hash'>>) | null = getWindowLocation()
 ): string => {
   if (!location) {
@@ -204,7 +204,7 @@ export const getWalletBootstrapEntryPathFromLocation = (
   }
 };
 
-export const hasWalletBootstrapEntryParam = (
+const hasWalletBootstrapEntryParam = (
   location: Pick<Location, 'search'> | null = getWindowLocation()
 ): boolean => {
   if (!location) {
@@ -218,7 +218,7 @@ export const hasWalletBootstrapEntryParam = (
   }
 };
 
-export const readWalletBootstrapHistoryRouteRecord = (
+const readWalletBootstrapHistoryRouteRecord = (
   state: unknown = getHistory()?.state,
   origin = getOrigin()
 ): WalletBootstrapRouteRecord | null => {
@@ -228,7 +228,7 @@ export const readWalletBootstrapHistoryRouteRecord = (
   return normalizeRouteRecord((state as WalletBootstrapHistoryState)[WALLET_BOOTSTRAP_HISTORY_STATE_KEY], origin);
 };
 
-export const readWalletBootstrapRouteRecord = (
+const readWalletBootstrapRouteRecord = (
   storage: WalletBootstrapRouteStorage | null = getSessionStorage(),
   origin = getOrigin()
 ): WalletBootstrapRouteRecord | null => {
@@ -259,7 +259,7 @@ export const readWalletBootstrapRouteRecord = (
   }
 };
 
-export const readWalletBootstrapPersistedRouteRecord = (
+const readWalletBootstrapPersistedRouteRecord = (
   storage: WalletBootstrapRouteStorage | null = getLocalStorage(),
   origin = getOrigin(),
   now = Date.now()
@@ -578,7 +578,7 @@ export const buildWalletBootstrapPath = (targetPath: string, origin = getOrigin(
     linkTradeV2Fragment(normalizedTargetPath);
 };
 
-export const resolveWalletBootstrapTargetPathFromUrl = (dappUrl: string): string => {
+const resolveWalletBootstrapTargetPathFromUrl = (dappUrl: string): string => {
   const trimmed = dappUrl.trim();
   if (!trimmed) {
     return DEFAULT_BOOTSTRAP_TARGET_PATH;

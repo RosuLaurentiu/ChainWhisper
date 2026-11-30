@@ -100,8 +100,8 @@ const groupChatV2EventTopic = (name: string): string => {
   return topic;
 };
 export const GROUP_CHAT_V2_MESSAGE_TOPIC = groupChatV2EventTopic('GroupMessagePosted');
-export const GROUP_CHAT_V2_METADATA_TOPIC = groupChatV2EventTopic('EncryptedGroupMetadataUpdated');
-export const GROUP_CHAT_V2_CREATED_TOPIC = groupChatV2EventTopic('GroupCreated');
+const GROUP_CHAT_V2_METADATA_TOPIC = groupChatV2EventTopic('EncryptedGroupMetadataUpdated');
+const GROUP_CHAT_V2_CREATED_TOPIC = groupChatV2EventTopic('GroupCreated');
 
 export const GROUP_CHAT_V2_WALLET_LIFECYCLE_TOPICS = Object.freeze([
   'GroupCreated',
@@ -114,7 +114,7 @@ export const GROUP_CHAT_V2_WALLET_LIFECYCLE_TOPICS = Object.freeze([
   'GroupInviteRevoked',
   'GroupJoinedWithCode'
 ].map(groupChatV2EventTopic));
-export const GROUP_CHAT_V2_MAX_LOG_BLOCK_SPAN = 2_048n;
+const GROUP_CHAT_V2_MAX_LOG_BLOCK_SPAN = 2_048n;
 export const GROUP_CHAT_V2_MAX_WALLET_LIFECYCLE_BLOCK_SPAN = 100_000n;
 const GROUP_CHAT_V2_RECEIPT_TIMEOUT_MS = 300_000;
 const GROUP_CHAT_V2_UNCONFIRMED_MESSAGE =
@@ -256,7 +256,7 @@ export type GroupChatV2JoinCodeSnapshot = Readonly<{
   effective: boolean;
 }>;
 
-export type GroupChatV2EpochMetadata = Readonly<{
+type GroupChatV2EpochMetadata = Readonly<{
   groupId: bigint;
   epoch: bigint;
   exists: boolean;
@@ -1096,7 +1096,7 @@ export const readGroupChatV2JoinCode = async ({
   });
 };
 
-export const readGroupChatV2EpochMetadata = async ({
+const readGroupChatV2EpochMetadata = async ({
   deployment,
   capability,
   groupId,

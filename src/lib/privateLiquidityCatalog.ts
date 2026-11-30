@@ -14,7 +14,7 @@ import {
 const DECIMAL_PATTERN = /^(0|[1-9][0-9]*)$/;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type PrivateLiquidityCatalogEntry = Readonly<{
+type PrivateLiquidityCatalogEntry = Readonly<{
   positionId: string;
   pairKey: string;
   baseToken: string;

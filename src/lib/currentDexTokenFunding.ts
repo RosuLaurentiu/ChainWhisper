@@ -18,7 +18,7 @@ export const currentTokenFundingAbi = new Interface([
 ]);
 export const CURRENT_TOKEN_FAUCET_AMOUNT = 10_000n * 10n ** 18n;
 type Head = Awaited<ReturnType<CurrentTransport['readHead']>>;
-export type CurrentTokenFundingState = Readonly<{ tokenIndex: 0 | 1; token: string; owner: string;
+type CurrentTokenFundingState = Readonly<{ tokenIndex: 0 | 1; token: string; owner: string;
   balance: bigint; allowance: bigint; claimed: boolean; faucetAmount: bigint; decimals: bigint;
   publicAmounts: boolean; encryptionAddress: string; block: Head }>;
 export type CurrentTokenFundingResult = CurrentTokenFundingState & Readonly<{ fundingOutcome: 'verified' | 'reverted' }>;

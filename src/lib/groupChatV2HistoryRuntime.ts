@@ -9,7 +9,7 @@ import {
   type GroupChatV2SessionController
 } from './groupChatV2Session';
 
-export type GroupChatV2HistoryCheckpoint = Readonly<{
+type GroupChatV2HistoryCheckpoint = Readonly<{
   groupId: bigint;
   nextBlock: bigint;
   lastMessageId: bigint;

@@ -10,7 +10,7 @@ export const CURRENT_DEX_SUBMISSION_VERSION = 'async-submission-phase-v2' as con
 export const CURRENT_DEX_SUBMISSION_CANDIDATE_SHA256 = '8f629796995885e09983c6e502b2a7e96d93ce61b542da55362777147057f4c8' as const;
 export const CURRENT_DEX_SUBMISSION_SOURCES_SHA256 = '962f6aa174ce8c3d27a2f175208717834d4ae5e47e1492955bd0b482efb73a50' as const;
 
-export type CurrentDexNativeAdmission = Readonly<{
+type CurrentDexNativeAdmission = Readonly<{
   evidenceHash: string;
   gasUsed: bigint;
   gasLimit: bigint;

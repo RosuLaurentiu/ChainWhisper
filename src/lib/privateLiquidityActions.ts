@@ -116,10 +116,10 @@ export const PRIVATE_LIQUIDITY_CREATE_HIDDEN_INTENT_SELECTOR =
 // actual gas used. This is a limit, not an amount the transaction automatically spends.
 export const PRIVATE_LIQUIDITY_ACTION_GAS_LIMIT = 12_000_000n;
 // Qualified native two-position settlement needs more gas than ordinary owner actions.
-export const PRIVATE_LIQUIDITY_HIDDEN_SETTLEMENT_GAS_LIMIT = 100_000_000n;
+const PRIVATE_LIQUIDITY_HIDDEN_SETTLEMENT_GAS_LIMIT = 100_000_000n;
 export const PRIVATE_LIQUIDITY_TOKEN_WRITE_GAS_LIMIT = 12_000_000n;
-export const PRIVATE_LIQUIDITY_SWAP_BASE_GAS_LIMIT = 16_000_000n;
-export const PRIVATE_LIQUIDITY_SWAP_GAS_PER_CANDIDATE = 8_000_000n;
+const PRIVATE_LIQUIDITY_SWAP_BASE_GAS_LIMIT = 16_000_000n;
+const PRIVATE_LIQUIDITY_SWAP_GAS_PER_CANDIDATE = 8_000_000n;
 export const getPrivateLiquiditySwapGasLimit = (candidateCount: number): bigint => {
   if (!Number.isSafeInteger(candidateCount) || candidateCount < 1 || candidateCount > 8) {
     throw new Error('Private-liquidity swap candidate count is out of range.');
@@ -148,7 +148,7 @@ type CapabilityBinding = Readonly<{
   signer: JsonRpcSigner;
 }>;
 
-export type PrivateLiquidityTransaction = Readonly<{
+type PrivateLiquidityTransaction = Readonly<{
   hash: string;
   chainId: bigint;
   from: string;
@@ -303,7 +303,7 @@ export type PrivateLiquidityHiddenIntentPairStatus = Readonly<{
   atBlock: Readonly<{ number: string; hash: string }>;
 }>;
 
-export type PrivateLiquidityHiddenIntentOwnerItem = Readonly<{
+type PrivateLiquidityHiddenIntentOwnerItem = Readonly<{
   view: PrivateLiquidityHiddenIntentPublicView;
   receipt: PrivateLiquidityHiddenIntentOwnerReceipt;
 }>;

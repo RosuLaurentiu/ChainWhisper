@@ -97,25 +97,25 @@ export const observeGroupChatV2Read = <T>(
   })();
 };
 
-export type GroupChatV2SendInput = Readonly<{
+type GroupChatV2SendInput = Readonly<{
   body: string;
   replyToMessageId?: bigint;
   replyToMessageAnchor?: string;
   replyPreview?: string;
 }>;
 
-export type GroupChatV2SendResult = Readonly<{
+type GroupChatV2SendResult = Readonly<{
   event: GroupChatV2MessageEvent;
   payload: GroupChatV2Payload;
   submittedTransactionHash: string;
   transactionHash: string;
 }>;
 
-export type GroupChatV2CreateResult = Readonly<{
+type GroupChatV2CreateResult = Readonly<{
   group: GroupChatV2GroupSnapshot;
   transactionHash: string;
 }>;
-export type GroupChatV2ConfirmedMutation = Readonly<{ transactionHash: string }>;
+type GroupChatV2ConfirmedMutation = Readonly<{ transactionHash: string }>;
 
 declare const GROUP_CHAT_V2_SESSION_BRAND: unique symbol;
 export type GroupChatV2SessionController = Readonly<{

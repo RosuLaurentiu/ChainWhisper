@@ -32,8 +32,8 @@ export type PrivateLiquidityDailyPricePoint = Readonly<{
   sourceTransactionHash: string;
 }>;
 
-export const PRIVATE_LIQUIDITY_DAILY_PRICE_DEMO_SEED = 0x57a11e;
-export const PRIVATE_LIQUIDITY_DAILY_PRICE_DEMO_ASSUMPTIONS = Object.freeze({
+const PRIVATE_LIQUIDITY_DAILY_PRICE_DEMO_SEED = 0x57a11e;
+const PRIVATE_LIQUIDITY_DAILY_PRICE_DEMO_ASSUMPTIONS = Object.freeze({
   label: 'Illustrative demo',
   days: 90,
   startingPrice: 1,

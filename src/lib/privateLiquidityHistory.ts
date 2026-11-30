@@ -46,7 +46,7 @@ export type DecryptedPrivateLiquidityPositionReceipt = Readonly<{
   quoteAmount: string;
 }>;
 
-export type PrivateLiquidityTraderHistoryRow = Readonly<{
+type PrivateLiquidityTraderHistoryRow = Readonly<{
   kind: 'private-liquidity-swap';
   key: string;
   swapId: string;

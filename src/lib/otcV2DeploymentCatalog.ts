@@ -27,7 +27,7 @@ export type OtcV2Deployment<P extends TradeV2DeploymentProtocol = TradeHistoryV2
   fingerprint: string;
 }>;
 
-export type PreparedP2PBinding = Readonly<{
+type PreparedP2PBinding = Readonly<{
   status: typeof CURRENT_P2P_BINDING.status;
   linkAdmitted: boolean;
   privateCounterAdmitted?: boolean;

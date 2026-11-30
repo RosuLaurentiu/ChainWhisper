@@ -42,7 +42,7 @@ export type CarbonPricePair = {
   usedPublicCounterpart: boolean;
 };
 
-export type CarbonPairReferenceSource = 'market_price';
+type CarbonPairReferenceSource = 'market_price';
 
 export type CarbonPairReference = {
   status: 'ready';

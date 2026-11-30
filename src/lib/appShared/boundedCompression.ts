@@ -2,7 +2,7 @@ import { Unzlib } from 'fflate';
 
 const COMPRESSED_INPUT_CHUNK_BYTES = 32;
 
-export class BoundedDecompressionError extends Error {
+class BoundedDecompressionError extends Error {
   constructor(maxOutputBytes: number) {
     super(`Compressed payload exceeds the ${maxOutputBytes}-byte output limit.`);
     this.name = 'BoundedDecompressionError';

@@ -78,7 +78,7 @@ export type PrivateLiquidityPositionActionIntent =
       recipient: string;
     }>;
 
-export type PrivateLiquidityApprovalRequirement = Readonly<{
+type PrivateLiquidityApprovalRequirement = Readonly<{
   amount: string;
   policy: PrivateLiquidityAllowancePolicy;
   token: PrivateLiquidityPositionToken;

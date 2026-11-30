@@ -9,10 +9,10 @@ import { isZeroTradeTakerAddress } from './tradePerspective';
 import type { TradeHistoryV2ExecutionRow } from './tradeHistoryV2Ledger';
 import type { TradeHistoryV2CanonicalLifecycleEvent } from './tradeHistoryV2Materialize';
 
-export type TradeTransactionHistoryRole = 'maker' | 'taker' | 'filler';
-export type TradeTransactionHistorySource = 'standard' | 'private' | 'direct' | 'recurring';
-export type TradeTransactionAmountVisibility = 'public' | 'private-revealed' | 'private-hidden';
-export type TradeLifecycleHistoryAction =
+type TradeTransactionHistoryRole = 'maker' | 'taker' | 'filler';
+type TradeTransactionHistorySource = 'standard' | 'private' | 'direct' | 'recurring';
+type TradeTransactionAmountVisibility = 'public' | 'private-revealed' | 'private-hidden';
+type TradeLifecycleHistoryAction =
   | 'created'
   | 'edited'
   | 'replaced'
@@ -24,13 +24,13 @@ export type TradeLifecycleHistoryAction =
   | 'resumed'
   | 'settled';
 
-export type TradeTransactionAsset = TradeAssetPayload & {
+type TradeTransactionAsset = TradeAssetPayload & {
   visible: boolean;
 };
 
-export type TradeTransactionFlowAction = 'bought' | 'sold';
+type TradeTransactionFlowAction = 'bought' | 'sold';
 
-export type TradeTransactionTokenFlow = {
+type TradeTransactionTokenFlow = {
   action: TradeTransactionFlowAction;
   asset: TradeTransactionAsset;
 };

@@ -4,8 +4,8 @@ import type { PoolFundingInput } from './currentDexPoolFunding';
 
 // New exit-preview profile only. This byte codec grants no candidate admission,
 // signing or private proof. The build-6 deployment does not support these actions.
-export const POOL_EXIT_PREVIEW_ACTION = 11n;
-export const POOL_PREVIEWED_WITHDRAW_ACTION = 12n;
+const POOL_EXIT_PREVIEW_ACTION = 11n;
+const POOL_PREVIEWED_WITHDRAW_ACTION = 12n;
 export const POOL_EXIT_PREVIEW_ABI = [
   'function managePoolPosition(uint256 id,bytes32 expected,uint8 action,bytes data)',
   'event PoolExitPreviewed(uint256 indexed positionId,bytes32 context,(uint256 ciphertextHigh,uint256 ciphertextLow)[6] userValues)'

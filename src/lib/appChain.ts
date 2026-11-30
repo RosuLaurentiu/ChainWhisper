@@ -736,7 +736,7 @@ const approvePrivateTokenSpender = async (
   }
 };
 
-export const ensurePrivateTokenExactAllowance = async ({
+const ensurePrivateTokenExactAllowance = async ({
   signer,
   ownerAddress,
   tokenAddress,
@@ -1109,7 +1109,7 @@ const readPrivacyPortalLimits = async (
   };
 };
 
-export const verifyPrivacyPortalPair = async (
+const verifyPrivacyPortalPair = async (
   pair: PrivacyTokenPair
 ): Promise<PrivacyPairVerification> => {
   const cacheKey = buildPrivacyPortalVerificationCacheKey(pair);
@@ -2167,7 +2167,7 @@ type ChainWhisperWispPublicTokenContract = {
 
 const chainWhisperWispVerificationCache = new Map<string, ChainWhisperWispVerification>();
 
-export const verifyChainWhisperWispBridge = async (): Promise<ChainWhisperWispVerification> => {
+const verifyChainWhisperWispBridge = async (): Promise<ChainWhisperWispVerification> => {
   const cached = chainWhisperWispVerificationCache.get(CHAINWHISPER_WISP_BRIDGE_PAIR.bridgeAddress.toLowerCase());
   if (cached?.status === 'ready') {
     return cached;
@@ -2273,7 +2273,7 @@ const assertChainWhisperWispQuoteUsable = (quote: ChainWhisperWispQuote): void =
   }
 };
 
-export const readChainWhisperWispBridgeQuote = async ({
+const readChainWhisperWispBridgeQuote = async ({
   ownerAddress,
   direction,
   amountWei

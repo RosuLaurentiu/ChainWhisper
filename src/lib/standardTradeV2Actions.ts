@@ -43,13 +43,13 @@ const UINT128_MAX = (1n << 128n) - 1n;
 const UINT256_MAX = (1n << 256n) - 1n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type StandardTradeV2Asset = Readonly<{
+type StandardTradeV2Asset = Readonly<{
   assetType: 'native' | 'erc20';
   token?: string;
   amount: bigint | number | string;
 }>;
 
-export type StandardTradeV2FillPolicy = Readonly<{
+type StandardTradeV2FillPolicy = Readonly<{
   partialFillsAllowed: boolean;
   minPartialFillBps: bigint | number | string;
   minRequestAmount: bigint | number | string;

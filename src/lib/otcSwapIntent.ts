@@ -1,6 +1,6 @@
 import type { OtcSwapInputMode } from './otcSwapQuote';
 
-export type OtcSwapIntentTerminalInput =
+type OtcSwapIntentTerminalInput =
   | {
       kind: 'standard';
       inputSide: 'pay' | 'buy';
@@ -41,13 +41,15 @@ export type OtcSwapFillNote = {
   requestedRole: 'sold' | 'bought';
   privateLiquidity: boolean;
   timestamp: number;
+  /** Wallet that made the fill, in lower case. A note with no owner is not shown to any wallet. */
+  owner?: string;
 };
 
 type TradeRouteStorage = Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>;
 
 const PENDING_OTC_SWAP_INTENT_STORAGE_KEY = 'chainwhisper:p2p:pending-swap-intent:v1';
 const OTC_SWAP_FILL_NOTES_STORAGE_KEY = 'chainwhisper:p2p:swap-fill-notes:v1';
-export const OTC_SWAP_INTENT_TTL_MS = 10 * 60 * 1000;
+const OTC_SWAP_INTENT_TTL_MS = 10 * 60 * 1000;
 const OTC_SWAP_FILL_NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const isPositiveIntegerString = (value: unknown): value is string =>
@@ -167,7 +169,7 @@ export const rememberPendingOtcSwapIntent = (
   }
 };
 
-export const readPendingOtcSwapIntent = (
+const readPendingOtcSwapIntent = (
   storage: TradeRouteStorage | null = getSessionStorage(),
   now = Date.now()
 ): OtcSwapIntent | null => {
@@ -200,6 +202,24 @@ export const clearPendingOtcSwapIntent = (storage: TradeRouteStorage | null = ge
   }
 };
 
+/**
+ * A note for a private trade names an amount that is encrypted on chain. It must not go to browser storage
+ * (CW-204): it stays in memory for the running page only.
+ */
+export const isPrivateOtcSwapFillNote = (note: Pick<OtcSwapFillNote, 'privateLiquidity' | 'requestedAssetKey'>): boolean =>
+  note.privateLiquidity === true || note.requestedAssetKey.trim().toLowerCase().startsWith('private');
+
+const normalizeNoteOwner = (owner: unknown): string | undefined => {
+  const value = typeof owner === 'string' ? owner.trim().toLowerCase() : '';
+  return /^0x[0-9a-f]{40}$/u.test(value) ? value : undefined;
+};
+
+/** The notes of one wallet. A note without an owner, or of another wallet in the same browser, is left out. */
+export const selectOtcSwapFillNotesForOwner = (notes: OtcSwapFillNote[], owner: string | null | undefined): OtcSwapFillNote[] => {
+  const wallet = normalizeNoteOwner(owner);
+  return wallet ? notes.filter((note) => note.owner === wallet) : [];
+};
+
 const parseFillNotes = (storage: TradeRouteStorage | null, now: number): OtcSwapFillNote[] => {
   if (!storage) {
     return [];
@@ -223,8 +243,11 @@ const parseFillNotes = (storage: TradeRouteStorage | null, now: number): OtcSwap
       .map((note) => ({
         ...note,
         tradeKey: normalizeTradeKey(note.tradeKey),
-        txHash: note.txHash ? normalizeTxHash(note.txHash) : undefined
-      }));
+        txHash: note.txHash ? normalizeTxHash(note.txHash) : undefined,
+        owner: normalizeNoteOwner(note.owner)
+      }))
+      // An older App version stored private notes. They are never read back.
+      .filter((note) => !isPrivateOtcSwapFillNote(note));
   } catch {
     return [];
   }
@@ -235,17 +258,23 @@ export const loadOtcSwapFillNotes = (
   now = Date.now()
 ): OtcSwapFillNote[] => parseFillNotes(storage, now);
 
+/**
+ * Adds a note and returns the new list. `current` is the list that the page holds; it can hold private notes that
+ * storage does not. Only notes that are not private are written to storage.
+ */
 export const rememberOtcSwapFillNote = (
   note: OtcSwapFillNote,
   storage: TradeRouteStorage | null = getLocalStorage(),
-  now = Date.now()
+  now = Date.now(),
+  current?: OtcSwapFillNote[]
 ): OtcSwapFillNote[] => {
-  const notes = parseFillNotes(storage, now);
+  const notes = current ?? parseFillNotes(storage, now);
   const nextNote: OtcSwapFillNote = {
     ...note,
     tradeKey: normalizeTradeKey(note.tradeKey),
     txHash: note.txHash ? normalizeTxHash(note.txHash) : undefined,
-    timestamp: note.timestamp || now
+    timestamp: note.timestamp || now,
+    owner: normalizeNoteOwner(note.owner)
   };
   const next = [
     nextNote,
@@ -256,7 +285,10 @@ export const rememberOtcSwapFillNote = (
     )
   ].slice(0, 50);
   try {
-    storage?.setItem(OTC_SWAP_FILL_NOTES_STORAGE_KEY, JSON.stringify(next));
+    storage?.setItem(
+      OTC_SWAP_FILL_NOTES_STORAGE_KEY,
+      JSON.stringify(next.filter((stored) => !isPrivateOtcSwapFillNote(stored)))
+    );
   } catch {
   }
   return next;

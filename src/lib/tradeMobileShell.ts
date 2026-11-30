@@ -1,5 +1,5 @@
-export const TRADE_ROUTE_PREFIX = '/trades';
-export const TRADE_MOBILE_SHELL_PATH = '/trades';
+const TRADE_ROUTE_PREFIX = '/trades';
+const TRADE_MOBILE_SHELL_PATH = '/trades';
 const OTC_ROUTE_PREFIX = '/otc';
 const OTC_DESK_ROUTE_PREFIX = '/otcdesk';
 

@@ -19,12 +19,17 @@ import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 type UseP2PActionFeedbackArgs = {
   activeTerminalSwapIntentRef: MutableRefObject<OtcSwapIntent | null>;
+  /** Wallet that owns the notes made now (CW-204). The page sets it after the wallet state is known. */
+  fillNoteOwnerRef: MutableRefObject<string>;
   setSwapFillNotes: Dispatch<SetStateAction<OtcSwapFillNote[]>>;
+  swapFillNotes: OtcSwapFillNote[];
 };
 
 export default function useP2PActionFeedback({
   activeTerminalSwapIntentRef,
-  setSwapFillNotes
+  fillNoteOwnerRef,
+  setSwapFillNotes,
+  swapFillNotes
 }: UseP2PActionFeedbackArgs) {
   const [lastCopiedKey, setLastCopiedKey] = useState('');
   const [lastViewedTxKey, setLastViewedTxKey] = useState('');
@@ -100,8 +105,9 @@ export default function useP2PActionFeedback({
           requestedDecimals: requestedRole === 'sold' ? intent.sellTokenDecimals : intent.buyTokenDecimals,
           requestedRole,
           privateLiquidity: intent.privateLiquidity,
-          timestamp: Date.now()
-        });
+          timestamp: Date.now(),
+          owner: fillNoteOwnerRef.current
+        }, undefined, undefined, swapFillNotes);
         setSwapFillNotes(nextNotes);
       } else if (tradeKey && notice.requestedFill) {
         const nextNotes = rememberOtcSwapFillNote({
@@ -113,8 +119,9 @@ export default function useP2PActionFeedback({
           requestedDecimals: notice.requestedFill.asset.decimals,
           requestedRole: notice.requestedFill.role,
           privateLiquidity: notice.requestedFill.privateLiquidity,
-          timestamp: Date.now()
-        });
+          timestamp: Date.now(),
+          owner: fillNoteOwnerRef.current
+        }, undefined, undefined, swapFillNotes);
         setSwapFillNotes(nextNotes);
       }
     }
@@ -129,7 +136,7 @@ export default function useP2PActionFeedback({
       activeTerminalSwapIntentRef.current = null;
     }
     setActionNotice(buildP2PActionNotice(notice));
-  }, [activeTerminalSwapIntentRef, setSwapFillNotes]);
+  }, [activeTerminalSwapIntentRef, fillNoteOwnerRef, setSwapFillNotes, swapFillNotes]);
 
   useEffect(() => {
     if (!actionNotice) {

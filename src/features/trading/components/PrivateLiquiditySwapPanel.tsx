@@ -5,7 +5,7 @@ import type { TradeTokenPresetKey } from '../../../lib/appHelpers';
 import type { PrivateLiquiditySwapQuote } from '../../../lib/privateLiquidityQuote';
 import { TradeTokenSelect, type TradeComposerTokenOption } from './TradeComposerPanel';
 
-export type PrivateLiquiditySwapHistoryRowView = Readonly<{
+type PrivateLiquiditySwapHistoryRowView = Readonly<{
   key: string;
   swapId?: string;
   pairLabel: string;

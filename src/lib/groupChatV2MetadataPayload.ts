@@ -1,8 +1,8 @@
 import { TEXT_ENCODER } from './byteEncoding';
 
-export const GROUP_CHAT_V2_METADATA_PAYLOAD_VERSION = 1 as const;
-export const GROUP_CHAT_V2_MAX_TITLE_CHARACTERS = 80;
-export const GROUP_CHAT_V2_MAX_TITLE_BYTES = 256;
+const GROUP_CHAT_V2_METADATA_PAYLOAD_VERSION = 1 as const;
+const GROUP_CHAT_V2_MAX_TITLE_CHARACTERS = 80;
+const GROUP_CHAT_V2_MAX_TITLE_BYTES = 256;
 
 const METADATA_KEYS = new Set(['v', 'n']);
 

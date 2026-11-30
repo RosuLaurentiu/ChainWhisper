@@ -1,4 +1,4 @@
-export type TradeAgentReadinessKind =
+type TradeAgentReadinessKind =
   | 'prompt-needed'
   | 'account-needed'
   | 'ready'

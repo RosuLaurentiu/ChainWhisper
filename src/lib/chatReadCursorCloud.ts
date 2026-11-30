@@ -21,7 +21,7 @@ import {
   type ChatReadCursorCloudSession
 } from './chatReadCursorCloudAuth';
 
-export const CHAT_READ_CURSOR_CLOUD_TABLE = 'chat_read_cursors' as const;
+const CHAT_READ_CURSOR_CLOUD_TABLE = 'chat_read_cursors' as const;
 const COLUMNS = [
   'user_id',
   'wallet_address',
@@ -174,7 +174,7 @@ const scopeFilters = (query: any, scope: ChatReadCursorCloudScope): any => query
   .eq('thread_kind', scope.threadKind)
   .eq('thread_id', scope.threadId);
 
-export const createSupabaseChatReadCursorCloudBackend = (
+const createSupabaseChatReadCursorCloudBackend = (
   client: SupabaseClient
 ): ChatReadCursorCloudBackend => Object.freeze({
   read: async (rawScope) => {

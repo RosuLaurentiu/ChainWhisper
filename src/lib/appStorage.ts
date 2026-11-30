@@ -1,4 +1,4 @@
-export type WalletPreferenceKind = 'browser';
+type WalletPreferenceKind = 'browser';
 
 export type WalletPreference = {
   version: 1;
@@ -6,8 +6,8 @@ export type WalletPreference = {
   browserWalletId?: string;
 };
 
-export const WALLET_PREFERENCE_STORAGE_KEY = 'chainwhisper-wallet-preference:v1';
-export const WALLET_PREFERENCE_CHANGED_EVENT = 'chainwhisper:wallet-preference-changed';
+const WALLET_PREFERENCE_STORAGE_KEY = 'chainwhisper-wallet-preference:v1';
+const WALLET_PREFERENCE_CHANGED_EVENT = 'chainwhisper:wallet-preference-changed';
 
 const normalizeBrowserWalletId = (value: unknown): string => {
   if (typeof value !== 'string') {

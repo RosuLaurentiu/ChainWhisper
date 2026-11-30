@@ -4,15 +4,15 @@ import {
   containsTradeAgentSecretMaterial
 } from '../../supabase/functions/_shared/trade-agent-secret-material';
 
-export const TRADE_AGENT_PAYMENT_PROTOCOL = 'ChainWhisper Trade Agent';
+const TRADE_AGENT_PAYMENT_PROTOCOL = 'ChainWhisper Trade Agent';
 export const TRADE_AGENT_PAYMENT_PROTOCOL_VERSION = 2 as const;
-export const TRADE_AGENT_PAYMENT_CHAIN_ID = 2_632_500 as const;
+const TRADE_AGENT_PAYMENT_CHAIN_ID = 2_632_500 as const;
 export const TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY = 'chainwhisper:trade-agent-retry-payment:v2';
-export const TRADE_AGENT_PAYMENT_RETRY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1_000;
-export const TRADE_AGENT_PAYMENT_MIN_TRANSFER_WINDOW_MS = 30_000;
+const TRADE_AGENT_PAYMENT_RETRY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1_000;
+const TRADE_AGENT_PAYMENT_MIN_TRANSFER_WINDOW_MS = 30_000;
 export const TRADE_AGENT_PAYMENT_FEE_RECIPIENT = '0xD5F92B95D6224804FA54BCAE2Ee73b5A4a2D8BbD';
 export const TRADE_AGENT_PAYMENT_FEE_TOKEN_ADDRESS = REWARD_TOKEN_ADDRESS;
-export const TRADE_AGENT_PAYMENT_FEE_TOKEN_DECIMALS = 6;
+const TRADE_AGENT_PAYMENT_FEE_TOKEN_DECIMALS = 6;
 
 const MAX_PROMPT_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 14_000;
@@ -32,7 +32,7 @@ const REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 const SIGNATURE_RE = /^0x(?:[a-f0-9]{128}|[a-f0-9]{130})$/u;
 const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u;
 
-export type TradeAgentPaymentAction =
+type TradeAgentPaymentAction =
   | 'explain_order'
   | 'find_price'
   | 'draft_counter'
@@ -86,19 +86,19 @@ export type TradeAgentPaymentRetryRecord = {
   expiresAt: string;
 };
 
-export type TradeAgentPaymentCompletedResult<T> = {
+type TradeAgentPaymentCompletedResult<T> = {
   requestId: string;
   status: 'completed';
   response: T;
 };
 
-export type TradeAgentPaymentProcessingResult = {
+type TradeAgentPaymentProcessingResult = {
   requestId: string;
   status: 'processing';
   retryAfterMs?: number;
 };
 
-export type TradeAgentPaymentRetryableResult = {
+type TradeAgentPaymentRetryableResult = {
   requestId: string;
   status: 'retryable';
   error?: string;
@@ -111,7 +111,7 @@ export type TradeAgentPaymentResult<T> =
 
 export type TradeAgentPaymentStorage = Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>;
 
-export type TradeAgentPaymentCallbacks = {
+type TradeAgentPaymentCallbacks = {
   createQuote: (request: TradeAgentPaymentRequest) => Promise<TradeAgentPaymentQuote>;
   signAuthorization: (input: {
     authorizationMessage: string;
@@ -225,7 +225,7 @@ const normalizeSafeContext = (value: unknown): TradeAgentSafeContext => {
   return context;
 };
 
-export const normalizeTradeAgentPaymentRequest = (
+const normalizeTradeAgentPaymentRequest = (
   value: TradeAgentPaymentRequest
 ): TradeAgentPaymentRequest => {
   const action = value.action;
@@ -268,7 +268,7 @@ export const hashTradeAgentPaymentRequest = async (
   return `0x${bytesToHex(digest)}`;
 };
 
-export const getTradeAgentPaymentRequestKey = (
+const getTradeAgentPaymentRequestKey = (
   request: TradeAgentPaymentRequest
 ): string => {
   const normalized = normalizeTradeAgentPaymentRequest(request);
@@ -501,7 +501,7 @@ const hasSamePaidRequestIdentity = (
   left.requestHash === right.requestHash &&
   left.paymentTxHash === right.paymentTxHash;
 
-export const clearTradeAgentPaymentRetry = (
+const clearTradeAgentPaymentRetry = (
   storage: TradeAgentPaymentStorage | null = getDefaultStorage(),
   expectedRecord?: TradeAgentPaymentRetryRecord,
   now = Date.now()

@@ -29,7 +29,7 @@ type TradeOverviewCardProps = TradeOrderCardProps & {
   options?: TradeOverviewCardOptions;
 };
 
-export function TradeOverviewCard({
+function TradeOverviewCard({
   trade,
   options = {},
   routeView,

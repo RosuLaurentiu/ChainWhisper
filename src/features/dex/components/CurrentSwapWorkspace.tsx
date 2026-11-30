@@ -71,7 +71,7 @@ export const parseCurrentSwapPriceLimit = (value: string, side: TradeActionSide)
   return side === 'buy' ? { numerator: rate.denominator, denominator: rate.numerator } : rate;
 };
 type TrialSubmission = Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexSubmissionCapability']>>>;
-export const restoreCurrentTrialQuote = async (
+const restoreCurrentTrialQuote = async (
   getQuoteCapability: NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexQuoteCapability']>,
   sender: TrialSubmission,
   expected: { owner: string; inputToken: string; outputToken: string },

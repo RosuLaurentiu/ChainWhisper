@@ -38,7 +38,7 @@ export type WalletFundingRequirement = {
 const PRIVATE_TOKEN_WRITE_GAS_LIMIT = 6_000_000n;
 
 /** The transfer has a receipt and it failed: no funds moved. A caller may ask for the transfer again. */
-export class WalletFundTransferRevertedError extends Error {
+class WalletFundTransferRevertedError extends Error {
   readonly code = 'WALLET_FUND_TRANSFER_REVERTED' as const;
 }
 

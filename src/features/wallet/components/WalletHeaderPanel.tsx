@@ -5,7 +5,7 @@ import { moveFocusWithin } from '../../../shared/components/a11y';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 /** The wallet uses another network than the App. The control names this state and offers the switch (CW-179). */
-export type WalletHeaderNetworkAction = {
+type WalletHeaderNetworkAction = {
   label: string;
   title: string;
   busy?: boolean;

@@ -2,10 +2,10 @@ import { AbiCoder, getAddress, keccak256, toUtf8Bytes } from '@coti-io/coti-ethe
 import { bytesToHex, hexToBytes, TEXT_DECODER, TEXT_ENCODER, toArrayBuffer } from './byteEncoding';
 import { getSecureWebCrypto } from './appShared/parsers';
 
-export const DIRECT_CHAT_V2_PROTOCOL_VERSION = 2n;
+const DIRECT_CHAT_V2_PROTOCOL_VERSION = 2n;
 export const DIRECT_CHAT_V2_MIN_CIPHERTEXT_BYTES = 16;
 export const DIRECT_CHAT_V2_MAX_CIPHERTEXT_BYTES = 4_096;
-export const DIRECT_CHAT_V2_AES_TAG_BITS = 128;
+const DIRECT_CHAT_V2_AES_TAG_BITS = 128;
 export const DIRECT_CHAT_V2_NONCE_BYTES = 12;
 
 const UINT64_MAX = (1n << 64n) - 1n;
@@ -21,7 +21,7 @@ export type DirectChatV2Seed = {
   value: bigint;
 };
 
-export type DirectChatV2EpochContext = {
+type DirectChatV2EpochContext = {
   chainId: bigint;
   contractAddress: string;
   conversationId: string;

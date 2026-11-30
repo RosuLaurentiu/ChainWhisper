@@ -30,7 +30,7 @@ export const normalizeTradeBalanceDisclosureV2Action = (v: TradeBalanceDisclosur
 export type CounterTradeV2Recovery = Readonly<{ kind: 'create' | 'cancel' | 'cleanup' | 'accept' | 'decline'; material: CounterTradeV2Material;
   beforeBalance: string; beforeRequestBalance?: string; proposalId?: string; link?: LinkTradeV2CounterMaterial;
   ancestors?: readonly (CounterTradeV2Material & { id: string })[]; rootRefund?: string; cleanupToken?: 'request' }>;
-export const counterTradeV2RecoveryOwner = (r: CounterTradeV2Recovery) => ['accept', 'decline'].includes(r.kind) || r.cleanupToken === 'request' ? r.material.taker : r.material.maker;
+const counterTradeV2RecoveryOwner = (r: CounterTradeV2Recovery) => ['accept', 'decline'].includes(r.kind) || r.cleanupToken === 'request' ? r.material.taker : r.material.maker;
 
 export const normalizeCounterTradeV2Recovery = (v: CounterTradeV2Recovery): CounterTradeV2Recovery => {
   keys(v, ['kind', 'material', 'beforeBalance'], ['proposalId', 'link', 'beforeRequestBalance', 'ancestors', 'rootRefund', 'cleanupToken']);

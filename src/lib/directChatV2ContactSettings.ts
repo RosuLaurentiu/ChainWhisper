@@ -3,8 +3,8 @@ import type {
   DirectChatV2ContactSettingsSnapshot
 } from './directChatV2Chain';
 
-export const DIRECT_CHAT_V2_CONTACT_SETTINGS_SCHEMA = '1';
-export const DIRECT_CHAT_V2_CONTACT_SAVED_NAME_MAX_BYTES = 32;
+const DIRECT_CHAT_V2_CONTACT_SETTINGS_SCHEMA = '1';
+const DIRECT_CHAT_V2_CONTACT_SAVED_NAME_MAX_BYTES = 32;
 
 const utf8Length = (value: string): number => new TextEncoder().encode(value).length;
 

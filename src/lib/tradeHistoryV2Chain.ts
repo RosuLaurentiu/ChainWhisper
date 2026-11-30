@@ -129,9 +129,9 @@ const ZERO_BYTES32 = `0x${'00'.repeat(32)}`;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
 export const TRADE_HISTORY_V2_MAX_LOG_RANGE_BLOCKS = 2_048n;
-export const TRADE_HISTORY_V2_MAX_CANONICAL_LOG_RANGE_BLOCKS = 100_000n;
+const TRADE_HISTORY_V2_MAX_CANONICAL_LOG_RANGE_BLOCKS = 100_000n;
 export const TRADE_HISTORY_V2_MAX_PARTICIPANT_LOG_RANGE_BLOCKS = 100_000n;
-export const TRADE_HISTORY_V2_MAX_LOGS_PER_RANGE = 4_096;
+const TRADE_HISTORY_V2_MAX_LOGS_PER_RANGE = 4_096;
 
 /** A successful, oversized response can be split; transport and validation failures cannot. */
 export class TradeHistoryV2RangeLimitError extends Error {

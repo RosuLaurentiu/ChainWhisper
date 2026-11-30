@@ -107,7 +107,7 @@ export const buildTradeRecoveryPayload = (
       : undefined
 });
 
-export const encodeTradeRecoveryPayload = (payload: TradeRecoveryPayload): string =>
+const encodeTradeRecoveryPayload = (payload: TradeRecoveryPayload): string =>
   JSON.stringify({
     version: payload.version,
     kind: payload.kind,

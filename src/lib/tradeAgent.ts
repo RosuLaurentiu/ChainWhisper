@@ -13,8 +13,8 @@ import {
 } from '../../supabase/functions/_shared/trade-agent-secret-material';
 import { ZERO_TRADE_TAKER_ADDRESS } from './tradePerspective';
 
-export const TRADE_AGENT_FEE_RECIPIENT = '0xD5F92B95D6224804FA54BCAE2Ee73b5A4a2D8BbD';
-export const TRADE_AGENT_FEE_TOKEN_ADDRESS = REWARD_TOKEN_ADDRESS;
+const TRADE_AGENT_FEE_RECIPIENT = '0xD5F92B95D6224804FA54BCAE2Ee73b5A4a2D8BbD';
+const TRADE_AGENT_FEE_TOKEN_ADDRESS = REWARD_TOKEN_ADDRESS;
 const TRADE_AGENT_DRAFT_STORAGE_KEY = 'chainwhisper:trade-agent:draft:v1';
 const TRADE_AGENT_DRAFT_TTL_MS = 10 * 60 * 1000;
 
@@ -26,15 +26,15 @@ export type TradeAgentActionType =
   | 'review_orders'
   | 'chat_to_trade';
 
-export type TradeAgentResponseActionType =
+type TradeAgentResponseActionType =
   | 'prefill_swap'
   | 'prefill_limit'
   | 'prefill_counter'
   | 'prefill_message'
   | 'open_order';
 
-export type TradeAgentAccessType = 'public' | 'unlisted' | 'direct';
-export type TradeAgentAmountVisibility = 'visible' | 'private-hidden';
+type TradeAgentAccessType = 'public' | 'unlisted' | 'direct';
+type TradeAgentAmountVisibility = 'visible' | 'private-hidden';
 
 export type TradeAgentFeeQuote = {
   estimatedInputTokens?: number;
@@ -58,7 +58,7 @@ export type TradeAgentPaymentQuote = TradeAgentFeeQuote & {
   requestId: string;
 };
 
-export type TradeAgentPrefillSwapAction = {
+type TradeAgentPrefillSwapAction = {
   type: 'prefill_swap';
   inputMode: 'sell' | 'buy';
   sellToken: string;
@@ -67,7 +67,7 @@ export type TradeAgentPrefillSwapAction = {
   buyAmount?: string;
 };
 
-export type TradeAgentPrefillLimitAction = {
+type TradeAgentPrefillLimitAction = {
   type: 'prefill_limit';
   sellToken: string;
   buyToken: string;
@@ -77,7 +77,7 @@ export type TradeAgentPrefillLimitAction = {
   amountVisibility: TradeAgentAmountVisibility;
 };
 
-export type TradeAgentPrefillCounterAction = {
+type TradeAgentPrefillCounterAction = {
   type: 'prefill_counter';
   tradeId: number;
   escrowContract: string;
@@ -88,12 +88,12 @@ export type TradeAgentPrefillCounterAction = {
   message?: string;
 };
 
-export type TradeAgentPrefillMessageAction = {
+type TradeAgentPrefillMessageAction = {
   type: 'prefill_message';
   message: string;
 };
 
-export type TradeAgentOpenOrderAction = {
+type TradeAgentOpenOrderAction = {
   type: 'open_order';
   tradeId: number;
   escrowContract: string;
@@ -112,7 +112,7 @@ export type TradeAgentKnownToken = {
   decimals?: number;
 };
 
-export type TradeAgentTrustedOrderIdentity = {
+type TradeAgentTrustedOrderIdentity = {
   tradeId: number;
   escrowContract: string;
 };

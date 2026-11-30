@@ -14,7 +14,7 @@ import type { issueCurrentDexQuoteCapability } from '../features/wallet/currentD
 import { currentDexRestoredPlan, assertCurrentDexQuoteNotRestored } from '../features/wallet/currentDexQuoteCapability';
 import { CURRENT_CHEAP_DEX_QUOTE_ABI, CURRENT_SLIPPAGE_DEX_QUOTE_ABI, decodeCurrentCheapDexOperation, type CurrentCheapDexProfile } from './currentDexOperation';
 import { CURRENT_DEX_ACCEPT_ABI, CURRENT_SLIPPAGE_DEX_ACCEPT_ABI } from './currentDexQuoteReview';
-export const CURRENT_DEX_REVERTED_ACCEPT_MESSAGE = 'The Accept for this Quote failed on chain and moved no funds. This Quote cannot be accepted again. When it expires, use Check current state, then New Quote.';
+const CURRENT_DEX_REVERTED_ACCEPT_MESSAGE = 'The Accept for this Quote failed on chain and moved no funds. This Quote cannot be accepted again. When it expires, use Check current state, then New Quote.';
 export class CurrentDexPrivateReceiptError extends Error {
   constructor(message: string) {
     super(`Private verification failed: ${message}`);
@@ -50,7 +50,7 @@ export type CurrentCheapDexIssuedQuote = NonNullable<Awaited<ReturnType<CurrentC
 type CurrentCheapDexOperation = ReturnType<typeof decodeCurrentCheapDexOperation>;
 type CurrentCheapReceipt = Awaited<ReturnType<Awaited<ReturnType<typeof import('../features/wallet/currentDexReceiptCapability').issueCurrentDexReceiptCapability>>['readCurrent']>>;
 
-export const CURRENT_CHEAP_DEX_GAS_CAPS = Object.freeze({
+const CURRENT_CHEAP_DEX_GAS_CAPS = Object.freeze({
   'fast-pool': Object.freeze({ quote: 60_000_000n, accept: 50_000_000n }),
   'cheap-async': Object.freeze({ quote: 50_000_000n, accept: 25_000_000n, cancel: 10_000_000n, recover: 25_000_000n })
 });
@@ -103,7 +103,7 @@ type CheapTimingCheck = { startedAtMs: number | null; receiptStartedAtMs: number
   receiptFinishedAtMs: number | null; receiptObservation: 'received' | 'missing' | 'error' | null;
   finishedAtMs: number | null; successfulVerifiedAtMs: number | null;
   verificationScope: 'quote-issue' | 'fast-private-delivery' | 'async-funded-accept' | null };
-export type CurrentCheapDexTiming = Readonly<{ transactionHash: string; profile: CurrentCheapDexProfile;
+type CurrentCheapDexTiming = Readonly<{ transactionHash: string; profile: CurrentCheapDexProfile;
   phase: 'quote' | 'accept'; sendStartedAtMs: number | null; hashReturnedAtMs: number | null; submissionReturnedAtMs: number | null;
   walletSendMs: number | null; walletRequestToHashMs: number | null; hashToRpcVisibilityMs: number | null;
   checks: ReadonlyArray<Readonly<CheapTimingCheck & {

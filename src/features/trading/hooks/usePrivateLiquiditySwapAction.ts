@@ -21,7 +21,7 @@ import type { TradeActionConfirmModel } from '../../../lib/tradeActionConfirm';
 import type { WalletSessionActions } from '../../../lib/walletSession';
 import type { BrowserWalletPrivacyReadScope } from '../../../lib/browserWalletRuntimeScope';
 
-export type PrivateLiquiditySwapActionStage =
+type PrivateLiquiditySwapActionStage =
   | 'idle'
   | 'unlocking-privacy'
   | 'setting-up-token'

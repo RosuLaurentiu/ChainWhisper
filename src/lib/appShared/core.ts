@@ -128,7 +128,7 @@ export type WalletAccountRole = 'owner';
 
 export type DirectChatV2MessageFinality = 'confirmed' | 'finalized';
 
-export type DirectChatV2MessageIdentity = {
+type DirectChatV2MessageIdentity = {
   protocol: 'direct-v2';
   contentState: 'available' | 'unavailable';
   chainId: string;
@@ -145,7 +145,7 @@ export type DirectChatV2MessageIdentity = {
   finality: DirectChatV2MessageFinality;
 };
 
-export type GroupChatV2MessageIdentity = {
+type GroupChatV2MessageIdentity = {
   protocol: 'group-v2';
   contentState: 'available' | 'unavailable';
   chainId: string;
@@ -298,7 +298,7 @@ export type GroupFeeModeSelection = 'coti' | 'token';
 export type SwapDirection = 'shield' | 'unshield';
 export type SwapFeeModeSelection = 'token' | 'coti';
 
-export const AUTO_SYNC_INTERVAL_MS = 30000;
+const AUTO_SYNC_INTERVAL_MS = 30000;
 export const WS_HEALTHCHECK_TTL_MS = 12000;
 export const WS_RETRY_COOLDOWN_MS = 15000;
 export const REALTIME_SYNC_DEBOUNCE_MS = 250;
@@ -328,13 +328,13 @@ export const LEGACY_REPLY_METADATA_PREFIX = '[reply:';
 export const LEGACY_PROFILE_PREFIX = '[[coti-profile:v1]]';
 export const LEGACY_PROFILE_PLAIN_PREFIX = '[[coti-nick:v1]]';
 export const IMAGE_MESSAGE_PREFIX = '[[coti-image:v1]]';
-export const TIP_NOTICE_PREFIX = '[[coti-tip:v1]]';
+const TIP_NOTICE_PREFIX = '[[coti-tip:v1]]';
 export const TRADE_OFFER_MESSAGE_PREFIX = '[[coti-trade-offer:v1]]';
 export const TRADE_RESPONSE_MESSAGE_PREFIX = '[[coti-trade-response:v1]]';
 export const MAX_REPLY_PREVIEW_LENGTH = 28;
 export const MAX_MESSAGE_LENGTH = 2000;
 export const COPY_FEEDBACK_DURATION_MS = 1400;
-export const COTI_WEI = 10n ** 18n;
+const COTI_WEI = 10n ** 18n;
 const MEMO_RAW_PREFIX = '[[coti-memo-raw:v1]]';
 const MEMO_COMPRESSED_PREFIX = '[[coti-memo-z:v1]]';
 export const REPLY_METADATA_PREFIX_REGEX = new RegExp(REPLY_METADATA_PREFIX, 'g');
@@ -422,7 +422,7 @@ const isPlausibleMemoPlaintext = (value: string): boolean => {
 };
 export const EXTERNAL_REPLY_TXHASH_REGEX = /^\[r:(0x[a-fA-F0-9]{64})\]\s*/;
 export const DEFAULT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🫡', '🤯', '🌭', '✍️', '🤷‍♂️', '🤪', '💯'] as const;
-export const REACTION_HIDDEN_NIBBLE_SYMBOLS = [
+const REACTION_HIDDEN_NIBBLE_SYMBOLS = [
   '\uFE00',
   '\uFE01',
   '\uFE02',
@@ -498,19 +498,19 @@ export type TradeMessageReferencePayload = {
   terminalPath: string;
 };
 
-export type TradeFillStatePayload = {
+type TradeFillStatePayload = {
   remainingOfferAmount: string;
   remainingRequestAmount: string;
   filledOfferAmount: string;
   filledRequestAmount: string;
 };
 
-export type WalletTradeFillPayload = {
+type WalletTradeFillPayload = {
   offerAmountReceived: string;
   requestAmountPaid: string;
 };
 
-export type WalletTradeFillEventPayload = {
+type WalletTradeFillEventPayload = {
   fillIndex: number;
   filler: string;
   offerAmount: string;
@@ -520,7 +520,7 @@ export type WalletTradeFillEventPayload = {
   logIndex?: number;
 };
 
-export type DirectTradeTermsMetadataPayload = {
+type DirectTradeTermsMetadataPayload = {
   hasTermsPayload?: boolean;
   hasMakerAccessSecret?: boolean;
   hasTakerAccessSecret?: boolean;
@@ -531,13 +531,13 @@ export type DirectTradeTermsMetadataPayload = {
   publicAmountCaveat?: boolean;
 };
 
-export type PrivateTradeMakerProgressPayload = {
+type PrivateTradeMakerProgressPayload = {
   initialOfferAmount?: string;
   remainingOfferAmount: string;
   filledOfferAmount?: string;
 };
 
-export type PrivateTradeFillReceiptPayload = {
+type PrivateTradeFillReceiptPayload = {
   fillIndex: number;
   filler: string;
   offerAmount?: string;
@@ -547,21 +547,21 @@ export type PrivateTradeFillReceiptPayload = {
   blockNumber?: number;
 };
 
-export type RecurringTradeSide = 'buy' | 'sell';
-export type RecurringTradeMode = 'public' | 'fully-private' | 'hybrid-private';
-export type RecurringTradeStatus = 'active' | 'paused' | 'cancelled' | 'unknown';
+type RecurringTradeSide = 'buy' | 'sell';
+type RecurringTradeMode = 'public' | 'fully-private' | 'hybrid-private';
+type RecurringTradeStatus = 'active' | 'paused' | 'cancelled' | 'unknown';
 
-export type RecurringTradeTermsPayload = {
+type RecurringTradeTermsPayload = {
   baseAmount: string;
   quoteAmount: string;
 };
 
-export type RecurringPrivateInventoryPayload = {
+type RecurringPrivateInventoryPayload = {
   baseInventory?: string;
   quoteInventory?: string;
 };
 
-export type RecurringPrivateExecutionPayload = {
+type RecurringPrivateExecutionPayload = {
   fillIndex: number;
   side: RecurringTradeSide;
   filler: string;
@@ -573,7 +573,7 @@ export type RecurringPrivateExecutionPayload = {
   blockNumber?: number;
 };
 
-export type RecurringTradeV2Identity = {
+type RecurringTradeV2Identity = {
   protocol: 'recurring-v2' | 'private-recurring-v2';
   chainId: string;
   contractAddress: string;
@@ -581,7 +581,7 @@ export type RecurringTradeV2Identity = {
   pairKey: string;
 };
 
-export type OneOffTradeV2Identity = {
+type OneOffTradeV2Identity = {
   protocol: 'standard-v2' | 'private-v2' | 'direct-v2';
   chainId: string;
   contractAddress: string;
@@ -939,7 +939,7 @@ const getInjectedWalletProviderId = (
   return 'browser-wallet';
 };
 
-export const getInjectedWalletLabel = (
+const getInjectedWalletLabel = (
   provider: InjectedEthereumProvider,
   info?: InjectedEthereumProviderInfo
 ): string => {
@@ -1180,10 +1180,10 @@ export const isProviderActionRejected = (error: unknown): boolean => {
   const normalized = rawMessage.toLowerCase();
   return normalized.includes('user rejected') || normalized.includes('action rejected') || normalized.includes('denied');
 };
-export const isHexDataString = (value: unknown): value is string =>
+const isHexDataString = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 10 && value.length % 2 === 0 && /^0x[a-fA-F0-9]+$/.test(value);
 
-export const pickLikelyRevertData = (values: string[]): string | null => {
+const pickLikelyRevertData = (values: string[]): string | null => {
   const valid = values.filter((value) => isHexDataString(value));
   if (valid.length === 0) {
     return null;

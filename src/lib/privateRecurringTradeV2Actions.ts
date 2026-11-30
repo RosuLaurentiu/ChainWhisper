@@ -49,7 +49,7 @@ const BASE_REMOVE_FLAG = 1n << 255n;
 const QUOTE_REMOVE_FLAG = 1n << 127n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type PrivateRecurringTradeV2SideTerms = Readonly<{
+type PrivateRecurringTradeV2SideTerms = Readonly<{
   baseAmount: bigint | number | string;
   quoteAmount: bigint | number | string;
 }>;

@@ -40,7 +40,7 @@ export const currentPoolVerificationFailure = (error: unknown): CurrentPoolVerif
 };
 // CW-140.02: the only hold reasons that the owner-reviewed release of a held top-up snapshot accepts
 // (currentDexPoolPositionSubmission.ts, inspectPending). Every other reason keeps its manual reconciliation.
-export const CURRENT_REVIEWABLE_TOP_UP_FAILURES: readonly CurrentPoolVerificationFailure[] = Object.freeze(['pool-proof', 'snapshot-financial-state']);
+const CURRENT_REVIEWABLE_TOP_UP_FAILURES: readonly CurrentPoolVerificationFailure[] = Object.freeze(['pool-proof', 'snapshot-financial-state']);
 export const isReviewableTopUpFailure = (failure: unknown) =>
   isCurrentPoolVerificationFailure(failure) && CURRENT_REVIEWABLE_TOP_UP_FAILURES.includes(failure);
 export const currentPoolVerificationMessage = (failure: unknown) => isCurrentPoolVerificationFailure(failure)

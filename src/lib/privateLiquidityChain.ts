@@ -59,8 +59,8 @@ const UINT256_MAX = (1n << 256n) - 1n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 const ZERO_BYTES32 = `0x${'00'.repeat(32)}`;
 
-export const PRIVATE_LIQUIDITY_MAX_LOG_RANGE_BLOCKS = 2_048n;
-export const PRIVATE_LIQUIDITY_MAX_LOGS_PER_RANGE = 4_096;
+const PRIVATE_LIQUIDITY_MAX_LOG_RANGE_BLOCKS = 2_048n;
+const PRIVATE_LIQUIDITY_MAX_LOGS_PER_RANGE = 4_096;
 
 declare const PRIVATE_LIQUIDITY_READ_CAPABILITY_BRAND: unique symbol;
 export type PrivateLiquidityReadCapability = Readonly<{

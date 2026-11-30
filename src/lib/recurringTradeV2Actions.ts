@@ -45,12 +45,12 @@ const UINT128_MAX = (1n << 128n) - 1n;
 const UINT256_MAX = (1n << 256n) - 1n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type RecurringTradeV2Asset = Readonly<{
+type RecurringTradeV2Asset = Readonly<{
   assetType: 'native' | 'erc20';
   token?: string;
 }>;
 
-export type RecurringTradeV2SideTerms = Readonly<{
+type RecurringTradeV2SideTerms = Readonly<{
   baseAmount: bigint | number | string;
   quoteAmount: bigint | number | string;
 }>;

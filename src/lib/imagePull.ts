@@ -14,7 +14,7 @@ export type ParsedImageTag = {
 };
 
 export type ChatImageConversationKind = 'direct' | 'group';
-export type ChatImageProtocol = 'direct-v2' | 'group-v2';
+type ChatImageProtocol = 'direct-v2' | 'group-v2';
 
 export type ChatImageUploadAuthorization = Readonly<{
   mode: 'session';
@@ -31,7 +31,7 @@ export type PreparedChatImageUpload = {
 export const MAX_IMAGE_PLAINTEXT_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGE_ENCRYPTED_BYTES = MAX_IMAGE_PLAINTEXT_BYTES + 64 * 1024;
 export const CHAT_IMAGE_RETENTION_SECONDS = 24 * 60 * 60;
-export const ALLOWED_IMAGE_MIME_TYPES = new Set([
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
@@ -69,10 +69,10 @@ export class ChatImageBlobTooLargeError extends Error {
 export const isChatImageExpiredError = (error: unknown): error is ChatImageExpiredError =>
   error instanceof ChatImageExpiredError;
 
-export const isChatImageDecryptError = (error: unknown): error is ChatImageDecryptError =>
+const isChatImageDecryptError = (error: unknown): error is ChatImageDecryptError =>
   error instanceof ChatImageDecryptError;
 
-export const isChatImageBlobTooLargeError = (error: unknown): error is ChatImageBlobTooLargeError =>
+const isChatImageBlobTooLargeError = (error: unknown): error is ChatImageBlobTooLargeError =>
   error instanceof ChatImageBlobTooLargeError;
 
 export const isPastChatImageRetentionWindow = (
@@ -466,7 +466,7 @@ export async function createEncryptedImageTagFromFile(
   };
 }
 
-export async function fetchEncryptedBlob(blobId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+async function fetchEncryptedBlob(blobId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const { getSupabaseBrowserClient } = await import('./supabaseClient');
   const { data } = getSupabaseBrowserClient().storage.from(CHAT_IMAGES_BUCKET).getPublicUrl(blobId);
   const resp = await fetch(data.publicUrl, { signal });
@@ -495,7 +495,7 @@ export async function fetchEncryptedBlob(blobId: string, signal?: AbortSignal): 
   return encrypted;
 }
 
-export async function decryptBlobToObjectUrl(
+async function decryptBlobToObjectUrl(
   encrypted: ArrayBuffer,
   keyHex: string,
   ivHex: string,

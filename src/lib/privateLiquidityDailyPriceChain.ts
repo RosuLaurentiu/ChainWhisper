@@ -6,16 +6,16 @@ import {
   type PrivateLiquidityDailyPriceSnapshot
 } from './privateLiquidityDailyPrice';
 
-export const PRIVATE_LIQUIDITY_DAILY_PRICE_READ_ABI = Object.freeze([...DAILY_PRICE_READ_ABI]);
+const PRIVATE_LIQUIDITY_DAILY_PRICE_READ_ABI = Object.freeze([...DAILY_PRICE_READ_ABI]);
 const STORE = new Interface(PRIVATE_LIQUIDITY_DAILY_PRICE_READ_ABI);
 
-export const PRIVATE_LIQUIDITY_DAILY_PRICE_VERSION = 'ChainWhisperPrivateLiquidityDailyPriceStoreV1';
-export const PRIVATE_LIQUIDITY_DAILY_PRICE_FEATURES = Object.freeze([
+const PRIVATE_LIQUIDITY_DAILY_PRICE_VERSION = 'ChainWhisperPrivateLiquidityDailyPriceStoreV1';
+const PRIVATE_LIQUIDITY_DAILY_PRICE_FEATURES = Object.freeze([
   'DAILY_MARGINAL_PRICE',
   'ANALYTICS_ONLY',
   'SOURCE_PROVENANCE'
 ] as const);
-export const PRIVATE_LIQUIDITY_DAILY_PRICE_MAX_PAGE = 366n;
+const PRIVATE_LIQUIDITY_DAILY_PRICE_MAX_PAGE = 366n;
 
 const UINT64_MAX = (1n << 64n) - 1n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;

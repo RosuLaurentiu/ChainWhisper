@@ -28,7 +28,7 @@ import {
 } from '../../../lib/otcV2Confirmation';
 
 type TradeSigner = JsonRpcSigner;
-export type CounterAcceptMode = 'close-related' | 'fill';
+type CounterAcceptMode = 'close-related' | 'fill';
 
 type UseP2PTradeActionsArgs = {
   ensureTradeFunding?: (input: TradeFundingPreflightInput) => Promise<void>;

@@ -52,7 +52,7 @@ type TradeBalanceProof = Readonly<{ protocol: TradeBalanceDisclosureProtocol; ch
   nativeVariant?: 'stored-ct' | 'caller-gt'; producerProtocol?: 'private-v2' | 'direct-v2';
   appState: 'held' | 'active'; variants: readonly TradeBalanceNativeVariant[] }>;
 type P2PQualificationTarget = Readonly<{ protocol: CurrentP2PProtocol; contractAddress: string; runtimeBytecodeHash: string }>;
-export type P2PRepairQualification = Readonly<{
+type P2PRepairQualification = Readonly<{
   appState: 'held' | 'active'; chainId: string; genesisHash: string;
   candidateSha256: string; proofSha256: string; previousBindingSha256: string;
   targets: readonly P2PQualificationTarget[];
@@ -63,7 +63,7 @@ export type P2PRepairQualification = Readonly<{
   reusedEvidence: readonly Readonly<{ scope: 'book-budget' | 'trade-balance'; protocol: CurrentP2PProtocol;
     producerAddress: string; producerRuntimeHash: string; proofSha256: string }>[];
 })>;
-export type RetainedP2PFinancialGraph = Readonly<{ previousBindingSha256: string; proofSha256: string;
+type RetainedP2PFinancialGraph = Readonly<{ previousBindingSha256: string; proofSha256: string;
   deployments: readonly (TradeHistoryV2ManifestInput<CurrentP2PProtocol> & { protocol: CurrentP2PProtocol; chainId: string;
     contractAddress: string; runtimeBytecodeHash: string; deploymentBlock: string })[] }>;
 // Optional proof/activation fields stay absent until the separate native and owner decisions.

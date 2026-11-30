@@ -13,7 +13,7 @@ import {
 } from './privateLiquidityChain';
 import { unpackSelfCheckingPrivateLiquidityAmount } from './privateLiquidityReceipt';
 
-export const PRIVATE_LIQUIDITY_HIDDEN_V2_MAX_ACTIVE_POSITIONS = 8;
+const PRIVATE_LIQUIDITY_HIDDEN_V2_MAX_ACTIVE_POSITIONS = 8;
 export const PRIVATE_LIQUIDITY_HIDDEN_V2_MAX_INTENTS_PER_SETTLEMENT = 4;
 export const PRIVATE_LIQUIDITY_HIDDEN_V2_MAX_TTL_SECONDS = 30 * 24 * 60 * 60;
 
@@ -36,7 +36,7 @@ const PACK_BASE = 1n << 128n;
 const SIDE_BASE = 1n << 254n;
 
 export type PrivateLiquidityHiddenIntentSide = 'sell-base' | 'buy-base';
-export type PrivateLiquidityHiddenIntentStatus = 'open' | 'filled' | 'cancelled' | 'expired';
+type PrivateLiquidityHiddenIntentStatus = 'open' | 'filled' | 'cancelled' | 'expired';
 
 export type PreparePrivateLiquidityHiddenIntentInput = Readonly<{
   baseToken: string;
@@ -62,7 +62,7 @@ export type PreparedPrivateLiquidityHiddenIntent = Readonly<{
   readonly [PRIVATE_LIQUIDITY_HIDDEN_DRAFT_BRAND]: true;
 }>;
 
-export type PrivateLiquidityHiddenIntentRoute = Readonly<{
+type PrivateLiquidityHiddenIntentRoute = Readonly<{
   positionIds: readonly string[];
   expectedRevisions: readonly string[];
 }>;

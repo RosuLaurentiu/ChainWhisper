@@ -30,7 +30,7 @@ export const sharedTokenFundingConfirmation = (review: CurrentSharedTokenFunding
   };
 };
 const fundingAdmitted = (scope:Parameters<typeof assertCurrentSharedTokenFundingAppAuthority>[0]) => { try { if(scope && typeof scope==='object' && 'candidate' in scope && scope.candidate==='cheap-history')return true; assertCurrentSharedTokenFundingAppAuthority(scope); return true; } catch { return false; } };
-export const sharedTestTokenRefillText = (token: Token) => {
+const sharedTestTokenRefillText = (token: Token) => {
   switch (token.refillAvailability) {
     case 'initial-claim-required': return 'Claim the initial tokens first.';
     case 'expired': return 'Distributor expired.';

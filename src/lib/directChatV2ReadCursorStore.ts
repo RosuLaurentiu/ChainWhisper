@@ -44,7 +44,7 @@ export type DirectChatV2ReadCursorExclusiveRunner = <T>(
   operation: () => Promise<T>
 ) => Promise<T>;
 
-export type DirectChatV2ReadCursorDurability = 'durable' | 'memory-only';
+type DirectChatV2ReadCursorDurability = 'durable' | 'memory-only';
 
 export type DirectChatV2ReadCursorCanonicalContext = {
   canonicalMessageCount: bigint;

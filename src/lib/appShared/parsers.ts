@@ -54,7 +54,7 @@ export {
 } from '../byteEncoding';
 export * from './tradeMessages';
 
-export const toBigIntArray = (value: unknown): bigint[] => {
+const toBigIntArray = (value: unknown): bigint[] => {
   const parseSingle = (item: unknown): bigint[] => {
     if (typeof item === 'bigint') return [item];
     if (typeof item === 'number') return [BigInt(item)];
@@ -152,7 +152,7 @@ export const parseSubmitMemoPayload = (encryptedMemo: unknown): SubmitMemoPayloa
   };
 };
 
-export const normalizeConversationPreferenceState = (
+const normalizeConversationPreferenceState = (
   state: ConversationPreferenceState | null | undefined
 ): ConversationPreferenceState | undefined => {
   if (!state) {
@@ -174,7 +174,7 @@ export const normalizeConversationPreferenceState = (
   return normalized;
 };
 
-export const applyConversationPreferenceStateToContact = (
+const applyConversationPreferenceStateToContact = (
   contact: Contact,
   state: ConversationPreferenceState | null | undefined
 ): Contact => {
@@ -436,7 +436,7 @@ const SHARED_TX_REFERENCE_REGEX = new RegExp(
 const isSafeMessageReferencePart = (value: number | undefined): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
-export const encodeCompactMessageReference = (
+const encodeCompactMessageReference = (
   blockNumber?: number,
   logIndex?: number
 ): string | undefined => {
@@ -447,7 +447,7 @@ export const encodeCompactMessageReference = (
   return `${blockNumber.toString(36)}-${logIndex.toString(36)}`;
 };
 
-export const decodeCompactMessageReference = (
+const decodeCompactMessageReference = (
   encodedChunk: string
 ): { blockNumber: number; logIndex: number } | undefined => {
   const match = encodedChunk.trim().match(COMPACT_MESSAGE_REFERENCE_REGEX);
@@ -464,7 +464,7 @@ export const decodeCompactMessageReference = (
   return { blockNumber, logIndex };
 };
 
-export const encodeCompactSharedTxReference = (txHash?: string, blockNumber?: number): string | undefined => {
+const encodeCompactSharedTxReference = (txHash?: string, blockNumber?: number): string | undefined => {
   const normalizedTxHash = txHash?.trim().toLowerCase() ?? '';
   if (!/^0x[a-f0-9]{64}$/.test(normalizedTxHash) || !isSafeMessageReferencePart(blockNumber)) {
     return undefined;
@@ -484,7 +484,7 @@ export const encodeCompactSharedTxReference = (txHash?: string, blockNumber?: nu
   return `x${blockNumber.toString(36)}-${bytesToBase64Url(prefixBytes)}`;
 };
 
-export const decodeCompactSharedTxReference = (
+const decodeCompactSharedTxReference = (
   encodedChunk: string
 ): { blockNumber: number; txHashPrefix: string; normalizedReference: string } | undefined => {
   const match = encodedChunk.trim().match(SHARED_TX_REFERENCE_REGEX);
@@ -570,7 +570,7 @@ const base64UrlToBytes = (value: string): Uint8Array | undefined => {
   }
 };
 
-export const encodeCompactReactionTargetTxHash = (targetTxHash: string): string | undefined => {
+const encodeCompactReactionTargetTxHash = (targetTxHash: string): string | undefined => {
   const normalized = targetTxHash.trim().toLowerCase();
   if (!/^0x[a-f0-9]{64}$/.test(normalized)) {
     return undefined;
@@ -589,7 +589,7 @@ export const encodeCompactReactionTargetTxHash = (targetTxHash: string): string 
   return `~${bytesToBase64Url(bytes)}`;
 };
 
-export const decodeCompactReactionTargetTxHash = (encodedChunk: string): string | undefined => {
+const decodeCompactReactionTargetTxHash = (encodedChunk: string): string | undefined => {
   if (encodedChunk.startsWith('~')) {
     const bytes = base64UrlToBytes(encodedChunk.slice(1));
     if (!bytes || bytes.length !== 32) {
@@ -620,7 +620,7 @@ export const decodeCompactReactionTargetTxHash = (encodedChunk: string): string 
   return `0x${hex}`;
 };
 
-export const encodeCompactReactionTargetReference = (
+const encodeCompactReactionTargetReference = (
   targetTxHash: string,
   targetBlockNumber?: number,
   targetLogIndex?: number
@@ -638,7 +638,7 @@ export const encodeCompactReactionTargetReference = (
   return encodeCompactReactionTargetTxHash(targetTxHash);
 };
 
-export const decodeCompactReactionTargetReference = (
+const decodeCompactReactionTargetReference = (
   encodedChunk: string
 ): { targetTxHash?: string; targetBlockNumber?: number; targetLogIndex?: number } | undefined => {
   if (encodedChunk.startsWith('@')) {
@@ -669,7 +669,7 @@ export const decodeCompactReactionTargetReference = (
   return { targetTxHash };
 };
 
-export const encodeCompactReactionEmoji = (emoji: string): string | undefined => {
+const encodeCompactReactionEmoji = (emoji: string): string | undefined => {
   const normalizedEmoji = normalizeReactionEmoji(emoji);
   if (!normalizedEmoji) {
     return undefined;
@@ -683,7 +683,7 @@ export const encodeCompactReactionEmoji = (emoji: string): string | undefined =>
   return bytesToBase64Url(TEXT_ENCODER.encode(normalizedEmoji));
 };
 
-export const decodeCompactReactionEmoji = (encodedChunk: string): string | undefined => {
+const decodeCompactReactionEmoji = (encodedChunk: string): string | undefined => {
   if (encodedChunk.startsWith('!')) {
     const defaultEmojiIndex = Number.parseInt(encodedChunk.slice(1), 36);
     if (!Number.isFinite(defaultEmojiIndex) || defaultEmojiIndex < 0 || defaultEmojiIndex >= DEFAULT_REACTION_EMOJIS.length) {
@@ -704,7 +704,7 @@ export const decodeCompactReactionEmoji = (encodedChunk: string): string | undef
   }
 };
 
-export const decodeHiddenMetadata = (encodedChunk: string): string | undefined => {
+const decodeHiddenMetadata = (encodedChunk: string): string | undefined => {
   if (!encodedChunk || encodedChunk.length % 8 !== 0) {
     return undefined;
   }
@@ -758,7 +758,7 @@ export const buildMessageWithReactionPayload = (
   return `${REACTION_METADATA_PREFIX}${encodedTargetReference}${REACTION_METADATA_PREFIX}${visibleFallbackText}`;
 };
 
-export const parseMessageReactionPayload = (text: string): { cleanText: string; reaction?: MessageReactionPayload } => {
+const parseMessageReactionPayload = (text: string): { cleanText: string; reaction?: MessageReactionPayload } => {
   if (!text.startsWith(REACTION_METADATA_PREFIX)) {
     return { cleanText: text };
   }
@@ -830,7 +830,7 @@ export const parseMessageReactionPayload = (text: string): { cleanText: string; 
   };
 };
 
-export const decodeHiddenContactName = (encodedChunk: string): string | undefined => {
+const decodeHiddenContactName = (encodedChunk: string): string | undefined => {
   const decoded = decodeHiddenMetadata(encodedChunk);
   if (!decoded) {
     return undefined;
@@ -838,7 +838,7 @@ export const decodeHiddenContactName = (encodedChunk: string): string | undefine
   return normalizeContactName(decoded)?.slice(0, 42);
 };
 
-export const parseContactNamePayload = (text: string): { cleanText: string; contactName?: string } => {
+const parseContactNamePayload = (text: string): { cleanText: string; contactName?: string } => {
   if (!text.startsWith(CONTACT_NAME_METADATA_PREFIX)) {
     return { cleanText: text };
   }
@@ -854,7 +854,7 @@ export const parseContactNamePayload = (text: string): { cleanText: string; cont
   return { cleanText: remaining, contactName };
 };
 
-export const parseBooleanFlag = (value: unknown): boolean | undefined => {
+const parseBooleanFlag = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') {
     return value;
   }
@@ -883,7 +883,7 @@ export const parseBooleanFlag = (value: unknown): boolean | undefined => {
   return undefined;
 };
 
-export const parseConversationPreferenceStateValue = (rawValue: string): ConversationPreferenceState | undefined => {
+const parseConversationPreferenceStateValue = (rawValue: string): ConversationPreferenceState | undefined => {
   const normalizedValue = rawValue.trim();
   if (!normalizedValue) {
     return undefined;
@@ -920,7 +920,7 @@ export const parseConversationPreferenceStateValue = (rawValue: string): Convers
   }
 };
 
-export const parseConversationStatePayloadWithPrefix = (
+const parseConversationStatePayloadWithPrefix = (
   text: string,
   prefix: string
 ): { cleanText: string; conversationState: ConversationPreferenceState } | undefined => {
@@ -966,7 +966,7 @@ export const parseConversationStatePayloadWithPrefix = (
   };
 };
 
-export const parseConversationStatePayload = (
+const parseConversationStatePayload = (
   text: string
 ): { cleanText: string; conversationState?: ConversationPreferenceState } => {
   for (const prefix of CONVERSATION_STATE_METADATA_PREFIXES) {
@@ -978,7 +978,7 @@ export const parseConversationStatePayload = (
   return { cleanText: text };
 };
 
-export const parseMessageReplyPayload = (text: string): {
+const parseMessageReplyPayload = (text: string): {
   cleanText: string;
   replyToText?: string;
   replyToMessageId?: string;
@@ -1084,7 +1084,7 @@ export const parseMessageReplyPayload = (text: string): {
   };
 };
 
-export const parseMessageProfilePayload = (text: string): { cleanText: string; nickname?: string } => {
+const parseMessageProfilePayload = (text: string): { cleanText: string; nickname?: string } => {
   if (text.startsWith(PROFILE_METADATA_PREFIX)) {
     const metadataEnd = text.indexOf(PROFILE_METADATA_PREFIX, PROFILE_METADATA_PREFIX.length);
     if (metadataEnd > PROFILE_METADATA_PREFIX.length) {

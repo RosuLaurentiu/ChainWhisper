@@ -15,7 +15,7 @@ export type TransactionStepsModel = Readonly<{
   steps: readonly Readonly<{ label: string; state: StepState }>[];
 }>;
 
-export const STEP_STATE_TEXT: Record<StepState, string> = { done: 'Complete', active: 'Current step', wallet: 'Waiting for your wallet', next: 'Not started', stopped: 'Stopped' };
+const STEP_STATE_TEXT: Record<StepState, string> = { done: 'Complete', active: 'Current step', wallet: 'Waiting for your wallet', next: 'Not started', stopped: 'Stopped' };
 
 /**
  * Compact step bar (CW-180, CW-183): the step name over one thin bar for each step. The swap panel and the Limit form

@@ -72,7 +72,7 @@ export const buildDirectTradeTerms = (terms: Omit<DirectTradeTerms, 'version'>):
       : undefined
 });
 
-export const encodeDirectTradeTerms = (terms: DirectTradeTerms): string =>
+const encodeDirectTradeTerms = (terms: DirectTradeTerms): string =>
   JSON.stringify({
     version: terms.version,
     maker: terms.maker,
