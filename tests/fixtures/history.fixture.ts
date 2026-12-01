@@ -4,6 +4,8 @@
 import { afterEach, vi } from 'vitest';
 import { AbiCoder, Interface, keccak256, toUtf8Bytes, type Eip1193Provider } from '@coti-io/coti-ethers';
 import { PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT } from '../../src/lib/packedInputDexDailyPriceArtifact';
+import { PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT as CW233_RECORDER_ARTIFACT } from '../../src/lib/cw233DexDailyPriceArtifact';
+import { CW233_BUILD_2_GRAPH } from '../../src/lib/dexV2Deployment';
 import { PACKED_INPUT_DEX_DAILY_PRICE_SOURCE, clearCurrentDexCompletedDayCacheForTests, type CurrentDexDailyPriceConfig, type CurrentDexDailyPriceManifest } from '../../src/lib/currentDexDailyPrice';
 import { makeCurrentReferenceStorage } from './currentReferenceSource.fixture';
 const coder=AbiCoder.defaultAbiCoder(),id=(s:string)=>keccak256(toUtf8Bytes(s));
@@ -14,10 +16,12 @@ export const HISTORY_FIXTURE_DAY=20729n;
 const day=HISTORY_FIXTURE_DAY,hex=(n:bigint|number)=>`0x${BigInt(n).toString(16)}`;
 const observationTypes=['bytes32','bytes32','uint256','address','bytes32','bytes32','bytes32','bytes32','uint256','uint256','uint256','address','address','uint8','uint8','uint256','uint256','uint256','uint256','bytes32','bool'];
 afterEach(()=>{vi.restoreAllMocks();clearCurrentDexCompletedDayCacheForTests();});
-export function makeHistoryFixture(initial:FixtureMode='ready',currentPrice=2n*10n**18n,decimals=18){
+export function makeHistoryFixture(initial:FixtureMode='ready',currentPrice=2n*10n**18n,decimals=18,recorder:'build13'|'cw233'='build13'){
   clearCurrentDexCompletedDayCacheForTests();
   vi.spyOn(Date,'now').mockReturnValue(Number(day*86400n+100n)*1000);
-  const priceSource=PACKED_INPUT_DEX_DAILY_PRICE_SOURCE,artifact=PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT,api=new Interface(artifact.abi);
+  const artifact=recorder==='cw233'?CW233_RECORDER_ARTIFACT:PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT;
+  const priceSource={...PACKED_INPUT_DEX_DAILY_PRICE_SOURCE,graph:recorder==='cw233'?CW233_BUILD_2_GRAPH:PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph,
+    recorderArtifact:artifact.artifactSha256},api=new Interface(artifact.abi);
   const token0=`0x${'33'.repeat(20)}`,token1=`0x${'44'.repeat(20)}`,source=`0x${'22'.repeat(20)}`,address=`0x${'11'.repeat(20)}`,tokenCode='0x60026000',sourceCode='0x60016000',recorderCode=artifact.deployedBytecode;
   const manifest:CurrentDexDailyPriceManifest={sourceGraph:priceSource.graph,recorderArtifact:priceSource.recorderArtifact,chainId:'31337',genesisHash:id('block-0'),address,runtimeHash:keccak256(recorderCode),deployer:`0x${'55'.repeat(20)}`,deploymentBlock:'70',deploymentBlockHash:id('block-70'),deploymentTransactionHash:id('deployment'),source,sourceRuntimeHash:keccak256(sourceCode),releaseId:id('local-release'),market:id('local-market'),pair:keccak256(coder.encode(['uint256','address','address'],[31337,token0,token1])),canonicalId:'1',token0,token1,decimals0:decimals,decimals1:decimals,token0RuntimeHash:keccak256(tokenCode),token1RuntimeHash:keccak256(tokenCode),symbols:['cwTPA','cwTPB']};
   const config:CurrentDexDailyPriceConfig={status:'active',manifest,rpcUrl:'https://local.invalid',finalityLagBlocks:0};
@@ -31,7 +35,7 @@ export function makeHistoryFixture(initial:FixtureMode='ready',currentPrice=2n*1
   const zeroObservation=[`0x${'00'.repeat(32)}`,`0x${'00'.repeat(32)}`,0,`0x${'00'.repeat(20)}`,`0x${'00'.repeat(32)}`,`0x${'00'.repeat(32)}`,`0x${'00'.repeat(32)}`,`0x${'00'.repeat(32)}`,0,0,0,`0x${'00'.repeat(20)}`,`0x${'00'.repeat(20)}`,0,0,0,0,0,0,`0x${'00'.repeat(32)}`,false];
   const currentSource=()=>{
     let o=observation(currentPrice,day*86400n+90n,99n,3n);if(mode==='stale')o=observation(currentPrice,BigInt(header(90n).timestamp),90n,3n,false);if(mode==='suppressed')o=observation(0n,day*86400n+90n,99n,3n,false);if(mode==='unobserved')o=observation(0n,0n,0n,0n,false);
-    const storage=makeCurrentReferenceStorage({...manifest,decimals0:manifest.decimals0,decimals1:manifest.decimals1},o);o[19]=storage.commitment;
+    const storage=makeCurrentReferenceStorage({...manifest,decimals0:manifest.decimals0,decimals1:manifest.decimals1},o,recorder==='build13');o[19]=storage.commitment;
     return{o,storage};
   };
   const getters:Record<string,unknown>={SOURCE_GRAPH:`0x${manifest.sourceGraph}`,SCHEMA:priceSource.schema,POLICY:priceSource.policy,source,sourceRuntime:manifest.sourceRuntimeHash,sourceChain:31337n,releaseId:manifest.releaseId,market:manifest.market,pair:manifest.pair,canonicalId:1n,token0,token1,decimals0:decimals,decimals1:decimals,MAX_PAGE:32n};

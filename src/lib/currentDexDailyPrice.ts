@@ -1,8 +1,9 @@
 import { AbiCoder, Interface, getAddress, keccak256, toUtf8Bytes, type Eip1193Provider } from '@coti-io/coti-ethers';
 import { PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT } from './packedInputDexDailyPriceArtifact';
+import { PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT as CW233_RECORDER_ARTIFACT } from './cw233DexDailyPriceArtifact';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import { readCurrentDexDisplay } from './currentDexDisplay';
-import type { CurrentCheapDexCandidate } from './dexV2Deployment';
+import { CW233_BUILD_2_GRAPH, type CurrentCheapDexCandidate } from './dexV2Deployment';
 import { createPrivateLiquidityHttpProvider } from './privateLiquidityRpc';
 import { readCurrentReferenceSource } from './currentDexReferenceSource';
 
@@ -12,7 +13,7 @@ export const PACKED_INPUT_DEX_DAILY_PRICE_SOURCE = Object.freeze({
   schema: keccak256(toUtf8Bytes('chainwhisper.dex.pool-reference.observation.v1')),
   policy: '0x74c9b7057b20b742b3f0aa5b9ffe142c6a9b78e5ac94963c005a1cad23ac16b1'
 });
-const referencePolicy = (graph: string) => graph === PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph
+const referencePolicy = (graph: string) => graph === PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph || graph === CW233_BUILD_2_GRAPH
   ? PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.policy : fail('History candidate does not match.');
 export type CurrentDexDailyPriceManifest = Readonly<{
   sourceGraph: string; recorderArtifact: string; chainId: string; genesisHash: string;
@@ -89,8 +90,9 @@ const block = (raw: unknown): Block => {
   const r = raw as Record<string, unknown>; return { number: quantity(r.number), hash: hash(r.hash), timestamp: quantity(r.timestamp) };
 };
 const validateManifest = (m: CurrentDexDailyPriceManifest) => {
-  const artifact = PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT;
-  if (m.sourceGraph !== PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph || m.recorderArtifact !== artifact.artifactSha256) fail('History candidate does not match.');
+  const artifact = m.sourceGraph === CW233_BUILD_2_GRAPH ? CW233_RECORDER_ARTIFACT :
+    m.sourceGraph === PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph ? PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT : fail('History candidate does not match.');
+  if (m.recorderArtifact !== artifact.artifactSha256) fail('History candidate does not match.');
   for (const k of ['genesisHash','runtimeHash','deploymentBlockHash','deploymentTransactionHash','sourceRuntimeHash','releaseId','market','pair','token0RuntimeHash','token1RuntimeHash'] as const) hash(m[k]);
   for (const k of ['address','deployer','source','token0','token1'] as const) address(m[k]);
   if (uint(m.chainId) === 0n || uint(m.canonicalId) === 0n) fail('History identity is missing.'); uint(m.deploymentBlock);
@@ -248,7 +250,8 @@ export async function readCurrentDexPublicReference({provider,candidate,pair,fin
   const observe = observeDexPriceRead('data-dex-reference-read');
   try {
   const {candidate:c,key}=resolvePreparedDexScope(candidate);
-  if(key!=='cheap-history'||c.graph!==PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph)fail('Current reference candidate does not match.');
+  if(key!=='cheap-history')fail('Current reference candidate does not match.');
+  referencePolicy(c.graph);
   const display=readCurrentDexDisplay(c);
   const selected=display.pairs.find(row=>currentDexDailyPricePairOrientation(row.tokens.map(token=>token.label) as [string,string],pair)!==0);
   if(!selected)fail('Current reference pair is outside the selected candidate.');
