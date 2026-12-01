@@ -408,4 +408,24 @@ describe('promoted book action consumer (runtime admission mocked)', () => {
     expect(execute).toHaveBeenCalledWith({ kind: 'cancel', orderId: 7 });
     expect(input.ensureTradeFunding).toHaveBeenCalledWith(expect.objectContaining({ requirements: [], tradeSummary: expect.arrayContaining([expect.objectContaining({ label: 'Action', value: expect.stringContaining('return remaining') })]) }));
   });
+  it('reclaims an expired locked Book offer through its referenced runtime with no token funding', async () => {
+    const { item, current, input, execute } = promoted();
+    input.walletAddress = MAKER;
+    const forReference = vi.fn(async () => current);
+    Object.assign(current, { forReference });
+    const expired = { ...item, status: 'expired' as const, privateBook: { ...item.privateBook, offerLocked: true } };
+    await useP2PTradeActions(input).cancelTrade(expired);
+    expect(forReference).toHaveBeenCalledWith({ chainId: expired.v2!.chainId, contractAddress: PRIVATE, orderId: '7' });
+    expect(execute).toHaveBeenCalledExactlyOnceWith({ kind: 'reclaim-expired', orderId: 7 });
+    expect(input.ensureTradeFunding).toHaveBeenCalledWith(expect.objectContaining({ requirements: [], confirmButtonLabel: 'Reclaim funds' }));
+    expect(input.onActionNotice).toHaveBeenCalledWith(expect.objectContaining({ action: 'reclaim-expired', status: 'success', txHash: TX }));
+  });
+  it.each(['wallet', 'lock'] as const)('refuses reclaim when the %s does not match', async fault => {
+    const { item, input, execute } = promoted();
+    input.walletAddress = fault === 'wallet' ? OWNER : MAKER;
+    await useP2PTradeActions(input).cancelTrade({ ...item, status: 'expired',
+      privateBook: { ...item.privateBook, offerLocked: fault === 'wallet' } } as PrivateBookV2ProjectedSnapshot);
+    expect(input.ensureTradeFunding).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
 });

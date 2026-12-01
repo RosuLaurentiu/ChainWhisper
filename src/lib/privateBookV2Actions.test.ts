@@ -85,6 +85,35 @@ describe('promoted private book adapter (wallet dependencies mocked)', () => {
       expect(expected?.format('full')).toBe(fragment.format('full'));
     }
   });
+  it.each(['maker', 'status', 'lock'] as const)('rechecks the expired offer %s before asking the wallet to sign', async fault => {
+    const maker = fault === 'maker' ? target : owner;
+    const tuple = [maker, 1n, 1n, [2n, tokenA, 0n], [1n, tokenB, 0n], [1n, 2n], [false, 0n, 0n],
+      100n, 900n, 1n, 0n, 1n, fault !== 'lock', hash, hash];
+    const getOrderView = vi.fn(async () => [[...tuple], fault === 'status' ? 1n : 4n, hash, 0n, 0n]);
+    mocks.contract.mockReturnValue({ getOrderView });
+    await expect(executePrivateBookV2Action({ capability: {} as never, deployment, action: { kind: 'reclaim-expired', orderId: '1' } }))
+      .rejects.toThrow('This wallet has no locked funds to reclaim for the expired Book offer.');
+    expect(getOrderView).toHaveBeenCalledWith(1n);
+    expect(mocks.binding().readProvider.estimateGas).not.toHaveBeenCalled();
+    expect(mocks.binding().signer.sendTransaction).not.toHaveBeenCalled();
+  });
+  it('sends the exact reclaim and accounts for its receipt without approvals or private inputs', async () => {
+    const tuple = [owner, 1n, 1n, [2n, tokenA, 0n], [1n, tokenB, 0n], [1n, 2n], [false, 0n, 0n],
+      100n, 900n, 1n, 0n, 1n, true, hash, hash];
+    const getOrderView = vi.fn(async () => [[...tuple], 4n, hash, 0n, 0n]);
+    const event = abi.encodeEventLog(abi.getEvent('PrivateOrderStatusChanged')!, [1n, owner, 1, 4, owner, 1n, 2n]);
+    const result = { status: 1, hash, blockNumber: 10, blockHash,
+      logs: [{ ...event, address: target, blockHash, transactionHash: hash, blockNumber: 10, index: 0 }] };
+    const data = abi.encodeFunctionData('reclaimExpiredOrder', [1n]);
+    mocks.contract.mockReturnValue({ getOrderView, reclaimExpiredOrder: async () => ({ hash, chainId: 7082400n,
+      from: owner, to: target, data, value: 0n, wait: async () => result }) });
+    await expect(executePrivateBookV2Action({ capability: {} as never, deployment, action: { kind: 'reclaim-expired', orderId: '1' } }))
+      .resolves.toMatchObject({ action: 'reclaim-expired', orderId: '1', transactionHash: hash });
+    expect(getOrderView).toHaveBeenCalledWith(1n);
+    expect(mocks.binding().signer.sendTransaction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: target, data, value: 0n }));
+    expect(mocks.allowance).not.toHaveBeenCalled();
+    expect(mocks.encrypt).not.toHaveBeenCalled();
+  });
   it('rejects an older runtime before capability, encryption, allowance or send', async () => {
     await expect(executePrivateBookV2Action({ capability: {} as never, deployment: { ...deployment, runtimeBytecodeHash: hash } as never, action: create })).rejects.toThrow(/runtime/);
     expect(mocks.binding).not.toHaveBeenCalled(); expect(mocks.encrypt).not.toHaveBeenCalled(); expect(mocks.allowance).not.toHaveBeenCalled(); expect(mocks.contract).not.toHaveBeenCalled();

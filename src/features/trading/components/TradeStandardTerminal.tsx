@@ -10,7 +10,7 @@ import {
   type TradeAssetPayload,
   type TradeSnapshot
 } from '../../../lib/appShared';
-import { getPrivateBookV2OwnerBudget, getPrivateBookV2Projection } from '../../../lib/privateBookV2Consumer';
+import { canReclaimPrivateBookV2Offer, getPrivateBookV2OwnerBudget, getPrivateBookV2Projection } from '../../../lib/privateBookV2Consumer';
 import { isCurrentP2PBookBudgetAdmitted, type CurrentP2PBookBudgetAdmission } from '../../../lib/currentP2PBinding';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
 import type { P2PActionNoticeSurface } from '../../../lib/p2pActionNotice';
@@ -894,6 +894,19 @@ export default function TradeStandardTerminal({
                   Refuse
                 </button>
               ) : null}
+            </div>
+          ) : canReclaimPrivateBookV2Offer(snapshot, walletAddress) ? (
+            <div className="p2p-terminal-action-state">
+              <strong>Expired offer</strong>
+              <p>Your remaining funds are available to reclaim.</p>
+              <button
+                type="button"
+                className="trade-card-action trade-card-action-counter"
+                onClick={() => cancelTrade(snapshot).catch(() => {})}
+                disabled={!onCotiNetwork || processingTradeActionId === tradeKey}
+              >
+                {processingTradeActionId === tradeKey ? 'Processing...' : 'Reclaim funds'}
+              </button>
             </div>
           ) : refundLabel ? (
             <div className="p2p-terminal-action-state">

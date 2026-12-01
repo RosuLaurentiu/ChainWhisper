@@ -18,7 +18,7 @@ import {
 } from '../../../lib/tradeActionConfirm';
 import { formatWalletFundAmount } from '../../../lib/walletFunds';
 import type { OtcV2ActionRuntime } from '../../../lib/otcV2ActionRuntime';
-import { buildPrivateBookV2FillAction, getPrivateBookV2Projection } from '../../../lib/privateBookV2Consumer';
+import { buildPrivateBookV2FillAction, canReclaimPrivateBookV2Offer, getPrivateBookV2Projection } from '../../../lib/privateBookV2Consumer';
 import { buildPrivateBookV2Review, executePrivateBookV2Review } from '../../../lib/privateBookV2Review';
 import { isPrivateBookV2RuntimeHash, type PrivateBookV2Action } from '../../../lib/privateBookV2Actions';
 import { isDirectTradeSnapshot } from '../../../lib/p2pTradeView';
@@ -146,7 +146,7 @@ export default function useP2PTradeActions({
     }
     const privateBook = getPrivateBookV2Projection(snapshot);
     if (identity.protocol === 'private-v2' &&
-        (Boolean(privateBook) !== (isPrivateBookV2RuntimeHash(deployment.runtimeBytecodeHash)))) {
+        privateBook?.runtimeBytecodeHash.toLowerCase() !== deployment.runtimeBytecodeHash.toLowerCase()) {
       throw new Error('Private book terms do not match the verified runtime. Refresh the order.');
     }
     return Object.freeze({ identity, runtime });
@@ -195,6 +195,7 @@ export default function useP2PTradeActions({
         return undefined;
       }
       const fallback = action === 'budget-visibility' ? 'Failed to change budget visibility.'
+        : action === 'reclaim-expired' ? 'Failed to reclaim expired offer funds.'
         : action === 'decline' ? 'Failed to refuse trade.' : `Failed to ${action} trade.`;
       // A transaction that the wallet sent is never shown as a plain failure (CW-201).
       const unconfirmed = getP2PUnconfirmedSend(error);
@@ -231,10 +232,11 @@ export default function useP2PTradeActions({
       : 0n;
     const confirmed = await executePrivateBookV2Review({ runtime, review, confirm: async details => {
       const visibilityLabel = action.kind === 'budget-visibility' ? action.visible ? 'Publish original budget' : 'Hide budget' : undefined;
+      const reclaimLabel = action.kind === 'reclaim-expired' ? 'Reclaim funds' : undefined;
       await ensureTradeFunding({
-        actionLabel: visibilityLabel ?? (action.kind === 'fill' ? 'fill trade' : 'cancel order'),
-        confirmButtonLabel: visibilityLabel ?? (action.kind === 'fill' ? 'Confirm maximum payment' : 'Cancel order'),
-        confirmTitle: visibilityLabel ?? (action.kind === 'fill' ? 'Review maximum payment' : 'Confirm cancellation'),
+        actionLabel: visibilityLabel ?? reclaimLabel ?? (action.kind === 'fill' ? 'fill trade' : 'cancel order'),
+        confirmButtonLabel: visibilityLabel ?? reclaimLabel ?? (action.kind === 'fill' ? 'Confirm maximum payment' : 'Cancel order'),
+        confirmTitle: visibilityLabel ?? reclaimLabel ?? (action.kind === 'fill' ? 'Review maximum payment' : 'Confirm cancellation'),
         confirmationPolicy: 'always', confirmMessage: details.confirmMessage,
         confirmationStats: details.confirmationStats, tradeSummary: details.tradeSummary,
         requirements: payment > 0n ? [{ asset: snapshot.request, amountWei: payment, reason: 'maximum trade payment' }] : []
@@ -468,14 +470,19 @@ export default function useP2PTradeActions({
   ]);
 
   const cancelTrade = useCallback(async (snapshot: TradeSnapshot) => {
+    const reclaim = snapshot.status === 'expired' && snapshot.v2?.protocol === 'private-v2';
     await runAction({
-      action: 'cancel',
+      action: reclaim ? 'reclaim-expired' : 'cancel',
       snapshot,
       operation: async (markPending) => {
+        if (reclaim && !canReclaimPrivateBookV2Offer(snapshot, walletAddress)) {
+          throw new Error('This wallet has no locked funds to reclaim for the expired Book offer.');
+        }
         rememberTradeTerminalReturn(snapshot.tradeId, undefined, snapshot.escrowContract);
         const v2 = await requireV2(snapshot);
         if (v2.identity.protocol === 'private-v2' && isPrivateBookV2RuntimeHash(v2.runtime.deployments['private-v2'].runtimeBytecodeHash)) {
-          const confirmed = await runPrivateBookReview(v2.runtime, snapshot, { kind: 'cancel', orderId: snapshot.tradeId }, markPending);
+          const confirmed = await runPrivateBookReview(v2.runtime, snapshot,
+            { kind: reclaim ? 'reclaim-expired' : 'cancel', orderId: snapshot.tradeId }, markPending);
           return { txHash: confirmed.transactionHash, refreshDisplay: [() => refreshOneOffV2Trades?.()] };
         }
         const confirmation = buildOtcV2ConfirmationDetails({
@@ -509,7 +516,8 @@ export default function useP2PTradeActions({
     rememberTradeTerminalReturn,
     requireV2,
     runPrivateBookReview,
-    runAction
+    runAction,
+    walletAddress
   ]);
 
   const changePrivateBookBudgetVisibility = useCallback(async (snapshot: TradeSnapshot, visible: boolean) => {

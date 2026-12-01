@@ -385,6 +385,11 @@ export const executePrivateBookV2Action = async ({ capability, deployment, actio
         if (current.status !== 'open' || current.revision !== String(action.expectedRevision) ||
             current.priceTerms.offerAmount !== String(action.terms.priceTerms.offerAmount) || current.priceTerms.requestAmount !== String(action.terms.priceTerms.requestAmount) ||
             current.expiresAt !== '0' && BigInt(current.expiresAt) <= timestamp) throw new Error('The reviewed Book fill is stale.');
+      } else if (action.kind === 'reclaim-expired') {
+        const current = await readPrivateBookV2OrderView({ capability, deployment, orderId: action.orderId, includePublicBudget: false });
+        if (current.maker !== binding.ownerAddress.toLowerCase() || current.status !== 'expired' || !current.offerLocked) {
+          throw new Error('This wallet has no locked funds to reclaim for the expired Book offer.');
+        }
       }
     };
     const send = (step: LinkTradeV2CreationRecord['step'], to: string, data: string, complete: (receipt: unknown) => Promise<void>, value = 0n) =>

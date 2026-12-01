@@ -11,6 +11,7 @@ export type P2PActionNoticeAction =
   | 'create-recurring-order'
   | 'decline'
   | 'fill'
+  | 'reclaim-expired'
   | 'recurring-close'
   | 'recurring-liquidity'
   | 'recurring-update'
@@ -72,6 +73,7 @@ const successMessageByAction: Record<P2PActionNoticeAction, string> = {
   'create-recurring-order': 'Order opened',
   decline: 'Offer refused',
   fill: 'Trade filled',
+  'reclaim-expired': 'Expired offer funds reclaimed',
   'recurring-close': 'Order closed',
   'recurring-liquidity': 'Liquidity changed',
   'recurring-update': 'Order updated',

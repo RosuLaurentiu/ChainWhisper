@@ -16,6 +16,7 @@ export type PrivateBookV2ProjectedSnapshot = TradeSnapshot & Readonly<{
     priceTerms: Readonly<{ offerAmount: string; requestAmount: string }>;
     publicOfferBudget?: string;
     publicBudgetVisibility?: boolean;
+    offerLocked?: boolean;
     ownerBudget?: Readonly<PrivateBookV2AccountSnapshot & { recipient: string }>;
     fillBehavior: 'remaining-at-reviewed-price';
   }>;
@@ -54,6 +55,7 @@ export const projectPrivateBookV2Snapshot = ({ view, deployment, resolveTokenMet
     replacementTradeId: safeNumber(view.replacementOrderId, 'Private replacement order ID') || undefined,
     replacesTradeId: safeNumber(view.replacesOrderId, 'Private replaced order ID') || undefined,
     privateBook: Object.freeze({ runtimeBytecodeHash: deployment.runtimeBytecodeHash,
+      offerLocked: view.offerLocked,
       priceTerms: Object.freeze({ offerAmount: offer.amount, requestAmount: request.amount }),
       ...(view.offerAsset.assetType !== 'private-erc20' ? { publicOfferBudget: privateBookV2Uint(view.offerAsset.publicAmount, 'Public offer budget', PRIVATE_BOOK_V2_AMOUNT_MAX).toString() }
         : published === undefined ? {} : { publicOfferBudget: published }),

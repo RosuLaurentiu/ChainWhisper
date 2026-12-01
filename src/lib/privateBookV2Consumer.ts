@@ -15,6 +15,11 @@ export const getPrivateBookV2Projection = (snapshot: TradeSnapshot): PrivateBook
   return book;
 };
 
+export const canReclaimPrivateBookV2Offer = (snapshot: TradeSnapshot, walletAddress: string): boolean =>
+  snapshot.status === 'expired' && Boolean(walletAddress) &&
+  snapshot.maker.toLowerCase() === walletAddress.toLowerCase() &&
+  getPrivateBookV2Projection(snapshot)?.offerLocked === true;
+
 export const buildPrivateBookV2FillAction = (snapshot: TradeSnapshot, maximumPayment: bigint): Extract<PrivateBookV2Action, { kind: 'fill' }> => {
   const book = getPrivateBookV2Projection(snapshot);
   if (!book || !snapshot.v2?.revision || snapshot.status !== 'open') throw new Error('Refresh the current private book order before filling.');

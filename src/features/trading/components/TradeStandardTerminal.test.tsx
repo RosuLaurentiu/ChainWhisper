@@ -173,6 +173,13 @@ const currentBook: PrivateBookV2ProjectedSnapshot = { ...privateBudgetTrade, esc
     ownerBudget: { orderId: '4', sequence: '2', recipient: maker, totalOfferAmount: '123000000', totalRequestAmount: '246000000', remainingOfferAmount: '61000000' } }
 };
 describe('promoted public-price private book terminal', () => {
+  it('shows a reclaim for an expired locked Book offer only to its maker', () => {
+    const expired = { ...currentBook, status: 'expired' as const, privateBook: { ...currentBook.privateBook, offerLocked: true } };
+    expect(render(expired, { wallet: maker, route: 'mine' })).toContain('>Reclaim funds</button>');
+    expect(render(expired, { wallet: taker, route: 'mine' })).not.toContain('Reclaim funds');
+    expect(render({ ...expired, privateBook: { ...expired.privateBook, offerLocked: false } }, { wallet: maker })).not.toContain('Reclaim funds');
+    expect(render({ ...currentBook, status: 'expired' }, { wallet: maker })).not.toContain('Reclaim funds');
+  });
   it('contextual trade balance controls use the selected trade and stay out of public views', () => {
     expect(render(currentBook, { wallet: maker, balanceContext: true })).toContain('Selected balance sharing 4');
     expect(render(currentBook, { wallet: maker, route: 'public', balanceContext: true })).not.toContain('Selected balance sharing');
