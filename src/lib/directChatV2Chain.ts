@@ -45,6 +45,7 @@ export const DIRECT_CHAT_V2_ABI = [
   'function nicknames(address account) view returns (string)',
   'function participantConversationCount(address account) view returns (uint256)',
   'function getParticipantConversationPage(address account,uint256 beforeIndexExclusive,uint256 limit) view returns (tuple(bytes32 conversationId,address peer,uint64 currentEpoch,uint64 messageCount,uint64 createdAt,uint64 lastMessageAt,uint64 createdBlock,uint64 firstMessageBlock,uint64 lastMessageBlock)[] previews,uint256 nextBeforeIndex)',
+  'function getMyConversationRequestPage(uint256 beforeIndexExclusive,uint256 limit) view returns (bytes32[] requests,uint256 nextBeforeIndex)',
   'function getMyContactSettings(address contact) view returns (bool exists,uint64 revision,tuple(uint256[] value) encryptedSettings)',
   'function deriveMessageAadHash(bytes32 conversationId,uint64 epoch,address sender,address recipient,uint64 senderSequence,bytes12 nonce,uint256 valueSent,uint256 feeTaken) view returns (bytes32)',
   'function createConversation(address peer) returns (bytes32 conversationId)',
@@ -132,6 +133,7 @@ const DIRECT_CHAT_V2_METAMASK_CAPABILITIES = new WeakMap<
 >();
 const VERIFIED_DIRECT_CHAT_V2_DEPLOYMENTS = new WeakSet<object>();
 const VERIFIED_DIRECT_CHAT_V2_PROFILE_SYNC = new WeakMap<object, boolean>();
+const VERIFIED_DIRECT_CHAT_V2_REQUESTS = new WeakSet<object>();
 
 export type DirectChatV2DeploymentManifest = {
   chainId: bigint;
@@ -263,6 +265,11 @@ export type DirectChatV2ConversationPreview = Readonly<{
 
 export type DirectChatV2ConversationPreviewPage = Readonly<{
   previews: readonly DirectChatV2ConversationPreview[];
+  nextBeforeIndex: bigint;
+}>;
+
+export type DirectChatV2RequestPage = Readonly<{
+  requests: readonly Readonly<{ conversationId: string; peer: string }>[];
   nextBeforeIndex: bigint;
 }>;
 
@@ -752,6 +759,7 @@ export const verifyDirectChatV2Contract = async ({
     profileSyncFeatureSupport.push(await contract.supportsFeature(keccak256(toUtf8Bytes(feature))));
   }
   const appWalletSupport = await contract.supportsFeature(keccak256(toUtf8Bytes('APP_WALLET_EXECUTOR')));
+  const hasRequests = await contract.supportsFeature(keccak256(toUtf8Bytes('CONVERSATION_REQUESTS')));
   if (String(version) !== 'ChainWhisperChatV2' || BigInt(protocol) !== 2n) {
     throw new Error('Configured chat contract is not ChainWhisperChatV2 protocol 2.');
   }
@@ -778,6 +786,7 @@ export const verifyDirectChatV2Contract = async ({
   } else if (profileSyncFeatureSupport.some(Boolean)) {
     throw new Error('Configured chat contract exposes only part of the profile and sync feature surface.');
   }
+  if (hasRequests && !hasProfileSync) throw new Error('Chat requests require the verified conversation index.');
   await assertDirectChatV2SnapshotCapability(capability);
   const verifiedDeployment = Object.freeze({
     chainId,
@@ -790,6 +799,7 @@ export const verifyDirectChatV2Contract = async ({
   }
   VERIFIED_DIRECT_CHAT_V2_DEPLOYMENTS.add(verifiedDeployment);
   VERIFIED_DIRECT_CHAT_V2_PROFILE_SYNC.set(verifiedDeployment, hasProfileSync);
+  if (hasRequests) VERIFIED_DIRECT_CHAT_V2_REQUESTS.add(verifiedDeployment);
   return verifiedDeployment;
 };
 
@@ -1064,6 +1074,59 @@ export const readDirectChatV2ConversationPreviewPage = async ({
   }
   resolveDirectChatV2ReadCapability(capability);
   return Object.freeze({ previews: Object.freeze(previews), nextBeforeIndex });
+};
+
+export const readDirectChatV2RequestPage = async ({
+  capability,
+  deployment,
+  beforeIndexExclusive = UINT256_MAX,
+  limit = BigInt(DIRECT_CHAT_V2_MAX_CONVERSATION_PAGE_SIZE)
+}: {
+  capability: DirectChatV2MetaMaskCapability;
+  deployment: VerifiedDirectChatV2Deployment;
+  beforeIndexExclusive?: bigint;
+  limit?: bigint;
+}): Promise<DirectChatV2RequestPage | null> => {
+  const verified = requireVerifiedDeployment(deployment);
+  const { chainId, ownerAddress } = resolveDirectChatV2ReadCapability(capability);
+  if (chainId !== verified.chainId) {
+    throw new Error('Connected COTI chain changed after the Chat V2 deployment was verified.');
+  }
+  if (!VERIFIED_DIRECT_CHAT_V2_REQUESTS.has(verified)) return null;
+  const cursor = normalizeUint256(beforeIndexExclusive, 'Request page cursor');
+  const pageLimit = normalizeUint256(limit, 'Request page limit');
+  if (pageLimit === 0n || pageLimit > BigInt(DIRECT_CHAT_V2_MAX_CONVERSATION_PAGE_SIZE)) {
+    throw new Error(`Request page limit must be between 1 and ${DIRECT_CHAT_V2_MAX_CONVERSATION_PAGE_SIZE}.`);
+  }
+  const contractAddress = verified.contractAddress;
+  const contract = await loadReadContract(contractAddress, capability);
+  const raw = await contract.getMyConversationRequestPage(cursor, pageLimit, { from: ownerAddress });
+  const rawIds = tupleField(raw, 'requests', 0);
+  const nextBeforeIndex = normalizeUint256(tupleField(raw, 'nextBeforeIndex', 1), 'Next request page cursor');
+  if (nextBeforeIndex !== 0n && nextBeforeIndex >= cursor) {
+    throw new Error('Chat contract returned a request page cursor that did not advance.');
+  }
+  if (!Array.isArray(rawIds) || rawIds.length > Number(pageLimit)) {
+    throw new Error('Chat contract returned an invalid request page.');
+  }
+  const ids = rawIds.map((id) => normalizeBytes32(id, 'Request conversation ID'));
+  if (new Set(ids).size !== ids.length) throw new Error('Chat contract returned a duplicate request.');
+
+  const requests = [];
+  for (const conversationId of ids) {
+    resolveDirectChatV2ReadCapability(capability);
+    const conversation = await contract.getConversation(conversationId);
+    const participantA = normalizeAddress(String(tupleField(conversation, 'participantA', 1)), 'Request participant A');
+    const participantB = normalizeAddress(String(tupleField(conversation, 'participantB', 2)), 'Request participant B');
+    const peer = participantA === ownerAddress ? participantB : participantB === ownerAddress ? participantA : null;
+    if (tupleField(conversation, 'exists', 0) !== true || !peer || peer === ownerAddress || peer === contractAddress ||
+      conversationId !== deriveDirectChatV2ConversationId({ chainId, contractAddress, participantA, participantB })) {
+      throw new Error('Chat contract returned a request outside the connected owner pair.');
+    }
+    requests.push(Object.freeze({ conversationId, peer }));
+  }
+  resolveDirectChatV2ReadCapability(capability);
+  return Object.freeze({ requests: Object.freeze(requests), nextBeforeIndex });
 };
 
 export const decryptDirectChatV2SeedEnvelope = async ({

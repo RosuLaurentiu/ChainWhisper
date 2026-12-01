@@ -43,6 +43,7 @@ import {
   readDirectChatV2CanonicalBlock,
   readDirectChatV2ContactSettings,
   readDirectChatV2ConversationPreviewPage,
+  readDirectChatV2RequestPage,
   readDirectChatV2NativeCredit,
   readDirectChatV2Nickname,
   readDirectChatV2Conversation,
@@ -225,7 +226,7 @@ describe('directChatV2Chain', () => {
     ]));
     const { deployment } = await installVerifiedContract(surface);
     expect(deployment.contractAddress).toBe(CHAT.toLowerCase());
-    expect(reads).toBe(17);
+    expect(reads).toBe(18);
     expect(maximumPending).toBe(1);
   });
 
@@ -890,7 +891,7 @@ describe('directChatV2Chain', () => {
       verifyDirectChatV2Contract({ capability, manifest: MANIFEST })
     ).resolves.toEqual(MANIFEST);
     expect(surface.supportsFeature).toHaveBeenCalledTimes(
-      DIRECT_CHAT_V2_REQUIRED_FEATURES.length + DIRECT_CHAT_V2_PROFILE_SYNC_FEATURES.length + 1
+      DIRECT_CHAT_V2_REQUIRED_FEATURES.length + DIRECT_CHAT_V2_PROFILE_SYNC_FEATURES.length + 2
     );
   });
 
@@ -955,6 +956,60 @@ describe('directChatV2Chain', () => {
       nextBeforeIndex: 0n
     });
     expect(getParticipantConversationPage).toHaveBeenCalledWith(ALICE, (1n << 256n) - 1n, 10n);
+  });
+
+  const CONVERSATION_REQUESTS = keccak256(toUtf8Bytes('CONVERSATION_REQUESTS'));
+  const requestSurface = () => ({
+    supportsFeature: vi.fn(async (feature: string) =>
+      REQUIRED_FEATURE_HASHES.has(feature) || PROFILE_SYNC_FEATURE_HASHES.has(feature) || feature === CONVERSATION_REQUESTS),
+    NICKNAME_MAX_BYTES: vi.fn(async () => 32n),
+    MAX_CONVERSATION_PAGE_SIZE: vi.fn(async () => 50n),
+    MAX_CONTACT_SETTINGS_CELLS: vi.fn(async () => 5n),
+    getConversation: vi.fn(async () => existingConversation),
+    getMyConversationRequestPage: vi.fn(async (_before: bigint, _limit: bigint, _overrides: { from: string }) => ({
+      requests: [CONVERSATION_ID], nextBeforeIndex: 0n
+    }))
+  });
+
+  it('uses the owner as caller and follows an empty filtered request page', async () => {
+    const surface = requestSurface();
+    surface.getMyConversationRequestPage.mockResolvedValueOnce({ requests: [], nextBeforeIndex: 32n });
+    const { capability, deployment } = await installVerifiedContract(surface);
+    await expect(readDirectChatV2RequestPage({ capability, deployment, limit: 32n }))
+      .resolves.toEqual({ requests: [], nextBeforeIndex: 32n });
+    await expect(readDirectChatV2RequestPage({ capability, deployment, beforeIndexExclusive: 32n, limit: 32n }))
+      .resolves.toEqual({ requests: [{ conversationId: CONVERSATION_ID, peer: BOB }], nextBeforeIndex: 0n });
+    expect(surface.getMyConversationRequestPage).toHaveBeenNthCalledWith(1, (1n << 256n) - 1n, 32n, { from: ALICE });
+    expect(surface.getMyConversationRequestPage).toHaveBeenNthCalledWith(2, 32n, 32n, { from: ALICE });
+    expect(surface.getConversation).toHaveBeenCalledExactlyOnceWith(CONVERSATION_ID);
+  });
+
+  it('skips the request selector on the selected deployment without request support', async () => {
+    const getMyConversationRequestPage = vi.fn();
+    const { capability, deployment } = await installVerifiedContract({ getMyConversationRequestPage });
+    await expect(readDirectChatV2RequestPage({ capability, deployment })).resolves.toBeNull();
+    expect(getMyConversationRequestPage).not.toHaveBeenCalled();
+  });
+
+  it('rejects a stalled request cursor or a conversation outside the connected owner pair', async () => {
+    const surface = requestSurface();
+    surface.getMyConversationRequestPage.mockResolvedValueOnce({ requests: [], nextBeforeIndex: 8n });
+    surface.getConversation.mockResolvedValueOnce({ ...existingConversation, participantA: CHAT });
+    const { capability, deployment } = await installVerifiedContract(surface);
+    await expect(readDirectChatV2RequestPage({ capability, deployment, beforeIndexExclusive: 8n }))
+      .rejects.toThrow(/cursor/i);
+    await expect(readDirectChatV2RequestPage({ capability, deployment })).rejects.toThrow(/owner pair/i);
+  });
+
+  it('discards the request page if the wallet lease ends during its read', async () => {
+    const surface = requestSurface();
+    const { capability, deployment } = await installVerifiedContract(surface);
+    surface.getMyConversationRequestPage.mockImplementationOnce(async () => {
+      releaseDirectChatV2MetaMaskCapability(capability);
+      return { requests: [CONVERSATION_ID], nextBeforeIndex: 0n };
+    });
+    await expect(readDirectChatV2RequestPage({ capability, deployment })).rejects.toThrow(/capability/i);
+    expect(surface.getConversation).not.toHaveBeenCalled();
   });
 
   it('decrypts one COTI uint128 envelope only after explicit device key recovery', async () => {

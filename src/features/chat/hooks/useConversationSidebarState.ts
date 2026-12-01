@@ -13,6 +13,7 @@ export type DirectChatDiscoveryView = {
   state: 'loading' | 'partial' | 'ready' | 'error';
   refreshing: boolean;
   hasOlder?: boolean;
+  requestPeers?: ReadonlySet<string>;
   error?: string;
 };
 
@@ -22,7 +23,7 @@ export const selectDirectChatDiscoveryView = ({ runtime, scope, privacyReady, vi
   privacyReady: boolean;
   view: DirectChatDiscoveryView | null;
   setupError?: string;
-}): Pick<DirectChatDiscoveryView, 'state' | 'refreshing' | 'error' | 'hasOlder'> | undefined => {
+}): Pick<DirectChatDiscoveryView, 'state' | 'refreshing' | 'error' | 'hasOlder' | 'requestPeers'> | undefined => {
   if (!privacyReady) return undefined;
   if (setupError) return { state: 'error', refreshing: false, error: setupError };
   if (runtime && !runtime.enabled) {

@@ -249,6 +249,14 @@ describe('ContactsSidebar row preview (CW-198)', () => {
   const now = Math.floor(Date.now() / 1000);
   const base = { directDiscoveryState: 'ready' as const, groupDiscoveryState: 'ready' as const };
 
+  it('labels a request while it is pending and privacy is unlocked', () => {
+    const row = { ...base, visibleSortedContacts: [{ address: peer, savedName: 'Dana' }] };
+    const directRequestPeers = new Set([peer]);
+    expect(renderSidebar({ ...row, hasAesReady: true, directRequestPeers })).toContain('Message request');
+    expect(renderSidebar({ ...row, hasAesReady: true, directRequestPeers: new Set() })).not.toContain('Message request');
+    expect(renderSidebar({ ...row, hasAesReady: false, directRequestPeers })).not.toContain('Message request');
+  });
+
   it('shows the last message and its time, and skips a reaction', () => {
     const markup = renderSidebar({
       ...base,

@@ -952,7 +952,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
   const [directChatV2InitialRead, setDirectChatV2InitialRead] = useState<DirectChatV2Runtime | null>(null);
   const [directChatV2SetupFailure, setDirectChatV2SetupFailure] = useState<BrowserRuntimeSetupFailure | null>(null);
   const [directChatV2DiscoveryView, setDirectChatV2DiscoveryView] = useState<DirectChatDiscoveryView | null>(null);
-  const directChatV2DiscoveryRefreshRef = useRef<(() => void) | null>(null);
+  const directChatV2DiscoveryRefreshRef = useRef<((requestPeer?: string) => void) | null>(null);
   const directChatV2LoadOlderContactsRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     const provider = browserWalletSession?.provider;
@@ -1279,6 +1279,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
             const pendingPeers = directChatV2PendingPeerHintsRef.current[ownerKey] ?? new Set<string>();
             pendingPeers.add(update.contactKey.toLowerCase());
             directChatV2PendingPeerHintsRef.current[ownerKey] = pendingPeers;
+            directChatV2DiscoveryRefreshRef.current?.(update.contactKey);
           },
           onFailure: (update) => {
             if (!isPrivateScopeCurrent()) return;
@@ -2387,6 +2388,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     let previewsWakeRequested = false;
     let previewsOlderRequested = false;
     let olderConversationCursor: bigint | undefined;
+    let olderRequestCursor: bigint | undefined;
     let conversationIndexGeneration = 0;
     let hintHealthy = false;
     let stopHintStatus: (() => void) | undefined;
@@ -2399,12 +2401,15 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     const unreadWatcherPending = new Set<string>();
     const seenPreviews = new Map<string, string>();
     const discoveredPeers = new Set<string>();
+    const requestPeers = new Set<string>();
+    const indexedPeers = new Set<string>();
+    const hasOlder = () => (olderConversationCursor ?? 0n) > 0n || (olderRequestCursor ?? 0n) > 0n;
     const shouldContinue = () => !disposed && runtime.isCurrent();
     const publishDirectDiscovery = (state: DirectChatDiscoveryView['state'], refreshing: boolean, error?: string) => {
       if (!shouldContinue() || !ownerAesReady) return;
       setDirectChatV2DiscoveryView(previous => shouldContinue()
         ? { runtime, scope: directChatV2DiscoveryScope, state, refreshing, error,
-          hasOlder: olderConversationCursor !== undefined && olderConversationCursor > 0n } : previous);
+          hasOlder: hasOlder(), requestPeers: new Set(requestPeers) } : previous);
     };
     const clearPeerTimer = (peerKey: string) => {
       const timer = timers.get(peerKey);
@@ -2560,28 +2565,48 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         scheduleConversationPreviews(1_000);
         return;
       }
-      older = (older || previewsOlderRequested) && olderConversationCursor !== undefined && olderConversationCursor > 0n;
+      older = (older || previewsOlderRequested) && hasOlder();
       previewsOlderRequested = false;
       previewsInFlight = true;
       if (!older) previewsWakeRequested = false;
       publishDirectDiscovery('loading', true);
       try {
-        const beforeIndexExclusive = older ? olderConversationCursor : undefined;
         const indexGeneration = conversationIndexGeneration;
-        const page = await runtime.session.listConversations(beforeIndexExclusive, 32n);
-        if (!shouldContinue() || indexGeneration !== conversationIndexGeneration) return;
-        const peers = page.previews.map(({ peer }) => peer);
-        if (peers.length > 0) {
-          setContacts((previous) => mergeUniqueContacts(previous, peers));
+        if (!older || (olderConversationCursor ?? 0n) > 0n) {
+          const beforeIndexExclusive = older ? olderConversationCursor : undefined;
+          const page = await runtime.session.listConversations(beforeIndexExclusive, 32n);
+          if (!shouldContinue() || indexGeneration !== conversationIndexGeneration) return;
           for (const preview of page.previews) {
+            const peerKey = preview.peer.toLowerCase();
+            indexedPeers.add(peerKey);
+            requestPeers.delete(peerKey);
             if (rememberDirectChatV2Preview(seenPreviews, preview)) rememberIncomingPeer(preview.peer, false, true);
           }
+          const peers = page.previews.map(({ peer }) => peer);
+          if (peers.length > 0) setContacts((previous) => shouldContinue() ? mergeUniqueContacts(previous, peers) : previous);
+          // Refresh the newest page without resetting an already advanced older cursor.
+          if (older || olderConversationCursor === undefined || page.nextBeforeIndex < olderConversationCursor) {
+            olderConversationCursor = page.nextBeforeIndex;
+          }
         }
-        // Refresh the newest page without resetting an already advanced older cursor.
-        if (older || olderConversationCursor === undefined || page.nextBeforeIndex < olderConversationCursor) {
-          olderConversationCursor = page.nextBeforeIndex;
+        if (!older || (olderRequestCursor ?? 0n) > 0n) {
+          const requestPage = await runtime.session.listRequests(older ? olderRequestCursor : undefined, 32n);
+          if (!shouldContinue() || indexGeneration !== conversationIndexGeneration) return;
+          if (requestPage) {
+            if (!older && requestPage.nextBeforeIndex === 0n) requestPeers.clear();
+            const peers = requestPage.requests.map(({ peer }) => peer);
+            for (const peer of peers) {
+              const peerKey = peer.toLowerCase();
+              if (!indexedPeers.has(peerKey)) requestPeers.add(peerKey);
+              rememberIncomingPeer(peer, false);
+            }
+            if (peers.length > 0) setContacts((previous) => shouldContinue() ? mergeUniqueContacts(previous, peers) : previous);
+            if (older || olderRequestCursor === undefined || requestPage.nextBeforeIndex < olderRequestCursor) {
+              olderRequestCursor = requestPage.nextBeforeIndex;
+            }
+          }
         }
-        publishDirectDiscovery(olderConversationCursor === 0n ? 'ready' : 'partial', false);
+        publishDirectDiscovery(hasOlder() ? 'partial' : 'ready', false);
         setDirectChatV2InitialRead(runtime);
         scheduleConversationPreviews(pollDelay());
       } catch (error) {
@@ -2628,6 +2653,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
           seenPreviews.clear();
           conversationIndexGeneration += 1;
           olderConversationCursor = undefined;
+          olderRequestCursor = undefined;
+          requestPeers.clear();
+          indexedPeers.clear();
+          publishDirectDiscovery('loading', true);
           scheduleConversationPreviews(0);
           for (const contact of contactsRef.current) {
             if (isWalletAddress(contact.address)) schedulePeer(contact.address, 0);
@@ -2645,9 +2674,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
       }
     };
 
-    const requestDiscoveryRefresh = () => {
+    const requestDiscoveryRefresh = (requestPeer?: string) => {
       if (!shouldContinue() || !ownerAesReady) return;
-      scheduleDiscovery(0);
+      if (requestPeer && !requestPeers.has(requestPeer.toLowerCase())) return;
+      if (!requestPeer) scheduleDiscovery(0);
       previewsWakeRequested = true;
       scheduleConversationPreviews(0);
     };
@@ -4921,6 +4951,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
             directDiscoveryState={selectedDirectDiscovery?.state}
             directDiscoveryError={selectedDirectDiscovery?.error}
             hasOlderContacts={selectedDirectDiscovery?.hasOlder}
+            directRequestPeers={selectedDirectDiscovery?.requestPeers}
             refreshingContacts={selectedDirectDiscovery?.refreshing ?? false}
             canRefreshContacts={directChatV2Runtime?.enabled === true && !directChatV2SetupError}
             syncingGroups={groupChatV2Refreshing}

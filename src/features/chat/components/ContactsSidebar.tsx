@@ -22,6 +22,7 @@ type ContactsSidebarProps = {
   directDiscoveryState?: 'loading' | 'partial' | 'ready' | 'error';
   directDiscoveryError?: string;
   hasOlderContacts?: boolean;
+  directRequestPeers?: ReadonlySet<string>;
   refreshingContacts: boolean;
   canRefreshContacts: boolean;
   groupDiscoveryState?: 'loading' | 'ready' | 'error';
@@ -74,6 +75,7 @@ function ContactsSidebar({
   directDiscoveryState = 'loading',
   directDiscoveryError,
   hasOlderContacts,
+  directRequestPeers,
   refreshingContacts,
   canRefreshContacts,
   groupDiscoveryState,
@@ -256,6 +258,7 @@ function ContactsSidebar({
           ) : (
             visibleSortedContacts.map((contact) => {
               const normalizedAddress = contact.address.toLowerCase();
+              const isRequest = hasAesReady && directRequestPeers?.has(normalizedAddress);
               const isActive = activeContact?.toLowerCase() === normalizedAddress;
               const conversationStatePending = isConversationStateSyncPending(contact.address);
               const isHidden = Boolean(contact.hidden || contact.muted);
@@ -303,9 +306,10 @@ function ContactsSidebar({
                           ) : null}
                         </div>
                       </AppTooltip>
-                      {previewTime || hasUnread || isHidden ? (
+                      {previewTime || hasUnread || isHidden || isRequest ? (
                         <div className="contact-row-side">
                           {previewTime ? <span className="contact-row-time">{previewTime}</span> : null}
+                          {isRequest ? <span className="contact-row-time">Message request</span> : null}
                           {hasUnread ? (
                             <span className="contact-unread-mark" aria-label="Unread messages">New</span>
                           ) : isHidden ? (

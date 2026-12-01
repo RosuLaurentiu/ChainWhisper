@@ -12,6 +12,7 @@ import {
   readDirectChatV2Conversation,
   readDirectChatV2ConversationMessageCountAtBlock,
   readDirectChatV2ConversationPreviewPage,
+  readDirectChatV2RequestPage,
   readDirectChatV2EpochKey,
   readDirectChatV2IncomingMessageLogPage,
   readDirectChatV2LatestBlockNumber,
@@ -30,6 +31,7 @@ import {
   withdrawDirectChatV2NativeCredit,
   type DirectChatV2ConversationLookup,
   type DirectChatV2ConversationPreviewPage,
+  type DirectChatV2RequestPage,
   type DirectChatV2ConversationSnapshot,
   type DirectChatV2ContactSettings,
   type DirectChatV2ContactSettingsSnapshot,
@@ -123,6 +125,7 @@ export type DirectChatV2SessionController = {
     settings: DirectChatV2ContactSettings
   ) => Promise<DirectChatV2ContactSettingsSnapshot>;
   listConversations: (beforeIndexExclusive?: bigint, limit?: bigint) => Promise<DirectChatV2ConversationPreviewPage>;
+  listRequests: (beforeIndexExclusive?: bigint, limit?: bigint) => Promise<DirectChatV2RequestPage | null>;
   incomingHistory: () => Promise<DirectChatV2IncomingHistoryAccess>;
   history: (peer: string) => Promise<DirectChatV2HistoryAccess | null>;
   readNativeCredit: () => Promise<bigint>;
@@ -828,6 +831,14 @@ export const createDirectChatV2Session = ({
           ...(beforeIndexExclusive === undefined ? {} : { beforeIndexExclusive }),
           ...(limit === undefined ? {} : { limit })
         })
+      );
+    },
+
+    listRequests: async (beforeIndexExclusive, limit) => {
+      const capability = await requireOwnerReadCapability(false);
+      const deployment = await verifiedDeploymentFor(capability);
+      return runReadCapabilityOperation(capability, () =>
+        readDirectChatV2RequestPage({ capability, deployment, beforeIndexExclusive, limit })
       );
     },
 
