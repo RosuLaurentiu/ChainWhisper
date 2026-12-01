@@ -44,11 +44,11 @@ describe('Privacy Portal panel (CW-199)', () => {
   it('names the selected pair and offers Connect wallet when no wallet is connected', () => {
     const html = renderToStaticMarkup(<TokenSwapPage {...props} walletAddress="" onConnectWallet={() => {}} />);
     const pair = `${props.selectedPair.publicToken.symbol} / ${props.selectedPair.privateToken.symbol}`;
-    expect(html).toContain(`<h2 id="privacy-connection-title">${pair}</h2>`);
+    expect(html).toContain(`Connect your wallet to convert ${pair}.`);
+    expect(html).toContain('wallet-needed-notice');
     expect(html).toContain('>Connect wallet</button>');
-    expect(html).toContain('Connect a wallet to view balances and convert.');
     expect(renderToStaticMarkup(<TokenSwapPage {...props} walletAddress="" />))
-      .toContain('Connect a wallet in the header to view balances and convert.');
+      .toContain(`Connect your wallet to convert ${pair}. Use the wallet control in the header.`);
   });
 
   it('shows the lock message once and nothing when privacy is unlocked', () => {

@@ -3,6 +3,7 @@ import { readCurrentDexDisplay } from '../../../lib/currentDexDisplay';
 import { resolveBrowserWalletPrivacyState, type SharedWalletSession } from '../../../lib/walletSession';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import PrivacyLockedNotice from '../../../shared/components/PrivacyLockedNotice';
+import WalletNeededNotice from '../../../shared/components/WalletNeededNotice';
 import { RefreshCw } from 'lucide-react';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
@@ -43,7 +44,7 @@ export default function CurrentOwnedPoolPositions({session,candidateKey='cheap-h
     {/* CW-185: one top row: the Manage views, the count and the refresh icon. */}
     <div className="dex-owner-list-toolbar">{managementNavigation?<h2 className="sr-only">Manage</h2>:null}{managementNavigation}<span>{current?.inventory ? `${current.inventory.positions.length} position${current.inventory.positions.length===1?'':'s'}` : null}</span>
     <AppTooltip text="Refresh positions"><button type="button" className="dex-v2-swap-check" aria-label="Refresh owned liquidity positions" disabled={!connected||!privacyReady||disabled||current?.state==='loading'} onClick={()=>setRefresh(value=>value+1)}><RefreshCw size={16} aria-hidden="true"/><span className="sr-only">{current?.state==='loading'?'Loading…':'Refresh positions'}</span></button></AppTooltip></div>
-    {!connected?<p>Connect your wallet to see your positions.</p>:!privacyReady?<PrivacyLockedNotice message="Your positions are locked." disabled={disabled} onUnlock={session?.actions?.unlockPrivacy?()=>session.actions!.unlockPrivacy():undefined}/>:
+    {!connected?<WalletNeededNotice message="Connect your wallet to see your positions." onConnect={session?.actions?.connectBrowserWallet?()=>session.actions!.connectBrowserWallet(session.browserWalletId||undefined):undefined}/>:!privacyReady?<PrivacyLockedNotice message="Your positions are locked." disabled={disabled} onUnlock={session?.actions?.unlockPrivacy?()=>session.actions!.unlockPrivacy():undefined}/>:
       current?.state==='loading'?<p role="status">Loading your positions…</p>:current?.state==='error'?<p role="alert">Could not load positions. Refresh to try again.</p>:null}
     <div className="dex-owner-list-items">{current?.inventory?.positions.map(position=>{const selected=selectedId===position.positionId.toString(),pair=pairName(position.poolTokens);return <button type="button" className="dex-owner-item" key={position.positionId.toString()} aria-label={`Open liquidity NFT ${position.positionId}`}
       aria-pressed={selected} disabled={disabled} onClick={()=>onSelect(position.positionId)}><span className="dex-owner-item-title">{pair??`Position #${position.positionId.toString()}`}</span><span className="dex-owner-item-meta">{pair?`Position #${position.positionId.toString()}`:'Liquidity position'}</span>{selected&&selectedSummary?<span className="dex-owner-item-amounts">{selectedSummary}</span>:null}<span className="dex-owner-status" data-state={['pending','active','paused','pending','closed'][Number(position.status)]}>{['None','Active','Paused','Needs privacy activation','Closed'][Number(position.status)]}</span></button>;})}</div>

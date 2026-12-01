@@ -28,6 +28,7 @@ import CurrentOwnedPoolPositions from './CurrentOwnedPoolPositions';
 import { currentPoolVerificationMessage, isReviewableTopUpFailure } from '../../../lib/currentDexPoolProofError';
 import { currentPositionReviewFor, readCurrentPositionReviews } from '../../../lib/currentDexPositionReview';
 import { usesTransactionScopedPoolSnapshots } from '../../../lib/currentDexSnapshotAdmission';
+import WalletNeededNotice from '../../../shared/components/WalletNeededNotice';
 import { currentDexPendingStorage, readCurrentDexPendingAttempt, heldPoolSnapshotRefreshEligible, isReviewedPoolPreview, CURRENT_POOL_REFRESH_ATTEMPT_KEY } from '../../../lib/currentDexPendingAttempt';
 type Capability=Awaited<ReturnType<typeof issueCurrentDexPoolPositionCapability>>;
 type Sender=Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexSubmissionCapability']>>>;
@@ -515,7 +516,7 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
   return <section className="dex-v2-test-form dex-v2-current-pool-positions dex-owner-workspace" aria-busy={busy} aria-label="Current liquidity NFT positions">
     <div className="dex-owner-split"><section className="dex-owner-index" aria-label="Position list">
     {!managementNavigation?<header className="dex-owner-heading"><h2>Your positions</h2><p>Select a position to view and manage it.</p></header>:null}
-    {!connected&&!ownedDiscovery?<p>Connect your wallet to see your positions.</p>:null}
+    {!connected&&!ownedDiscovery?<WalletNeededNotice message="Connect your wallet to see your positions." onConnect={sharedWalletSession?.actions?.connectBrowserWallet?()=>sharedWalletSession.actions!.connectBrowserWallet(sharedWalletSession.browserWalletId||undefined):undefined}/>:null}
     {ownedDiscovery?<CurrentOwnedPoolPositions managementNavigation={managementNavigation} session={sharedWalletSession} candidateKey={candidateKey} visible={visible} refreshToken={ownedRefresh} selectedId={id} disabled={busy||topUpOpen}
       onSelect={positionId=>{setId(positionId.toString());setProducerHash('');setSnapshot(null);setExitPreview(null);void read(positionId);}} selectedSummary={positionSummary}/>:null}
     <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find a position by ID</summary><label>Position NFT ID<input aria-label="Liquidity NFT ID" inputMode="numeric" value={id} disabled={busy||topUpOpen} onChange={event=>setId(event.target.value)}/></label>

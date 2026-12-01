@@ -16,8 +16,8 @@ test.describe('Privacy Portal', () => {
     await expect(page.getByText('Legacy pWISP recovery', { exact: true })).toHaveCount(0);
 
     await tokenButtons.first().click();
-    const connectionCard = page.locator('.privacy-connection-card');
-    await expect(connectionCard.getByRole('heading', { name: 'WISP / pWISP', exact: true })).toBeVisible();
+    const connectionCard = page.locator('.wallet-needed-notice');
+    await expect(connectionCard).toContainText('Connect your wallet to convert WISP / pWISP.');
     await connectionCard.getByRole('button', { name: 'Connect wallet', exact: true }).click();
 
     await expect(page.getByText('This pair is provided by ChainWhisper, not an official COTI bridge.')).toBeVisible();

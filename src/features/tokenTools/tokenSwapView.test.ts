@@ -331,8 +331,7 @@ describe('TokenSwapPage', () => {
       onOpenHelp: () => {}
     }));
 
-    expect(disconnectedHtml).toMatch(/<h2[^>]*>COTI \/ p\.COTI<\/h2>/);
-    expect(disconnectedHtml).toContain('Connect a wallet in the header to view balances and convert.');
+    expect(disconnectedHtml).toContain('Connect your wallet to convert COTI / p.COTI. Use the wallet control in the header.');
     expect(disconnectedHtml).toContain('COTI / p.COTI');
     expect(disconnectedHtml).not.toContain('class="swap-flow"');
     expect(disconnectedHtml).not.toContain('class="connect-btn swap-action-btn"');

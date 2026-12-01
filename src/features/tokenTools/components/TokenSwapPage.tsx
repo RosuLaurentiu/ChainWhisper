@@ -21,6 +21,7 @@ import type { AppHelpReason } from '../../../lib/appHelpLaunch';
 import type { ChainWhisperWispStage } from '../../../lib/wispPrivacyBridge';
 import { moveFocusWithin } from '../../../shared/components/a11y';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
+import WalletNeededNotice from '../../../shared/components/WalletNeededNotice';
 
 export type WispRecoveryView = {
   open: boolean;
@@ -780,37 +781,10 @@ export default function TokenSwapPage({
           </aside>
 
           {!walletAddress ? (
-            <section className="swap-card privacy-connection-card" aria-labelledby="privacy-connection-title">
-              <span className="privacy-connection-icon" aria-hidden="true">
-                {wispSelected ? <WispIcon /> : <TokenIcon pair={selectedPair} />}
-              </span>
-              <div className="privacy-connection-copy">
-                <h2 id="privacy-connection-title">{selectedPairName}</h2>
-                <p>
-                  {onConnectWallet
-                    ? 'Connect a wallet to view balances and convert.'
-                    : 'Connect a wallet in the header to view balances and convert.'}
-                </p>
-                <p className="privacy-connection-route">
-                  {wispSelected ? 'ChainWhisper bridge' : 'Official COTI bridge'} · 1:1 before portal fee
-                </p>
-              </div>
-              <div className="privacy-connection-actions">
-                {onConnectWallet ? (
-                  <button type="button" className="privacy-connection-connect" onClick={onConnectWallet}>
-                    Connect wallet
-                  </button>
-                ) : null}
-                {onOpenHelp ? (
-                  <button
-                    type="button"
-                    className="app-help-context-link privacy-connection-help"
-                    onClick={() => onOpenHelp('wallet-needed')}
-                  >
-                    Get help
-                  </button>
-                ) : null}
-              </div>
+            // CW-230: the Portal uses the shared wallet-needed row, in the centre of the empty panel.
+            <section className="wallet-needed-page" aria-label="Wallet needed">
+              <WalletNeededNotice page message={`Connect your wallet to convert ${selectedPairName}.`} onConnect={onConnectWallet}
+                onHelp={onOpenHelp ? () => onOpenHelp('wallet-needed') : undefined} />
             </section>
           ) : wispSelected && recovery ? (
             <WispConversionCard

@@ -76,8 +76,7 @@ describe('Offers navigation and units', () => {
   };
   it('shows a neutral Wallet needed note without a wallet session and keeps the error box for load failures', () => {
     const waiting = offersMarkup(P2P_WALLET_REQUIRED_MESSAGE);
-    expect(waiting).toContain('class="p2p-offers-empty is-note" role="status"');
-    expect(waiting).toContain('<strong>Wallet needed</strong>');
+    expect(waiting).toContain('wallet-needed-notice" role="status"');
     expect(waiting).toContain(P2P_WALLET_REQUIRED_MESSAGE);
     expect(waiting).not.toContain('Offers could not be loaded');
     const failed = offersMarkup('Offer book read failed.');
@@ -91,7 +90,7 @@ describe('Offers navigation and units', () => {
     const waiting = offersMarkup(P2P_WALLET_REQUIRED_MESSAGE, connect);
     expect(waiting).toContain('>Connect wallet</button>');
     expect(waiting).not.toContain('Try again');
-    expect(offersMarkup(P2P_WALLET_REQUIRED_MESSAGE)).toContain('Try again');
+    expect(offersMarkup(P2P_WALLET_REQUIRED_MESSAGE)).toContain('Use the wallet control in the header.');
     const failed = offersMarkup('Offer book read failed.', connect);
     expect(failed).toContain('Try again');
     expect(failed).not.toContain('Connect wallet');

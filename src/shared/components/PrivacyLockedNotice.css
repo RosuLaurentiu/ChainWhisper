@@ -56,3 +56,19 @@
 .app-shell-trades .p2p-my-trades-section > .privacy-locked-notice {
   margin: 8px 14px;
 }
+
+/* CW-230: the wallet-needed notice has the same row. Both notices use the common 4 px corner. */
+:root body .app-shell :is(.privacy-locked-notice, .wallet-needed-notice) { border-radius: 4px; }
+:root body .app-shell .wallet-needed-notice > button.wallet-needed-notice-help {
+  border-color: var(--border-default, #424854);
+  background: transparent;
+  color: var(--text-secondary, #c2c7d2);
+}
+:root body .app-shell .wallet-needed-notice > button.wallet-needed-notice-help:hover { border-color: #a17bdf; background: transparent; color: #fff; }
+/* A page that needs a wallet shows the row in the centre of its empty area. */
+:root body .app-shell .wallet-needed-notice-page { width: min(560px, calc(100% - 24px)); margin: 0; }
+:root body .app-shell .wallet-needed-page { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 0; height: 100%; padding: 12px; border: 0; background: transparent; box-shadow: none; }
+/* The row keeps its frame and type size inside every panel, also where a panel resets its children. */
+:root body .app-shell .wallet-needed-notice { margin: 8px 0; padding: 12px 14px !important; border: 1px dashed var(--border-default, #424854) !important; font-size: 0.8125rem !important; }
+:root body .app-shell .wallet-needed-notice > p { margin: 0; font-size: inherit; color: inherit; }
+:root body .app-shell .wallet-needed-notice-page { width: min(640px, calc(100% - 24px)); margin: 0; }

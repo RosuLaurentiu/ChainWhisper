@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight, Link2, LockKeyhole, SlidersHorizontal } from 'lucide-react';
+import WalletNeededNotice from '../../../shared/components/WalletNeededNotice';
 import type { TradeSnapshot } from '../../../lib/appShared';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
 import type { TradeTokenPresetKey } from '../../../lib/appHelpers';
@@ -231,13 +232,14 @@ export default function OtcOffersPanel({
               <span>Checking the current pair without changing your trade direction.</span>
             </div>
           ) : null}
-          {visibleCandidates.length === 0 && !loadingOffers && offersError ? (
-            <div className={isP2PWalletRequiredMessage(offersError) ? 'p2p-offers-empty is-note' : 'p2p-offers-empty is-error'} role={isP2PWalletRequiredMessage(offersError) ? 'status' : 'alert'}>
-              <strong>{isP2PWalletRequiredMessage(offersError) ? 'Wallet needed' : 'Offers could not be loaded'}</strong>
+          {/* CW-230: a missing wallet shows the shared wallet-needed row, not a load error. */}
+          {visibleCandidates.length === 0 && !loadingOffers && offersError && isP2PWalletRequiredMessage(offersError)
+            ? <WalletNeededNotice message={offersError} onConnect={onConnectWallet} /> : null}
+          {visibleCandidates.length === 0 && !loadingOffers && offersError && !isP2PWalletRequiredMessage(offersError) ? (
+            <div className="p2p-offers-empty is-error" role="alert">
+              <strong>Offers could not be loaded</strong>
               <span>{offersError}</span>
-              {isP2PWalletRequiredMessage(offersError) && onConnectWallet
-                ? <button type="button" onClick={onConnectWallet}>Connect wallet</button>
-                : <button type="button" onClick={onRetryOffers}>Try again</button>}
+              <button type="button" onClick={onRetryOffers}>Try again</button>
             </div>
           ) : null}
           {visibleCandidates.length === 0 && !loadingOffers && !offersError && selectedOfferIsMissing ? (
