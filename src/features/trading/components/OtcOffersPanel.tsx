@@ -178,7 +178,7 @@ export default function OtcOffersPanel({
               data-swap-mode={mode}
               disabled={!linkedActionModes[resolveCanonicalTradeActionSide(mode, priceDisplayInverted)]}
             >
-              {mode === 'buy' ? 'Buy' : 'Sell'}
+              {mode === 'buy' ? 'Buy' : 'Sell'} {displayedBaseSymbol}
             </AppTab>
           ))}
         </AppTabList>
