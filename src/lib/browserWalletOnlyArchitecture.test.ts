@@ -442,12 +442,16 @@ describe('browser-wallet-only architecture boundary', () => {
     );
   });
 
-  it('restores Direct Chat V2 contacts from the canonical participant conversation index', () => {
+  it('keeps canonical Direct Chat V2 contacts distinct from incoming requests', () => {
     const app = readFileSync(join(SRC_ROOT, 'App.tsx'), 'utf8');
+    const discovery = app.slice(app.indexOf('const discoverKnownConversations ='), app.indexOf('const discoverIncoming ='));
 
-    expect(app).toMatch(
-      /const discoverKnownConversations = async \(older = false\) => \{[\s\S]*?!ownerAesReady[\s\S]*?runtime\.session\.listConversations\(beforeIndexExclusive, 32n\)[\s\S]*?mergeUniqueContacts\(previous, peers\)[\s\S]*?if \(rememberDirectChatV2Preview\(seenPreviews, preview\)\) rememberIncomingPeer\(preview.peer, false, true\)/u
-    );
+    expect(discovery).toMatch(/async \(older = false\) => \{\s*if \(!shouldContinue\(\) \|\| !ownerAesReady\) return;/u);
+    expect(discovery).toMatch(/await runtime\.session\.listConversations\(beforeIndexExclusive, 32n\);\s*if \(!shouldContinue\(\) \|\| indexGeneration !== conversationIndexGeneration\) return;/u);
+    expect(discovery).toMatch(/indexedPeers\.add\(peerKey\);\s*requestPeers\.delete\(peerKey\);\s*if \(rememberDirectChatV2Preview\(seenPreviews, preview\)\) rememberIncomingPeer\(preview.peer, false, true\);[\s\S]*?mergeUniqueContacts\(previous, peers\)/u);
+    expect(discovery).toMatch(/await runtime\.session\.listRequests\(older \? olderRequestCursor : undefined, 32n\);\s*if \(!shouldContinue\(\) \|\| indexGeneration !== conversationIndexGeneration\) return;/u);
+    expect(discovery).toMatch(/if \(!indexedPeers\.has\(peerKey\)\) requestPeers\.add\(peerKey\);\s*rememberIncomingPeer\(peer, false\);/u);
+    expect(discovery).toMatch(/if \(older \|\| olderRequestCursor === undefined \|\| requestPage\.nextBeforeIndex < olderRequestCursor\) \{\s*olderRequestCursor = requestPage\.nextBeforeIndex;/u);
   });
 
   it('gives initial Chat/DEX reads priority without deferring their own discovery', () => {
@@ -502,14 +506,17 @@ describe('browser-wallet-only architecture boundary', () => {
       directPolling.indexOf('const discoverIncoming ='));
     expect(previews.includes('previewsOlderRequested ||= older;')).toBe(true);
     expect(/if \(previewsInFlight\) \{ previewsWakeRequested = true; return; \}\s*if \(chatReadDeferredRef.current\) \{\s*scheduleConversationPreviews\(1_000\);\s*return;\s*\}/u.test(previews)).toBe(true);
-    expect(/older = \(older \|\| previewsOlderRequested\) && olderConversationCursor !== undefined && olderConversationCursor > 0n;\s*previewsOlderRequested = false;/u.test(previews)).toBe(true);
+    expect(directPolling).toContain('const hasOlder = () => (olderConversationCursor ?? 0n) > 0n || (olderRequestCursor ?? 0n) > 0n;');
+    expect(previews).toMatch(/older = \(older \|\| previewsOlderRequested\) && hasOlder\(\);\s*previewsOlderRequested = false;/u);
     expect(/catch \(error\) \{\s*previewsOlderRequested = false;/u.test(previews)).toBe(true);
     expect(/if \(shouldContinue\(\) && \(previewsWakeRequested \|\| previewsOlderRequested\)\) \{/u.test(previews)).toBe(true);
     expect(previews.slice(previews.indexOf('} finally {')).includes('previewsWakeRequested = false')).toBe(false);
     expect(/previewsInFlight = true;\s*if \(!older\) previewsWakeRequested = false;/u.test(previews)).toBe(true);
-    expect(/const requestDiscoveryRefresh = \(\) => \{[\s\S]*?previewsWakeRequested = true;\s*scheduleConversationPreviews\(0\);/u.test(directPolling)).toBe(true);
+    expect(directPolling).toMatch(/const requestDiscoveryRefresh = \(requestPeer\?: string\) => \{\s*if \(!shouldContinue\(\) \|\| !ownerAesReady\) return;\s*if \(requestPeer && !requestPeers\.has\(requestPeer\.toLowerCase\(\)\)\) return;\s*if \(!requestPeer\) scheduleDiscovery\(0\);\s*previewsWakeRequested = true;\s*scheduleConversationPreviews\(0\);/u);
     expect(previews).not.toContain('for (let pageIndex');
     expect(previews).toContain('const beforeIndexExclusive = older ? olderConversationCursor : undefined');
+    expect(previews).toContain('if (!older || (olderConversationCursor ?? 0n) > 0n)');
+    expect(previews).toContain('if (!older || (olderRequestCursor ?? 0n) > 0n)');
     const incoming = directPolling.slice(directPolling.indexOf('const discoverIncoming ='));
     expect(incoming).toMatch(/if \(discoveryInFlight\) \{ discoveryWakeRequested = true; return; \}\s*if \(chatReadDeferredRef.current\) \{\s*scheduleDiscovery\(1_000\);\s*return;\s*\}/u);
     expect(incoming).toMatch(/const result = await runtime.history.discoverIncoming\(\(\) => shouldContinue\(\) && !chatReadDeferredRef.current\);\s*if \(!shouldContinue\(\)\) return;\s*for \(const peer of result.peers\)/u);
