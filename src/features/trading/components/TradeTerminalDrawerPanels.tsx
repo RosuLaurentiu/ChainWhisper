@@ -20,6 +20,7 @@ type TradeTerminalOpenPanelProps = {
   showOfferSelectionHint: boolean;
   tradeDirection?: 'buy' | 'sell';
   tradeDirectionEnabled?: Record<'buy' | 'sell', boolean>;
+  tradeBaseSymbol?: string;
   onTradeDirectionChange?: (direction: 'buy' | 'sell') => void;
 };
 
@@ -63,6 +64,7 @@ export function TradeTerminalOpenPanel({
   showOfferSelectionHint,
   tradeDirection,
   tradeDirectionEnabled,
+  tradeBaseSymbol,
   onTradeDirectionChange
 }: TradeTerminalOpenPanelProps) {
   return (
@@ -87,7 +89,7 @@ export function TradeTerminalOpenPanel({
               data-trade-direction={direction}
               disabled={!tradeDirectionEnabled[direction]}
             >
-              {direction === 'buy' ? 'Buy' : 'Sell'}
+              {direction === 'buy' ? 'Buy' : 'Sell'}{tradeBaseSymbol ? ` ${tradeBaseSymbol}` : ''}
             </AppTab>
           ))}
         </AppTabList>

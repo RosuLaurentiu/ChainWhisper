@@ -2053,6 +2053,11 @@ export default function P2PTradingPage({
     !route.routeError &&
     !detailTradeError;
   const offersTerminalEmpty = offersTerminalOpen && route.view !== 'trade' && !terminalPanelTrade;
+  // CW-238: the same base symbol as the Offers list (OtcOffersPanel).
+  const offersBaseSelection = swapActionMode === 'buy' ? swapBuyTokenSelection : swapSellTokenSelection;
+  const offersQuoteSelection = swapActionMode === 'buy' ? swapSellTokenSelection : swapBuyTokenSelection;
+  const offersDisplayedBaseSelection = swapPriceDisplayInverted ? offersQuoteSelection : offersBaseSelection;
+  const offersDisplayedBaseSymbol = swapTokenOptions.find((option) => option.value === offersDisplayedBaseSelection)?.symbol;
   const terminalShowsOpenPanel = emptyTerminalOpen || offersTerminalEmpty;
   const terminalHasTradeContent = !terminalShowsOpenPanel && Boolean(terminalPanelTrade);
   const {
@@ -3077,6 +3082,7 @@ export default function P2PTradingPage({
               tradeDirection={offersTerminalEmpty
                 ? resolveDisplayedTradeActionSide(swapActionMode, swapPriceDisplayInverted)
                 : undefined}
+              tradeBaseSymbol={offersTerminalEmpty ? offersDisplayedBaseSymbol : undefined}
               tradeDirectionEnabled={offersTerminalEmpty ? {
                 buy: swapLinkedActionModes[resolveCanonicalTradeActionSide('buy', swapPriceDisplayInverted)],
                 sell: swapLinkedActionModes[resolveCanonicalTradeActionSide('sell', swapPriceDisplayInverted)]
