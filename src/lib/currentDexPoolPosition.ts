@@ -62,6 +62,14 @@ const CURRENT_POOL_OWNER_GAS_CAP = 30_000_000n;
 const small = 'tuple(uint256 ciphertext,bytes signature)', wide = 'tuple(tuple(uint256 ciphertextHigh,uint256 ciphertextLow) ciphertext,bytes signature)';
 export const encodeCurrentPoolExit = (fraction: unknown[] | null, minimums: unknown[]) => AbiCoder.defaultAbiCoder().encode(
   fraction ? [`${small}[2]`, `${wide}[2]`] : [`${wide}[2]`], fraction ? [fraction, minimums] : [minimums]);
+export const assertCurrentPoolEscrowCloseInputs = (data: string) => {
+  try {
+    const [minimums] = AbiCoder.defaultAbiCoder().decode([`${wide}[2]`], data);
+    if (encodeCurrentPoolExit(null, minimums) === data.toLowerCase() &&
+        minimums.every((input: {signature: string}) => /^0x[0-9a-f]{130}$/i.test(input.signature))) return;
+  } catch { /* Do not include private input data in the error. */ }
+  throw new Error('Invalid Pool close-to-escrow input.');
+};
 export const checkCurrentPoolPositionValues = (values: bigint[]) => {
   if (values.length !== 10 || values.some(value => typeof value !== 'bigint' || value < 0n || value >= 1n << 128n) ||
       values.slice(4, 9).some(value => value !== 0n) || values[9] >= 7n || values[2] > values[3]) {
@@ -73,18 +81,18 @@ export const currentPoolClaimActions = ['claim-token0', 'claim-token1'] as const
 export type CurrentPoolClaimAction = typeof currentPoolClaimActions[number];
 export const isCurrentPoolClaimAction = (action: string): action is CurrentPoolClaimAction =>
   action === currentPoolClaimActions[0] || action === currentPoolClaimActions[1];
-export type CurrentPoolOwnerAction = 'withdraw' | 'close' | 'activate' | 'resume' | 'transfer' | CurrentPoolClaimAction;
+export type CurrentPoolOwnerAction = 'withdraw' | 'close' | 'close-to-escrow' | 'activate' | 'resume' | 'transfer' | CurrentPoolClaimAction;
 // Frozen 04ea/c7a EOA trial: app-owner-proof/ROOT_NATIVE_CHECKPOINT.md.
 // These diagnostic limits are not measured gas or production certification.
 export const currentPoolOwnerGasCap = (action: CurrentPoolOwnerAction) => {
   const limits = { withdraw: 100_000_000n, transfer: 10_000_000n,
     activate: CURRENT_POOL_OWNER_GAS_CAP, resume: CURRENT_POOL_OWNER_GAS_CAP, close: CURRENT_POOL_OWNER_GAS_CAP,
-    'claim-token0': 5_000_000n, 'claim-token1': 5_000_000n };
+    'close-to-escrow': CURRENT_POOL_OWNER_GAS_CAP, 'claim-token0': 5_000_000n, 'claim-token1': 5_000_000n };
   if (!Object.prototype.hasOwnProperty.call(limits, action)) throw new Error('Unknown Pool owner action.');
   return limits[action];
 };
 export const currentPoolActionId = (action: Exclude<CurrentPoolOwnerAction, 'transfer'>) => ({
-  withdraw: 1n, close: 7n, activate: 6n, resume: 5n, 'claim-token0': 14n, 'claim-token1': 15n,
+  withdraw: 1n, close: 7n, activate: 6n, resume: 5n, 'close-to-escrow': 13n, 'claim-token0': 14n, 'claim-token1': 15n,
 })[action];
 export const decodeCurrentPoolNftTransfer = (logs: readonly {address:string;topics:readonly string[];data:string}[],
   nft: string, from: string, to: string, id: bigint) => {

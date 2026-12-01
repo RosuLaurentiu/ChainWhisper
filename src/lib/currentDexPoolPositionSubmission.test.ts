@@ -3,7 +3,7 @@ import { toBeHex, Interface, keccak256 } from '@coti-io/coti-ethers';
 import { POOL_EXIT_PREVIEW_ABI } from './currentDexPoolExitPreview';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCurrentPoolPositionSubmissionAdapter, assertCurrentPoolPositionNativeAdmission } from './currentDexPoolPositionSubmission';
-import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi } from './currentDexPoolPosition';
+import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi, encodeCurrentPoolExit } from './currentDexPoolPosition';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as c, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
 import * as deployment from './dexV2Deployment';
 import * as preparedScope from './currentDexPreparedScope';
@@ -35,7 +35,7 @@ vi.mock('../features/wallet/currentDexPoolPositionCapability',()=>({assertCurren
   if(brands.get(value)!==signer)throw new Error('Unverified snapshot result');
 },assertVerifiedSupersededPoolSnapshot:(value:object,signer:object)=>{
   if(brands.get(value)!==signer)throw new Error('Unverified recovery result');
-},assertVerifiedCurrentPoolRecoveryClaim:(value:object,signer:object)=>{
+},assertVerifiedCurrentPoolRecoveryResult:(value:object,signer:object)=>{
   if(brands.get(value)!==signer)throw new Error('Unverified claim result');
 }}));
 vi.mock('../features/wallet/currentDexPoolFundingCapability',()=>({assertCurrentPoolFundingPrepared:(value:object,signer:object)=>{
@@ -112,7 +112,7 @@ it.each(['verified', 'missing', 'forged', 'changed-call'] as const)('checks a re
   expect(f.transport.send).not.toHaveBeenCalled();
 });
 
-it('requires the selected successor and connected browser signer for a single claim send', async () => {
+it.each(['claim-token0', 'close-to-escrow'] as const)('requires the selected successor and connected browser signer for %s', async action => {
   const f = fixture();
   const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.resetModules();
@@ -122,10 +122,12 @@ it('requires the selected successor and connected browser signer for a single cl
     const {createCurrentPoolPositionSubmissionAdapter: make} = await import('./currentDexPoolPositionSubmission');
     const adapter = make({signer: f.signer, ownerAddress: owner, chainId, transport: f.transport as never,
       attest: async () => {}, now: () => 100n});
-    const data = abi.encodeFunctionData('managePoolPosition', [8n, context, 14n, '0x']);
-    Object.assign(f.prepared, {graph: candidate.graph, action: 'claim-token0', tokenIndex: 0, token: candidate.pairs[0].tokens[0], data});
+    const close = action === 'close-to-escrow';
+    const floor = {ciphertext: [1n, 2n], signature: `0x${'11'.repeat(65)}`};
+    const data = abi.encodeFunctionData('managePoolPosition', [8n, context, close ? 13n : 14n, close ? encodeCurrentPoolExit(null, [floor, floor]) : '0x']);
+    Object.assign(f.prepared, {graph: candidate.graph, action, data});
     f.receipt.logs = [];
-    f.prepared.readResult.mockResolvedValue({...f.result, action: 'claim-token0'});
+    f.prepared.readResult.mockResolvedValue({...f.result, action});
     await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('signing hold');
     expect(f.transport.send).not.toHaveBeenCalled();
     browserContexts.set(f.signer, {owner});
@@ -134,10 +136,10 @@ it('requires the selected successor and connected browser signer for a single cl
     }));
     Object.assign(f.transport, {admitOwnerRecord: vi.fn(async () => {})});
     const sent = await adapter.submitPoolPositionAction(f.prepared as never);
-    expect(f.transport.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({data, gasLimit: 5_000_000n, nonce: 4}), expect.any(Function));
+    expect(f.transport.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({data, gasLimit: close ? 30_000_000n : 5_000_000n, nonce: 4}), expect.any(Function));
     expect(JSON.parse(f.storage.get(key)!)).toMatchObject({phase: 'pool-owner', graph: `0x${candidate.graph}`, callHash: keccak256(data), txHash});
     await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('pending');
-    await expect(sent.recover()).resolves.toMatchObject({action: 'claim-token0'});
+    await expect(sent.recover()).resolves.toMatchObject({action});
     expect(f.transport.send).toHaveBeenCalledOnce();
     expect(f.storage.has(key)).toBe(false);
   } finally {
@@ -145,6 +147,36 @@ it('requires the selected successor and connected browser signer for a single cl
     vi.doUnmock('./selectedCurrentDexCandidate');
     vi.resetModules();
   }
+});
+
+it.each(['confirmed', 'no-verifier', 'wrong-result', 'noncanonical-input'] as const)('checks a saved CW-233 close without another send: %s', async fault => {
+  const f = fixture();
+  const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
+  vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({key: 'cheap-history', candidate});
+  const protectedInput = {ciphertext: [1n, 2n], signature: `0x${'11'.repeat(65)}`};
+  const inner = encodeCurrentPoolExit(null, [protectedInput, protectedInput]);
+  const data = abi.encodeFunctionData('managePoolPosition', [8n, context, 13n, fault === 'noncanonical-input' ? `${inner}00` : inner]);
+  const record = JSON.stringify({version: 1, chainId: String(chainId), graph: `0x${candidate.graph}`, core: candidate.core,
+    owner, phase: 'pool-owner', nonce: 4, callHash: keccak256(data), txHash});
+  f.storage.set(key, record);
+  f.transport.readTransaction.mockResolvedValue({chainId, from: owner, to: candidate.core, value: 0n, nonce: 4,
+    gasLimit: 30_000_000n, data, hash: txHash, blockNumber: 10, blockHash: hash});
+  const result = {positionId: fault === 'wrong-result' ? 9n : 8n, action: 'close-to-escrow', transactionHash: txHash,
+    data, block: {number: 10n, hash}, snapshot: {chainId, owner, core: candidate.core, graph: candidate.graph, packageSha256: candidate.packageSha256}};
+  brands.set(result, f.signer);
+  const verify = vi.fn(async () => result);
+  const check = () => f.make().recoverPendingPoolPositionAttempt(undefined, undefined, undefined, fault === 'no-verifier' ? undefined : verify as never);
+  if (fault === 'confirmed') {
+    await expect(check()).resolves.toBe(result);
+    expect(verify).toHaveBeenCalledWith({positionId: 8n, expectedContext: context, data}, txHash);
+    expect(f.storage.has(key)).toBe(false);
+  } else {
+    if (fault === 'no-verifier') await expect(check()).resolves.toMatchObject({status: 'awaiting-private-verification', transactionHash: txHash});
+    else await expect(check()).rejects.toThrow(fault === 'wrong-result' ? 'differs from the saved action' : 'Invalid Pool close-to-escrow input');
+    expect(f.storage.get(key)).toBe(record);
+  }
+  expect(f.transport.send).not.toHaveBeenCalled();
 });
 
 // Synthetic sender wiring only. The real prepared admission remains held.

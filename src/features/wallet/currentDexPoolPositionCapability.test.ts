@@ -420,6 +420,54 @@ it('keeps individual Pool recovery claims unavailable on the selected Build 13 g
   expect(confirm).not.toHaveBeenCalled();
 });
 
+it.each(['confirmed', 'unexpected-payout', 'wallet-credit', 'missing-claim'] as const)('verifies CW-233 close-to-escrow: %s', async fault => {
+  const scope = resolvePreparedDexScope('cheap-history');
+  const candidate = {...scope.candidate, graph: deployment.CW233_BUILD_2_GRAPH};
+  const resolveCandidate = vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  const resolveScope = vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({...scope, candidate});
+  try {
+    const f = await fixture();
+    const positionId = 43n;
+    const pair = candidate.pairs[4];
+    const coder = AbiCoder.defaultAbiCoder();
+    const bucket = BigInt(keccak256(coder.encode(['bytes32', 'uint256'], [pair.marketId, 1n])));
+    const position = BigInt(keccak256(coder.encode(['uint256', 'uint256'], [positionId, bucket + 15n])));
+    const post = {number: 11n, hash: word(31)};
+    const canonical = vi.fn();
+    const wallets = vi.fn(async (block: {hash: string}, token: string) => [{token, allowance: 0n,
+      balance: fault === 'wallet-credit' && token === pair.tokens[0] && block.hash === post.hash ? 101n : 100n}]);
+    mocks.reader.mockReturnValue({canonical, wallets});
+    const original = f.provider.send.getMockImplementation()!;
+    f.provider.send.mockImplementation(async (method, params) => {
+      if (method === 'eth_getStorageAt' && params[1] === word(position + 12n)) return word(BigInt(owner));
+      if (method === 'eth_getStorageAt' && params[1] === word(position + 64n)) return word(fault === 'missing-claim' ? 1n : 3n);
+      if (method === 'eth_call' && params[1].blockHash === post.hash)
+        return abi.encodeFunctionResult('poolPublicState', [{...f.state, status: 4n, positionRevision: 2n, lifecycleRevision: 2n, context: word(51)}]);
+      return original(method, params);
+    });
+    const prepared = (await f.cap.prepareAction({positionId, expectedContext: context, action: 'close-to-escrow',
+      minimums: [80n, 40n], confirm: async () => true}))!;
+    const payload = abi.decodeFunctionData('managePoolPosition', prepared.data);
+    expect(payload.toArray().slice(0, 3)).toEqual([positionId, context, 13n]);
+    expect(mocks.wide.mock.calls.map(args => args[1])).toEqual([80n, 40n]);
+    expect(() => assertCurrentPoolPositionPrepared(prepared, f.signer)).not.toThrow();
+    const nft = candidate.companions.find(([role]) => role === 'ChainWhisperDexPositionNFT')![1];
+    const logs = [{address: nft, ...nftAbi.encodeEventLog(nftAbi.getEvent('Transfer')!, [owner, toBeHex(0n, 20), positionId])}];
+    if (fault === 'unexpected-payout') logs.push({address: pair.tokens[0],
+      ...transfer.encodeEventLog(transfer.getEvent('Transfer')!, [candidate.core, owner, [1n, 7n], [1n, 7n]])});
+    canonical.mockResolvedValue({block: post, data: prepared.data, logs});
+    if (fault === 'confirmed') {
+      await expect(prepared.readResult(txHash)).resolves.toMatchObject({positionId, action: 'close-to-escrow',
+        status: 'close-to-escrow-verified', snapshot: {status: 4n, recoveryClaims: [true, true]}});
+      await expect(f.cap.verifyEscrowClose({positionId, expectedContext: context, data: prepared.data}, txHash))
+        .resolves.toMatchObject({status: 'close-to-escrow-verified'});
+    } else await expect(prepared.readResult(txHash)).rejects.toThrow(fault === 'missing-claim' ? 'close-to-escrow state' : 'close-to-escrow moved');
+  } finally {
+    resolveScope.mockRestore();
+    resolveCandidate.mockRestore();
+  }
+});
+
 describe('active snapshot final signing baseline',()=>{
   afterEach(()=>vi.unstubAllGlobals());
   it('defers the full post-review snapshot baseline to the final signing check',async()=>{

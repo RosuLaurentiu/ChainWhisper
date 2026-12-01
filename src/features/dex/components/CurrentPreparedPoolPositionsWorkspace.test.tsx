@@ -89,6 +89,32 @@ it('offers only the remaining CW-233 claim and submits it after owner review', a
   expect(f.button(`Claim ${f.pair.tokens[1].label}`)).toBeUndefined();
 });
 
+it('closes a CW-233 Pool position to escrow and offers both independent claims', async () => {
+  const successor = {...candidate, graph: deployment.CW233_BUILD_2_GRAPH};
+  vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(successor);
+  vi.spyOn(deployment, 'currentCheapDexCandidateKey').mockReturnValue(key);
+  vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({key, candidate: successor});
+  const f = fixture();
+  hooks.allowNative = true;
+  Object.assign(f.props.sharedWalletSession!, {sessionOnboardInfo: {[owner]: {aesKey: 'fixture-only'}}, walletAesHealthByAddress: {}});
+  const prepared = {action: 'close-to-escrow'};
+  f.prepareAction.mockImplementation(async request => await request.confirm({minimums: request.minimums}) ? prepared : null);
+  const recover = vi.fn(async () => ({status: 'close-to-escrow-verified', action: 'close-to-escrow', positionId: f.value.positionId,
+    transactionHash: hash, snapshot: {...f.value, status: 4n, amounts: null, recoveryClaims: [true, true]}}));
+  const submitPoolPositionAction = vi.fn(async () => ({transactionHash: hash, recover}));
+  f.getSender.mockResolvedValue({submitPoolPositionAction, waitForCurrentCheapReceipt: vi.fn(async () => true)});
+  await f.load();
+  expect(f.button('Close and withdraw all')).toBeUndefined();
+  f.button('Close and queue token claims').props.onClick!();
+  await vi.waitFor(() => expect(hooks.states[5]).toBe(false));
+  expect(f.prepareAction).toHaveBeenCalledWith(expect.objectContaining({positionId: f.value.positionId, expectedContext: hash, action: 'close-to-escrow'}));
+  expect(submitPoolPositionAction).toHaveBeenCalledExactlyOnceWith(prepared);
+  expect(recover).toHaveBeenCalledOnce();
+  expect(text(f.render())).toContain('Position closed. Claim each token separately.');
+  expect(f.button(`Claim ${f.pair.tokens[0].label}`).props.disabled).toBe(false);
+  expect(f.button(`Claim ${f.pair.tokens[1].label}`).props.disabled).toBe(false);
+});
+
 describe('prepared Positions owner snapshot view',()=>{
   if(usesTransactionScopedPoolSnapshots(candidate))it.each(['success','owner-change'] as const)('recovers the saved initial-claim refresh without another wallet action: %s',async outcome=>{
     const f=fixture();hooks.allowNative=true;

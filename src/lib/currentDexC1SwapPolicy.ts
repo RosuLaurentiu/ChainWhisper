@@ -116,7 +116,7 @@ export const assertCurrentAppPoolAllowanceCleanupAuthority = (graph: string, own
   }
 };
 export type CurrentAppPoolScope = Readonly<{ owner: string;
-  action: 'create' | 'top-up' | 'approve-create' | 'approve-top-up' | 'clear-create' | 'clear-top-up' | 'snapshot' | 'withdraw' | 'close' | 'transfer' | 'activate' | 'resume' | CurrentPoolClaimAction;
+  action: 'create' | 'top-up' | 'approve-create' | 'approve-top-up' | 'clear-create' | 'clear-top-up' | 'snapshot' | 'withdraw' | 'close' | 'close-to-escrow' | 'transfer' | 'activate' | 'resume' | CurrentPoolClaimAction;
   positionId?: bigint; budgets?: readonly [bigint, bigint]; classId?: bigint; tolerance?: readonly [bigint, bigint]; recipient?: string | null }>;
 // Existing Testnet actors only; the shared sender also requires authentic issuer objects.
 export const assertCurrentAppPoolAuthority = (graph: string, scope: CurrentAppPoolScope, signer?: object) => {
@@ -124,12 +124,13 @@ export const assertCurrentAppPoolAuthority = (graph: string, scope: CurrentAppPo
   const owner = scope.owner.toLowerCase(), funded = ['create','top-up','approve-create','approve-top-up','clear-create','clear-top-up'].includes(scope.action);
   const creation = ['create','approve-create','clear-create'].includes(scope.action);
   const browser = isCurrentDexBrowserSigner(signer,graph,owner);
-  const claim = isCurrentPoolClaimAction(scope.action);
+  const recovery = scope.action === 'close-to-escrow' || isCurrentPoolClaimAction(scope.action);
   const maximum = browser ? (1n << 256n) - 1n : 1_000_000n;
   if (!browser && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner) ||
-      (claim ? !browser || !usesClosedPoolRecoveryLayout(graph) :
+      (recovery ? !browser || !usesClosedPoolRecoveryLayout(graph) :
         !['create','top-up','approve-create','approve-top-up','clear-create','clear-top-up','snapshot','withdraw','close','transfer','activate','resume'].includes(scope.action)) ||
-      (creation ? scope.positionId !== undefined : typeof scope.positionId !== 'bigint' || scope.positionId < (browser && !claim ? 1n : 8n)) ||
+      (scope.action === 'close' && usesClosedPoolRecoveryLayout(graph)) ||
+      (creation ? scope.positionId !== undefined : typeof scope.positionId !== 'bigint' || scope.positionId < (browser && !recovery ? 1n : 8n)) ||
       (funded ? !scope.budgets || scope.budgets.length !== 2 || scope.budgets.some(value => typeof value !== 'bigint' || value <= 0n || value > maximum) ||
         (creation || scope.classId !== undefined) && (typeof scope.classId !== 'bigint' || scope.classId < 0n || scope.classId > 6n) || !scope.tolerance || scope.tolerance.length !== 2 ||
         scope.tolerance.some(value => typeof value !== 'bigint') || scope.tolerance[0] < 0n || scope.tolerance[1] <= 0n || scope.tolerance[0] * 100n > scope.tolerance[1]

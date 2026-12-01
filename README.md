@@ -80,7 +80,7 @@ The DEX uses shared Full Range pools, liquidity-position NFTs and plain Limit or
 
 - Trade supports Fast pool swaps, asynchronous same-pair swaps and Limit creation. It shows the current market reference, daily chart, editable 0.5% initial slippage and exact review terms. Completed UTC days show the last verified public price update at its original time. The current live price appears separately. The daily recorder keeps its existing schedule.
 - Liquidity creates and funds current pool positions. Manage provides orders, positions, activity and required owner recovery.
-- When CW-233 Build 2 is selected, Manage shows the pending token claims for a closed Pool position after the NFT burns. Claim one token at a time. If you reload while a claim is pending, unlock privacy and use Check position status to verify the existing transaction.
+- When CW-233 Build 2 is selected, Close burns the Pool position NFT and queues both tokens for separate claims. Manage shows the available claims. If you reload while a close or claim is pending, unlock privacy and use Check position status to verify the existing transaction.
 - The four private test tokens have claim/refill controls. Contract eligibility, balances, transaction fit, exact accounting and no-resend checks still apply.
 - Keeper, Limit matching, C1 and price recording are separate services. A frontend build does not start them.
 - Concentrated pools, Range orders, DEX Recurring and intermediate-token routing are outside the selected release. Their retained source and funded recovery are not normal creation flows.

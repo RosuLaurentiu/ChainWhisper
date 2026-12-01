@@ -203,15 +203,17 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
   const action=async(action:CurrentPoolOwnerAction)=>{
     if(!connected||inFlight.current||busy||blocked||savedActionPending||!current||!snapshot||topUpOpen)return;
     const claim=isCurrentPoolClaimAction(action);
+    const escrowClose=action==='close-to-escrow';
+    const close=action==='close'||escrowClose;
     const tokenIndex=action==='claim-token1'?1:0;
     if(claim&&(!privacyReady||!usesClosedPoolRecoveryLayout(candidate.graph)||!snapshot.value.recoveryClaims?.[tokenIndex]||selectedReview))return;
     const captured=scope.current,terms=actionTerms.current,before=snapshot.value;inFlight.current = true; setBusy(true);
     try{
       if(preparedCandidate){assertCurrentPoolPositionNativeAdmission(candidate,action,false,action==='withdraw'&&exitCandidate?'withdrawal':undefined);
         if(candidateKey!=='cheap-history')assertCurrentAppPoolAuthority(candidate.graph,{owner:context.owner!,action,positionId:before.positionId,...(action==='transfer'?{recipient}:{})});
-        if(!claim&&action!=='close'&&!(exitCandidate&&['withdraw','transfer','activate','resume'].includes(action)))throw new Error('This prepared Pool action is awaiting integration.');}
+        if(!claim&&!close&&!(exitCandidate&&['withdraw','transfer','activate','resume'].includes(action)))throw new Error('This prepared Pool action is awaiting integration.');}
       if(exitCandidate&&action==='withdraw'&&!validExitPreview)throw new Error('Check a private preview for this position and withdrawal percentage first.');
-      const minimums=action==='close'||action==='withdraw'?(preparedCandidate&&before.poolTokens?
+      const minimums=close||action==='withdraw'?(preparedCandidate&&before.poolTokens?
           [parseDexCandidateTokenAmount(candidate,before.poolTokens[0],minimum0,'Minimum payout'),parseDexCandidateTokenAmount(candidate,before.poolTokens[1],minimum1,'Minimum payout')]as const:
           [parseCurrentDexTokenAmount(minimum0,'Minimum payout'),parseCurrentDexTokenAmount(minimum1,'Minimum payout')]as const):undefined;
       const fraction=action==='withdraw'?currentPoolWithdrawalFraction(percentage):undefined;
@@ -232,15 +234,16 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
           assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position action inputs changed. Review them again.');
           // CW-219: activate and resume have no App window. Transfer, close and withdraw keep their review.
           if(action==='activate'||action==='resume')return true;
-          const accepted=await requestConfirmation({title:action==='transfer'?'Transfer position':action==='close'?'Close position':'Withdraw liquidity',
-            primaryLabel:action==='transfer'?'Transfer':action==='close'?'Close position':'Withdraw',...(action==='withdraw'?{}:{tone:'danger' as const,secondaryLabel:'Back'}),fundingMoves:[],
+          const accepted=await requestConfirmation({title:action==='transfer'?'Transfer position':close?'Close position':'Withdraw liquidity',
+            primaryLabel:action==='transfer'?'Transfer':close?'Close position':'Withdraw',...(action==='withdraw'?{}:{tone:'danger' as const,secondaryLabel:'Back'}),fundingMoves:[],
             summaryRows:[{label:'Position',value:`#${before.positionId}`},
               ...(review.recipient?[{label:'Recipient',value:review.recipient}]:[]),
               ...(review.fraction?[{label:'Share of position',value:`${Number(review.fraction[0]*10000n/review.fraction[1])/100}%`}]:[]),
               ...(review.minimums?[{label:`${labels[0]} minimum payout`,value:format(review.minimums[0],0)},{label:`${labels[1]} minimum payout`,value:format(review.minimums[1],1)}]:[]),
               ...(exitCandidate&&action==='withdraw'?[{label:'Wallet requests',value:'2 signatures, then 2 transactions'}]:[])],
             stats:[],message:action==='transfer'?'The recipient gets this position, not a token payout. You cannot undo a transfer.':
-              action==='close'?'Pays out the whole position and ends it. Both minimum payouts apply.':
+              escrowClose?'Burns the position NFT and queues both tokens for separate claims. Both minimums apply.':
+              close?'Pays out the whole position and ends it. Both minimum payouts apply.':
                 'Pays out the previewed share. Both minimum payouts apply.'});
           assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position action inputs changed during review.');return accepted;
         }});
@@ -250,11 +253,11 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const sent=await sender.submitPoolPositionAction(prepared);
       assertScope(captured);
       setPending({recover:sent.recover,scope:captured});setTransactionHash(sent.transactionHash);setMessage('Position action submitted. Check its authenticated result before another action.');
-      if((action==='close'&&preparedCandidate)||claim){
+      if((close&&preparedCandidate)||claim){
         setMessage(claim?'Claim submitted. Checking confirmation.':'Close submitted. Checking confirmation.');
         const mined=await sender.waitForCurrentCheapReceipt(sent.transactionHash);assertScope(captured);
         if(!mined){setMessage(claim?'Claim confirmation is pending. Check position status.':'Close confirmation is pending. Check position status.');return;}
-        if(!claim){
+        if(action==='close'){
           const metadata=await capability.readPosition(before.positionId,{metadataOnly:true});assertScope(captured);
           if(metadata.status===4n){
             setSnapshot({value:metadata,scope:captured});setOwnedRefresh(sent.transactionHash);setProducerHash('');
@@ -276,6 +279,10 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       setMessage('Private withdrawal preview verified. Review both payouts and minimums before withdrawal. No tokens have moved.');return true;
     }
     setExitPreview(null);
+    if('status' in result&&result.status==='close-to-escrow-verified'){
+      setProducerHash('');setOwnedRefresh(result.transactionHash);
+      setMessage('Position closed. Claim each token separately.');return true;
+    }
     if('status' in result&&result.status==='recovery-claim-verified'){
       const label=readCurrentDexDisplay(candidate).tokens.find(item=>item.address.toLowerCase()===result.token.toLowerCase())?.label??'Token';
       setProducerHash('');setOwnedRefresh(result.transactionHash);
@@ -343,6 +350,12 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const capability=await getPositions(BigInt(candidate.chainId),{candidate:candidateKey});assertScope(captured);
       const result=await capability.verifyRecoveryClaim(request,hash);assertScope(captured);return result;
     }:undefined;
+  const escrowCloseVerifier=(captured:object)=>privacyReady&&getPositions&&usesClosedPoolRecoveryLayout(candidate.graph)?
+    async(request:Parameters<Capability['verifyEscrowClose']>[0],hash:string)=>{
+      assertScope(captured);
+      const capability=await getPositions(BigInt(candidate.chainId),{candidate:candidateKey});assertScope(captured);
+      const result=await capability.verifyEscrowClose(request,hash);assertScope(captured);return result;
+    }:undefined;
   const topUpReview=(captured:object)=>async(facts:{positionId:bigint;fundingHash:string;snapshotHash:string;shares:bigint;totalShares:bigint})=>{
     assertScope(captured);
     const confirmed=await requestConfirmation({
@@ -384,7 +397,8 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       if(!snapshotHeld&&!ownerHeld&&preparedCandidate){const result=await sender.recoverCurrentPreparedPoolPositionResult();assertScope(captured);if(acceptPrivateResult(result,captured))return;}
       const verifySnapshot=snapshotVerifier(captured),reviewTopUpHold=topUpReview(captured);
       const verifyClaim=claimVerifier(captured);
-      const observed=await (verifyClaim?sender.recoverPendingPoolPositionAttempt(verifySnapshot,reviewTopUpHold,verifyClaim):
+      const verifyEscrowClose=escrowCloseVerifier(captured);
+      const observed=await (verifyClaim?sender.recoverPendingPoolPositionAttempt(verifySnapshot,reviewTopUpHold,verifyClaim,verifyEscrowClose):
         sender.recoverPendingPoolPositionAttempt(verifySnapshot,reviewTopUpHold));assertScope(captured);
       if(observed?.status==='released-unsent'){setPending(null);setBlocked(hasCurrentDexPendingAction(recordScope));setMessage(CURRENT_UNSENT_RELEASED_MESSAGE);return;}
       // CW-140.02: the mined top-up moved to its position's review list; the rest of the DEX is free again.
@@ -402,7 +416,7 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       if(!observed){setBlocked(false);setMessage('No pending position attempt was found.');return;}
       if('transactionHash' in observed&&observed.transactionHash)setTransactionHash(observed.transactionHash);
       if(observed.status==='awaiting-private-verification'){
-        setBlocked(true);setMessage(privacyReady?'Claim mined. Its private accounting is still pending.':'Unlock privacy to verify the mined claim.');return;
+        setBlocked(true);setMessage(privacyReady?'Position transaction mined. Its private accounting is still pending.':'Unlock privacy to verify the mined position transaction.');return;
       }
       if(observed.status==='manual-reconciliation-required'&&'verificationBlocked' in observed&&observed.verificationBlocked){
         setBlocked(true);setMessage(`Private accounting needs manual reconciliation before a new deposit. ${currentPoolVerificationMessage(saved?.verificationFailure)}`);return;
@@ -456,7 +470,8 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
   const tokens=preparedCandidate&&value&&'poolTokens'in value?value.poolTokens as readonly string[]:null;
   const labels=tokens?tokens.map(token=>readCurrentDexDisplay(candidate).tokens.find(item=>item.address===token)?.label??'Unknown token'):CURRENT_DEX_POOL_LABELS;
   const recoveryClaims = value?.recoveryClaims;
-  const closedRecovery = usesClosedPoolRecoveryLayout(candidate.graph) ? recoveryClaims : undefined;
+  const escrowClose = usesClosedPoolRecoveryLayout(candidate.graph);
+  const closedRecovery = escrowClose ? recoveryClaims : undefined;
   const pendingRecovery = recoveryClaims ? labels.filter((_label, index) => recoveryClaims[index]) : [];
   const closedAmountLabel = recoveryClaims && (pendingRecovery.length>0 || !snapshot?.closePayoutVerified) ? 'closing snapshot' : 'paid out';
   const format=(amount:bigint,index:number)=>tokens?formatDexCandidateTokenAmount(candidate,tokens[index],amount):formatCurrentDexTokenAmount(amount);
@@ -534,7 +549,7 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
       </dl></aside>:null}
       <button type="button" disabled={!connected||busy||blocked||!validExitPreview||value.status!==1n||!value.amounts} onClick={()=>{void action('withdraw');}}>Withdraw previewed shares</button></>:null}
     {!preparedCandidate?<button type="button" disabled={!connected||busy||blocked||value?.status!==1n||!value.amounts||value.amounts.shares===0n} onClick={()=>{void action('withdraw');}}>Withdraw selected shares</button>:null}</>
-    </div></details><details className="dex-owner-action dex-owner-danger" name="pool-owner-actions"><summary>Close position</summary><div className="dex-v2-panel-fields"><p>Withdraw all remaining liquidity and close this position.</p><button type="button" disabled={!connected||busy||blocked||!value||!value.amounts||value.status===4n} onClick={()=>{void action('close');}}>Close and withdraw all</button></div></details>
+    </div></details><details className="dex-owner-action dex-owner-danger" name="pool-owner-actions"><summary>Close position</summary><div className="dex-v2-panel-fields"><p>{escrowClose?'Close the position and claim each token separately.':'Withdraw all remaining liquidity and close this position.'}</p><button type="button" disabled={!connected||busy||blocked||!value||!value.amounts||value.status===4n} onClick={()=>{void action(escrowClose?'close-to-escrow':'close');}}>{escrowClose?'Close and queue token claims':'Close and withdraw all'}</button></div></details>
     {(!preparedCandidate||exitCandidate)?<><details className="dex-v2-setup dex-owner-action" name="pool-owner-actions"><summary>Transfer position</summary><div>
     <p>The recipient must be an EOA wallet and must activate claim privacy, then resume liquidity.</p>
     <label>NFT recipient<input aria-label="Liquidity NFT recipient" value={recipient} disabled={busy||blocked} onChange={event=>setRecipient(event.target.value)}/></label>

@@ -2,7 +2,7 @@ import { AbiCoder, Interface, getAddress, keccak256, toBeHex } from '@coti-io/co
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../lib/dexV2Deployment';
 import { createDexV2ReadCapability, readCurrentSharedPoolDexGraph } from '../../lib/dexV2Chain';
 import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi, currentPoolActionId, currentPoolOwnerGasCap, encodeCurrentPoolExit,
-  checkCurrentPoolPositionValues, currentPoolClaimActions, decodeCurrentPoolNftTransfer, readCurrentClosedPoolRecovery, usesClosedPoolRecoveryLayout, type CurrentPoolOwnerAction } from '../../lib/currentDexPoolPosition';
+  assertCurrentPoolEscrowCloseInputs, checkCurrentPoolPositionValues, currentPoolClaimActions, decodeCurrentPoolNftTransfer, readCurrentClosedPoolRecovery, usesClosedPoolRecoveryLayout, type CurrentPoolOwnerAction } from '../../lib/currentDexPoolPosition';
 import { decryptPrivateUint256Output, encryptPrivateUint128Input, encryptPrivateUint256Input } from '../../lib/privateUint256';
 import { issueOwnerCotiMetaMaskCapability, type IssueOwnerCotiMetaMaskCapabilityArgs } from './ownerCotiMetaMaskCapability';
 import { resolvePreparedDexScope } from '../../lib/currentDexPreparedScope';
@@ -24,11 +24,12 @@ const zeroAddress = '0x0000000000000000000000000000000000000000';
 const snapshotEvents = new Interface(['event PoolSnapshotRefreshed(uint256 indexed positionId,bytes32 context,(uint256 ciphertextHigh,uint256 ciphertextLow)[10] userValues)']);
 const preparedSessions = new WeakMap<object, object>();
 const verifiedPlainSnapshots = new WeakMap<object, object>();
-const verifiedRecoveryClaims = new WeakMap<object, object>();
-export const assertVerifiedCurrentPoolRecoveryClaim = (value: object, signer: object) => {
-  if (verifiedRecoveryClaims.get(value) !== signer) throw new Error('Pool recovery result was not verified in this owner session.');
+const verifiedRecoveryResults = new WeakMap<object, object>();
+export const assertVerifiedCurrentPoolRecoveryResult = (value: object, signer: object) => {
+  if (verifiedRecoveryResults.get(value) !== signer) throw new Error('Pool recovery result was not verified in this owner session.');
 };
 type RecoveryClaim = Readonly<{positionId: bigint; expectedContext: string; tokenIndex: 0 | 1}>;
+type EscrowClose = Readonly<{positionId: bigint; expectedContext: string; data: string}>;
 const verifiedSupersededSnapshots = new WeakMap<object, object>();
 export const assertVerifiedCurrentPoolSnapshot = (value: object, signer: object) => {
   if (verifiedPlainSnapshots.get(value) !== signer) throw new Error('Snapshot was not verified in this owner wallet session.');
@@ -230,20 +231,42 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
       return readAt(id,await head());
     };
     const readPosition = (id: bigint, options?: {producerHash?:string;metadataOnly?:true}) => readPositionWithState(id, options);
+    type OwnerActionRequest = {
+      positionId: bigint; expectedContext: string; action: CurrentPoolOwnerAction; producerHash?: string;
+      fraction?: readonly [bigint,bigint]; minimums?: readonly [bigint,bigint]; recipient?: string;
+      confirm: (review: {snapshot: Awaited<ReturnType<typeof readPosition>>; action: CurrentPoolOwnerAction; recipient: string | null;
+        fraction: readonly [bigint,bigint] | null; minimums: readonly [bigint,bigint] | null}) => Promise<boolean>;
+    };
+    const closedRecoveryAt = async (positionId: bigint, block: {number: bigint; hash: string}) => {
+      const {pair} = await preparedFor(positionId, block);
+      const state = await publicState(positionId, block, true);
+      requireCurrentPoolProof(state.status === 4n, 'Pool recovery needs a closed position.');
+      const recoveryClaims = await readRecoveryClaims(positionId, pair.marketId, block.hash);
+      return {state, recoveryClaims, pair};
+    };
+    const recoverySnapshot = (positionId: bigint, after: Awaited<ReturnType<typeof closedRecoveryAt>>, block: {number: bigint; hash: string}) =>
+      Object.freeze({positionId, owner: ownerAddress, core: candidate.core, nft, chainId, graph: candidate.graph,
+        packageSha256: candidate.packageSha256, block, ...after.state, marketId: after.pair.marketId,
+        poolTokens: after.pair.tokens, amounts: null, producerKind: undefined, recoveryClaims: after.recoveryClaims, readyToSign: false as const});
+    const recoveryReceipt = async (reader: Awaited<ReturnType<typeof preparedFor>>['reader'], hash: string, data: string) => {
+      const proof = await reader.canonical(hash);
+      if (!proof) return null;
+      requireCurrentPoolProof(same(proof.data, data) && proof.block.number > 0n, 'Pool recovery receipt calldata changed.');
+      const number = proof.block.number - 1n;
+      await guard();
+      const raw = await readProvider.send('eth_getBlockByNumber', [`0x${number.toString(16)}`, false]);
+      await guard();
+      if (!raw || typeof raw.number !== 'string' || BigInt(raw.number) !== number ||
+          typeof raw.hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(raw.hash)) throw new Error('Pool recovery parent block is unavailable.');
+      return {proof, parent: {number, hash: raw.hash as string}};
+    };
     const recoveryClaim = ({positionId, expectedContext, tokenIndex}: RecoveryClaim) => {
       if (!usesClosedPoolRecoveryLayout(candidate.graph) || (tokenIndex !== 0 && tokenIndex !== 1))
         throw new Error('Unsupported Pool recovery action.');
       const action = currentPoolClaimActions[tokenIndex];
       const data = abi.encodeFunctionData('managePoolPosition', [positionId, expectedContext, currentPoolActionId(action), '0x']);
-      const readClosed = async (block: {number: bigint; hash: string}) => {
-        const {reader, pair} = await preparedFor(positionId, block);
-        const state = await publicState(positionId, block, true);
-        requireCurrentPoolProof(state.status === 4n, 'Pool recovery needs a closed position.');
-        const recoveryClaims = await readRecoveryClaims(positionId, pair.marketId, block.hash);
-        return {state, recoveryClaims, pair, reader};
-      };
       const requireClaim = async (block: {number: bigint; hash: string}) => {
-        const closed = await readClosed(block);
+        const closed = await closedRecoveryAt(positionId, block);
         requireCurrentPoolProof(same(closed.state.context, expectedContext) && closed.recoveryClaims[tokenIndex],
           'Selected Pool recovery claim is unavailable. Refresh the position.');
         return closed;
@@ -251,17 +274,10 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
       const verify = async (hash: string) => {
         const {pair, reader} = await preparedFor(positionId, await head());
         const token = pair.tokens[tokenIndex];
-        const proof = await reader.canonical(hash);
-        if (!proof) return null;
-        requireCurrentPoolProof(same(proof.data, data) && proof.block.number > 0n, 'Pool recovery receipt calldata changed.');
-        const number = proof.block.number - 1n;
-        await guard();
-        const raw = await readProvider.send('eth_getBlockByNumber', [`0x${number.toString(16)}`, false]);
-        await guard();
-        if (!raw || typeof raw.number !== 'string' || BigInt(raw.number) !== number ||
-            typeof raw.hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(raw.hash)) throw new Error('Pool recovery parent block is unavailable.');
-        const parent = {number, hash: raw.hash as string};
-        const before = await requireClaim(parent), after = await readClosed(proof.block);
+        const mined = await recoveryReceipt(reader, hash, data);
+        if (!mined) return null;
+        const {proof, parent} = mined;
+        const before = await requireClaim(parent), after = await closedRecoveryAt(positionId, proof.block);
         requireCurrentPoolProof(before.pair.marketId === pair.marketId && after.pair.marketId === pair.marketId &&
           after.state.positionRevision === before.state.positionRevision + 1n &&
           after.state.ownershipRevision === before.state.ownershipRevision && after.state.lifecycleRevision === before.state.lifecycleRevision &&
@@ -284,13 +300,11 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
           'Pool recovery wallet accounting differs from the confirmed payout.');
         requireCurrentPoolProof(identical(await reader.canonical(hash), proof), 'Pool recovery receipt changed after private checks.');
         await guard();
-        const snapshot = Object.freeze({positionId, owner: ownerAddress, core: candidate.core, nft, chainId, graph: candidate.graph,
-          packageSha256: candidate.packageSha256, block: proof.block, ...after.state, marketId: pair.marketId,
-          poolTokens: pair.tokens, amounts: null, producerKind: undefined, recoveryClaims: after.recoveryClaims, readyToSign: false as const});
+        const snapshot = recoverySnapshot(positionId, after, proof.block);
         const result = Object.freeze({positionId, token, tokenIndex, action, data, payout, transactionHash: hash, block: proof.block,
           snapshot, recoveryClaims: after.recoveryClaims, privateAccountingVerified: true as const,
           status: 'recovery-claim-verified' as const, readyToSign: false as const});
-        verifiedRecoveryClaims.set(result, signer);
+        verifiedRecoveryResults.set(result, signer);
         return result;
       };
       return {data, action, requireClaim, verify};
@@ -313,6 +327,72 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
       const prepared = Object.freeze({chainId, from: ownerAddress, to: candidate.core, value: 0n, data,
         graph: candidate.graph, packageSha256: candidate.packageSha256, positionId, tokenIndex, token, action, recipient: null,
         assertCurrent: guard, assertBeforeSend, readResult: verify, readyToSign: false as const});
+      preparedSessions.set(prepared, signer);
+      return prepared;
+    };
+    const requireOpenForEscrow = async (positionId: bigint, expectedContext: string, block: {number: bigint; hash: string}) => {
+      const {pair} = await preparedFor(positionId, block);
+      const state = await publicState(positionId, block, true);
+      requireCurrentPoolProof(state.status !== 4n && same(state.context, expectedContext), 'Pool close context changed. Refresh the position.');
+      return {state, pair};
+    };
+    const verifyEscrowClose = async ({positionId, expectedContext, data}: EscrowClose, hash: string) => {
+      if (!usesClosedPoolRecoveryLayout(candidate.graph)) throw new Error('Unsupported Pool close-to-escrow.');
+      const action = 'close-to-escrow' as const;
+      const args = abi.decodeFunctionData('managePoolPosition', data);
+      requireCurrentPoolProof(args[0] === positionId && same(args[1], expectedContext) && args[2] === currentPoolActionId(action) &&
+        same(abi.encodeFunctionData('managePoolPosition', args), data), 'Pool close-to-escrow calldata changed.');
+      assertCurrentPoolEscrowCloseInputs(args[3]);
+      const {pair, reader} = await preparedFor(positionId, await head());
+      const mined = await recoveryReceipt(reader, hash, data);
+      if (!mined) return null;
+      const {proof, parent} = mined;
+      const before = await requireOpenForEscrow(positionId, expectedContext, parent);
+      const after = await closedRecoveryAt(positionId, proof.block);
+      requireCurrentPoolProof(before.pair.marketId === pair.marketId && after.pair.marketId === pair.marketId &&
+        after.state.positionRevision === before.state.positionRevision + 1n && after.state.lifecycleRevision === before.state.lifecycleRevision + 1n &&
+        after.state.ownershipRevision === before.state.ownershipRevision && !same(after.state.context, expectedContext) &&
+        after.recoveryClaims.every(Boolean), 'Pool close-to-escrow state differs from the confirmed close.');
+      decodeCurrentPoolNftTransfer(proof.logs, nft, ownerAddress, zeroAddress, positionId);
+      requireCurrentPoolProof(!proof.logs.some(log => candidate.tokens.some(([token]) => same(log.address, token))),
+        'Pool close-to-escrow moved tokens before a claim.');
+      for (const token of pair.tokens) {
+        const [beforeWallet, afterWallet] = await Promise.all([reader.wallets(parent, token), reader.wallets(proof.block, token)]);
+        requireCurrentPoolProof(beforeWallet.length === 1 && afterWallet.length === 1 && same(beforeWallet[0].token, token) &&
+          identical(beforeWallet, afterWallet), 'Pool close-to-escrow moved the selected wallet balance or allowance.');
+      }
+      requireCurrentPoolProof(identical(await reader.canonical(hash), proof), 'Pool close-to-escrow receipt changed after checks.');
+      await guard();
+      const result = Object.freeze({action, positionId, data, transactionHash: hash, block: proof.block,
+        snapshot: recoverySnapshot(positionId, after, proof.block), status: 'close-to-escrow-verified' as const, readyToSign: false as const});
+      verifiedRecoveryResults.set(result, signer);
+      return result;
+    };
+    const prepareEscrowClose = async (request: OwnerActionRequest) => {
+      const {positionId, expectedContext, minimums, confirm} = request;
+      if (!usesClosedPoolRecoveryLayout(candidate.graph) || typeof confirm !== 'function' || minimums?.length !== 2 ||
+          request.fraction !== undefined || request.recipient !== undefined) throw new Error('Review both minimums for Pool close-to-escrow.');
+      const floors = Object.freeze([minimums[0], minimums[1]] as const);
+      floors.forEach(floor => uint(floor, 256));
+      const action = 'close-to-escrow' as const;
+      const snapshot = await readPosition(positionId, {metadataOnly: true});
+      requireCurrentPoolProof(snapshot.status !== 4n && same(snapshot.context, expectedContext), 'Pool close context changed. Refresh the position.');
+      const assertBeforeSend = async () => {
+        const {pair} = await requireOpenForEscrow(positionId, expectedContext, await head());
+        requireCurrentPoolProof(pair.marketId === snapshot.marketId, 'Pool close market changed.');
+      };
+      if (await confirm(Object.freeze({snapshot, action, recipient: null, fraction: null, minimums: floors})) !== true) { await guard(); return null; }
+      await assertBeforeSend();
+      const selector = abi.getFunction('managePoolPosition')!.selector, protectedMinimums = [];
+      for (const floor of floors) {
+        await guard();
+        protectedMinimums.push(await encryptPrivateUint256Input(signer, floor, candidate.core, selector));
+        await guard();
+      }
+      const data = abi.encodeFunctionData('managePoolPosition', [positionId, expectedContext, currentPoolActionId(action), encodeCurrentPoolExit(null, protectedMinimums)]);
+      const prepared = Object.freeze({chainId, from: ownerAddress, to: candidate.core, value: 0n, data,
+        graph: candidate.graph, packageSha256: candidate.packageSha256, positionId, action, recipient: null,
+        assertCurrent: guard, assertBeforeSend, readResult: (hash: string) => verifyEscrowClose({positionId, expectedContext, data}, hash), readyToSign: false as const});
       preparedSessions.set(prepared, signer);
       return prepared;
     };
@@ -574,7 +654,7 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
         transactionHash: latest.transactionHash, block: confirmed.block, snapshot, preview, payouts: null,
         status: 'exit-preview-verified' as const, privateAccountingVerified: false as const, readyToSign: false as const });
     };
-    return Object.freeze({readPosition, verifyPlainSnapshot, verifySupersededPlainSnapshot, prepareSnapshot, prepareExitPreview, restoreExitPreview, prepareRecoveryClaim, verifyRecoveryClaim,
+    return Object.freeze({readPosition, verifyPlainSnapshot, verifySupersededPlainSnapshot, prepareSnapshot, prepareExitPreview, restoreExitPreview, prepareRecoveryClaim, verifyRecoveryClaim, verifyEscrowClose,
       readOwnedPositions: async () => {
         const block=await head(), inventory=await readCurrentDexOwnedPositionIds({candidate:candidateKey,owner:ownerAddress,block,
           rpc:(method,params)=>readProvider.send(method,[...params]),assertCurrent:guard});
@@ -630,14 +710,10 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
         if(!canonical||BigInt(canonical.number)!==block.number||!same(canonical.hash,block.hash))throw new Error('Position inventory chain head changed. Refresh positions.');
         await checkGraph(block);
         return Object.freeze({positions:Object.freeze(positions),block,complete,readyToSign:false as const});
-      }, prepareAction: async (request: {
-      positionId:bigint;expectedContext:string;action:CurrentPoolOwnerAction;
-      producerHash?:string;
-      fraction?:readonly [bigint,bigint];minimums?:readonly [bigint,bigint];recipient?:string;
-      confirm:(review: {snapshot:Awaited<ReturnType<typeof readPosition>>;action:CurrentPoolOwnerAction;recipient:string|null;
-        fraction:readonly [bigint,bigint]|null;minimums:readonly [bigint,bigint]|null})=>Promise<boolean>;
-    }) => {
+      }, prepareAction: async (request: OwnerActionRequest) => {
       const action = request.action, id = request.positionId, expected = request.expectedContext;
+      if (action === 'close-to-escrow') return prepareEscrowClose(request);
+      if (action === 'close' && usesClosedPoolRecoveryLayout(candidate.graph)) throw new Error('This position closes to escrow.');
       if (isPrepared && exitCandidate && (action === 'transfer' || action === 'activate' || action === 'resume')) {
         if (typeof request.confirm !== 'function' || request.minimums !== undefined || request.fraction !== undefined)
           throw new Error('Confirm the Pool ownership action without token inputs.');
