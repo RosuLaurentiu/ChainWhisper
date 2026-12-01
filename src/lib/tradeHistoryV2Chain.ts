@@ -169,6 +169,7 @@ export type AttestedTradeHistoryV2Deployment<P extends TradeV2DeploymentProtocol
   deploymentBlock: string;
   runtimeBytecodeHash: string;
   contractVersion: string;
+  directSupersededRefund?: true;
   requiredFeatures: readonly string[];
   finalityLagBlocks: string;
   attestationBlock: TradeHistoryV2CanonicalBlock;
@@ -579,6 +580,22 @@ const normalizeManifest = <P extends TradeV2DeploymentProtocol>(manifest: TradeH
   };
 };
 
+const matchesDirectSupersededRefundRuntime = (runtime: string): boolean => {
+  if (runtime.length !== 2 + 21_816 * 2) return false;
+  // CW-215 Build 2 has seven linked sites and no immutable references.
+  let normalized = runtime;
+  for (const sites of [[3495, 6077, 8194], [5824, 18415, 18815, 20876]]) {
+    const address = runtime.slice(2 + sites[0] * 2, 42 + sites[0] * 2);
+    if (BigInt(`0x${address}`) === 0n) return false;
+    for (const site of sites) {
+      const offset = 2 + site * 2;
+      if (runtime.slice(offset, offset + 40) !== address) return false;
+      normalized = normalized.slice(0, offset) + '0'.repeat(40) + normalized.slice(offset + 40);
+    }
+  }
+  return keccak256(normalized) === '0x31bbc63723e1057cce3d465c0ca469384379c4eddfd4241b62568159400e4e32';
+};
+
 export const attestTradeHistoryV2Deployments = async <P extends TradeV2DeploymentProtocol>({
   capability,
   manifests,
@@ -636,6 +653,7 @@ export const attestTradeHistoryV2Deployments = async <P extends TradeV2Deploymen
       deploymentBlock: expected.deploymentBlock.toString(),
       runtimeBytecodeHash: expected.runtimeBytecodeHash,
       contractVersion: policy.version,
+      ...(expected.protocol === 'direct-v2' && matchesDirectSupersededRefundRuntime(runtime) ? { directSupersededRefund: true as const } : {}),
       requiredFeatures: Object.freeze([...policy.features]),
       finalityLagBlocks: finalityLagBlocks.toString(),
       attestationBlock: Object.freeze({ number: safeHead.number.toString(), hash: safeHead.hash })

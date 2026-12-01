@@ -22,7 +22,7 @@ const TOKEN = new Interface(['function balanceOf(address) view returns(uint256)'
 const PRIVATE_TOKEN = new Interface(PRIVATE_ERC20_TOKEN_VNEXT_ABI);
 export type LinkTradeV2CreationAction = Readonly<{ terms: LinkTradeV2Terms; offerBudget: string }>;
 export type LinkTradeV2CreationRecord = Readonly<{
-  step: 'authorize' | 'approval-reset' | 'approval' | 'create' | 'replace' | 'fill' | 'cancel' | 'reclaim-expired' | 'withdraw-native-credit' | 'budget-visibility' | 'cleanup' | 'accept' | 'decline' | 'consent' | 'balance-snapshot'; state: 'sending' | 'submitted' | 'confirmed' | 'rejected' | 'failed';
+  step: 'authorize' | 'approval-reset' | 'approval' | 'create' | 'replace' | 'fill' | 'cancel' | 'reclaim-expired' | 'withdraw-native-credit' | 'budget-visibility' | 'cleanup' | 'accept' | 'decline' | 'consent' | 'balance-snapshot' | 'claim-superseded-refund'; state: 'sending' | 'submitted' | 'confirmed' | 'rejected' | 'failed';
   chainId: string; owner: string; to: string; nonce: number; dataHash: string;
   gasLimit: string; gasPrice: string; value?: string; transactionHash?: string; gasUsed?: string; feeWei?: string;
   blockNumber?: string; blockHash?: string;
@@ -51,54 +51,57 @@ const hash = (value: unknown) => {
 };
 type Binding = ReturnType<typeof getOwnerTradeV2CapabilityBinding>;
 type ReadContext = { readCapability: TradeHistoryV2ReadCapability; deployment: LinkTradeV2Deployment };
+const transactionName = (step: LinkTradeV2CreationRecord['step']) => step === 'claim-superseded-refund' ? 'Direct refund' : 'Link';
 const assertTransaction = (binding: Binding, record: LinkTradeV2CreationRecord, tx: unknown) => {
-  if (!tx || typeof tx !== 'object') throw new Error('The submitted Link transaction is unavailable.');
+  const name = transactionName(record.step);
+  if (!tx || typeof tx !== 'object') throw new Error(`The submitted ${name} transaction is unavailable.`);
   const v = tx as Record<string, unknown>;
   const call = record.mined ?? record;
   if (hash(v.hash) !== call.transactionHash || lower(v.from) !== record.owner || lower(v.to) !== lower(call.to) ||
       typeof v.data !== 'string' || keccak256(v.data) !== call.dataHash || uint(v.value) !== BigInt(record.mined?.value ?? record.value ?? '0') ||
       uint(v.nonce) !== BigInt(record.nonce) || uint(v.gasLimit) !== BigInt(call.gasLimit) ||
       (record.mined && v.maxFeePerGas != null ? uint(v.maxFeePerGas) < BigInt(call.gasPrice) : uint(v.gasPrice) !== BigInt(call.gasPrice)) ||
-      resolveBoundTransactionChain(v.chainId, binding.chainId, 'Link') !== binding.chainId) throw new Error('Submitted Link transaction differs from the reviewed call.');
+      resolveBoundTransactionChain(v.chainId, binding.chainId, name) !== binding.chainId) throw new Error(`Submitted ${name} transaction differs from the reviewed call.`);
 };
 export const confirmLinkTradeV2Transaction = async (binding: Binding, record: LinkTradeV2CreationRecord, receipt: unknown,
   onPending: LinkTradeV2CreationJournal['onPending'], complete: (receipt: unknown) => Promise<void>, resolveFailure?: () => Promise<void>) => {
   const provider = binding.readProvider;
-  if (!provider) throw new Error('Independent Link chain access is unavailable.');
+  const name = transactionName(record.step);
+  if (!provider) throw new Error(`Independent ${name} chain access is unavailable.`);
   const r = receipt as Record<string, unknown>;
   const call = record.mined ?? record;
   if (!r || uint(r.status) > 1n || hash(r.hash ?? r.transactionHash) !== call.transactionHash ||
-      lower(r.from) !== record.owner || lower(r.to) !== lower(call.to)) throw new Error('Link transaction did not confirm successfully.');
+      lower(r.from) !== record.owner || lower(r.to) !== lower(call.to)) throw new Error(`${name} transaction did not confirm successfully.`);
   const receiptBlock = Number(uint(r.blockNumber));
-  if (!Number.isSafeInteger(receiptBlock)) throw new Error('Link receipt block number is invalid.');
+  if (!Number.isSafeInteger(receiptBlock)) throw new Error(`${name} receipt block number is invalid.`);
   const canonical = await provider.getBlock(receiptBlock);
   if (record.blockHash && (hash(r.blockHash) !== record.blockHash || uint(r.blockNumber).toString() !== record.blockNumber)) {
-    throw new Error('Saved Link receipt block changed. Keep the operation on hold.');
+    throw new Error(`Saved ${name} receipt block changed. Keep the operation on hold.`);
   }
   if (!canonical || lower(canonical.hash) !== hash(r.blockHash) || !canonical.transactions.some(v => lower(v) === call.transactionHash)) {
-    throw new Error('Link receipt inclusion is not canonical. Keep the saved hash; do not resend.');
+    throw new Error(`${name} receipt inclusion is not canonical. Keep the saved hash; do not resend.`);
   }
   assertTransaction(binding, record, await provider.getTransaction(call.transactionHash!));
   if (record.mined) {
     const sameCall = record.mined.to === record.to && record.mined.dataHash === record.dataHash && record.mined.value === (record.value ?? '0');
     const outcome = uint(r.status) === 0n ? 'reverted' : sameCall ? undefined
       : record.mined.to === record.owner && record.mined.value === '0' && record.mined.dataHash === keccak256('0x') ? 'cancelled' : 'replaced';
-    if (record.mined.outcome !== outcome) throw new Error('Saved Link transaction outcome does not match its receipt.');
+    if (record.mined.outcome !== outcome) throw new Error(`Saved ${name} transaction outcome does not match its receipt.`);
   }
   const gasUsed = uint(r.gasUsed), paidPrice = uint(r.gasPrice ?? r.effectiveGasPrice);
   if (gasUsed > BigInt(call.gasLimit) || paidPrice !== BigInt(call.gasPrice) ||
       (r.fee !== undefined && uint(r.fee) !== gasUsed * paidPrice) ||
-      (record.gasUsed !== undefined && (BigInt(record.gasUsed) !== gasUsed || BigInt(record.feeWei!) !== gasUsed * paidPrice))) throw new Error('Link receipt fee accounting does not match the signed call.');
+      (record.gasUsed !== undefined && (BigInt(record.gasUsed) !== gasUsed || BigInt(record.feeWei!) !== gasUsed * paidPrice))) throw new Error(`${name} receipt fee accounting does not match the signed call.`);
   const accounted = Object.freeze({ ...record, gasUsed: gasUsed.toString(), feeWei: (gasUsed * paidPrice).toString(),
     blockNumber: receiptBlock.toString(), blockHash: hash(r.blockHash) });
   await onPending(accounted);
   const failed = uint(r.status) === 0n || Boolean(record.mined?.outcome);
-  if (failed && !resolveFailure) throw new Error('Link transaction reverted or was replaced. Its fee is retained; reconcile before another send.');
+  if (failed && !resolveFailure) throw new Error(`${name} transaction reverted or was replaced. Its fee is retained; reconcile before another send.`);
   await assertOwnerTradeV2CapabilityCurrent(binding);
   if (failed) await resolveFailure!();
   else await complete(receipt);
   const finalBlock = await provider.getBlock(receiptBlock);
-  if (!finalBlock || lower(finalBlock.hash) !== hash(r.blockHash)) throw new Error('Link receipt was reorganized during accounting. Keep the saved hash; do not resend.');
+  if (!finalBlock || lower(finalBlock.hash) !== hash(r.blockHash)) throw new Error(`${name} receipt was reorganized during accounting. Keep the saved hash; do not resend.`);
   await onPending(Object.freeze({ ...accounted, state: failed ? 'failed' : 'confirmed' }));
 };
 const publicRead = async (binding: Binding, token: string, name: string, args: readonly unknown[]) => {
@@ -168,21 +171,22 @@ export const sendLinkTradeV2Transaction = async ({ binding, step, to, data, valu
   complete: (receipt: unknown) => Promise<void>;
 }) => {
   const provider = binding.readProvider, owner = binding.ownerAddress.toLowerCase();
+  const name = transactionName(step);
   const nativeValue = uint(value);
-  if (!provider) throw new Error('Independent Link chain access is unavailable.');
+  if (!provider) throw new Error(`Independent ${name} chain access is unavailable.`);
   await assertOwnerTradeV2CapabilityCurrent(binding);
   const block = await provider.getBlock('latest');
-  if (!block) throw new Error('Fresh Link block data is unavailable.');
+  if (!block) throw new Error(`Fresh ${name} block data is unavailable.`);
   await admit(uint(block.timestamp));
   let estimate: bigint;
   try { estimate = uint(await provider.estimateGas({ from: owner, to, data, value: nativeValue })); }
-  catch { throw new Error('Link gas estimation failed. Nothing was sent for this step.'); }
+  catch { throw new Error(`${name} gas estimation failed. Nothing was sent for this step.`); }
   const gasLimit = (estimate * 125n + 99n) / 100n;
-  if (estimate === 0n || gasLimit * 10n > uint(block.gasLimit) * 9n) throw new Error('Link transaction does not fit with gas headroom.');
+  if (estimate === 0n || gasLimit * 10n > uint(block.gasLimit) * 9n) throw new Error(`${name} transaction does not fit with gas headroom.`);
   const gasPrice = (await provider.getFeeData()).gasPrice;
-  if (gasPrice === null || gasPrice <= 0n || await provider.getBalance(owner) < nativeValue + gasLimit * gasPrice) throw new Error('Link signing fee or native balance is unavailable.');
+  if (gasPrice === null || gasPrice <= 0n || await provider.getBalance(owner) < nativeValue + gasLimit * gasPrice) throw new Error(`${name} signing fee or native balance is unavailable.`);
   const nonce = await provider.getTransactionCount(owner, 'pending');
-  if (!Number.isSafeInteger(nonce) || nonce < 0) throw new Error('Fresh Link nonce is invalid.');
+  if (!Number.isSafeInteger(nonce) || nonce < 0) throw new Error(`Fresh ${name} nonce is invalid.`);
   const record: LinkTradeV2CreationRecord = Object.freeze({ step, state: 'sending', chainId: binding.chainId.toString(),
     owner, to, nonce, dataHash: keccak256(data), gasLimit: gasLimit.toString(), gasPrice: gasPrice.toString(), ...(nativeValue !== 0n ? { value: nativeValue.toString() } : {}),
     admission: Object.freeze({ number: uint(block.number).toString(), hash: hash(block.hash) }) });
@@ -195,11 +199,11 @@ export const sendLinkTradeV2Transaction = async ({ binding, step, to, data, valu
     if (code === 4001 || code === 'ACTION_REJECTED') {
       await onPending(Object.freeze({ ...record, state: 'rejected' })); throw error;
     }
-    throw new Error('Link submission is uncertain. Reconcile the saved operation before another send.');
+    throw new Error(`${name} submission is uncertain. Reconcile the saved operation before another send.`);
   }
   const transactionHash = hash(transaction.hash), submitted = Object.freeze({ ...record, state: 'submitted' as const, transactionHash });
   try { await onPending(submitted); }
-  catch { throw Object.assign(new Error('Link transaction was sent, but its hash could not be saved. Do not resend.'), { transactionHash }); }
+  catch { throw Object.assign(new Error(`${name} transaction was sent, but its hash could not be saved. Do not resend.`), { transactionHash }); }
   assertTransaction(binding, submitted, transaction);
   const receipt = await waitForOwnerTradeV2Receipt(binding, transactionHash, { finalityLagBlocks });
   await confirmLinkTradeV2Transaction(binding, submitted, receipt, onPending, complete);

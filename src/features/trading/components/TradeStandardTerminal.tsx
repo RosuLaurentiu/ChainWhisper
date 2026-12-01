@@ -104,6 +104,7 @@ type TradeStandardTerminalProps = {
   changePrivateBookBudgetVisibility: (snapshot: TradeSnapshot, visible: boolean) => Promise<void>;
   bookBudgetAdmission?: CurrentP2PBookBudgetAdmission;
   renderTradeBalanceDisclosure?: (snapshot: TradeSnapshot) => ReactNode;
+  renderDirectRefund?: (snapshot: TradeSnapshot) => ReactNode;
   copyWithFeedback: (value: string, feedbackKey: string) => Promise<void>;
   declineTrade: (snapshot: TradeSnapshot) => Promise<void>;
   getCarbonReferenceDisplay: (
@@ -150,6 +151,7 @@ export default function TradeStandardTerminal({
   changePrivateBookBudgetVisibility,
   bookBudgetAdmission,
   renderTradeBalanceDisclosure,
+  renderDirectRefund,
   copyWithFeedback,
   declineTrade,
   getCarbonReferenceDisplay,
@@ -899,6 +901,7 @@ export default function TradeStandardTerminal({
               <p>{snapshot.directTermsMetadata?.offerLocked
                 ? 'This superseded offer still holds your funds in escrow.'
                 : 'The escrow has released the refund for this offer.'}</p>
+              {renderDirectRefund?.(snapshot)}
             </div>
           ) : (
             <div className="p2p-terminal-action-state">

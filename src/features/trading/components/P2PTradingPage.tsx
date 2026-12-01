@@ -68,6 +68,7 @@ import { formatP2PDexPoolReferenceDisplay, resolveP2PDexMarket, type P2PDexMarke
 import P2PDexPoolReferenceProbe from './P2PDexPoolReferenceProbe';
 import { mergeTradeSnapshotEnrichment } from '../hooks/useP2PTradeData';
 import useP2PTradeActions from '../hooks/useP2PTradeActions';
+import DirectTradeRefundControls from './DirectTradeRefundControls';
 import useP2PTradeComposerActions from '../hooks/useP2PTradeComposerActions';
 import useP2PRealtimeSync from '../hooks/useP2PRealtimeSync';
 import useP2PTradeSigner from '../hooks/useP2PTradeSigner';
@@ -2394,6 +2395,20 @@ export default function P2PTradingPage({
     buildTradeShareUrl,
     cancelTrade,
     changePrivateBookBudgetVisibility,
+    renderDirectRefund: snapshot => {
+      const identity = snapshot.v2;
+      if (!identity || identity.protocol !== 'direct-v2' || !ensureTradeFunding) return null;
+      const escrow = identity.contractAddress.toLowerCase();
+      const tradeId = String(snapshot.tradeId);
+      return <DirectTradeRefundControls key={`direct-refund:${walletKey}:${identity.chainId}:${escrow}:${tradeId}`}
+        runtime={sharedWalletSession?.otcV2ActionRuntime} owner={walletKey} chainId={identity.chainId} escrow={escrow} tradeId={tradeId}
+        locked={snapshot.directTermsMetadata?.offerLocked === true}
+        disabled={!onCotiNetwork || creatingTrade || Boolean(processingTradeActionId) || Boolean(linkOwnerActionState?.wallet === walletKey && linkOwnerActionState.busy)}
+        confirmFunding={ensureTradeFunding} refresh={() => {
+          refreshOneOffV2Trades();
+          refreshTradeDataInBackground(snapshot.tradeId, escrow);
+        }} />;
+    },
     renderTradeBalanceDisclosure: snapshot => {
       const identity = snapshot.v2, reference = balanceReference, runtime = selectedBalanceRuntime;
       if (!walletHasAes || !runtime || !identity || !reference || identity.chainId !== reference.chainId ||

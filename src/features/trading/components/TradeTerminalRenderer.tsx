@@ -40,6 +40,7 @@ export type TradeTerminalRendererProps = {
   cancelTrade: (snapshot: TradeSnapshot) => Promise<void>;
   changePrivateBookBudgetVisibility: (snapshot: TradeSnapshot, visible: boolean) => Promise<void>;
   renderTradeBalanceDisclosure?: (snapshot: TradeSnapshot) => ReactNode;
+  renderDirectRefund?: (snapshot: TradeSnapshot) => ReactNode;
   copyWithFeedback: (value: string, feedbackKey: string) => Promise<void>;
   declineTrade: (snapshot: TradeSnapshot) => Promise<void>;
   getCarbonReferenceDisplay: (
@@ -84,6 +85,7 @@ export function TradeTerminalRenderer({
   cancelTrade,
   changePrivateBookBudgetVisibility,
   renderTradeBalanceDisclosure,
+  renderDirectRefund,
   copyWithFeedback,
   declineTrade,
   getCarbonReferenceDisplay,
@@ -124,6 +126,7 @@ export function TradeTerminalRenderer({
       cancelTrade={cancelTrade}
       changePrivateBookBudgetVisibility={changePrivateBookBudgetVisibility}
       renderTradeBalanceDisclosure={renderTradeBalanceDisclosure}
+      renderDirectRefund={renderDirectRefund}
       copyWithFeedback={copyWithFeedback}
       declineTrade={declineTrade}
       getCarbonReferenceDisplay={getCarbonReferenceDisplay}

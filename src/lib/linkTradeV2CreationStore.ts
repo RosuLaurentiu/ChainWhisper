@@ -11,10 +11,11 @@ export type LinkTradeV2CreationStore = Readonly<{
 }>;
 
 /** Unique active-owner index and guarded writes serialize creations across tabs. */
-export const createIndexedDbLinkTradeV2CreationStore = (factory: IDBFactory = indexedDB): LinkTradeV2CreationStore => {
+export const createIndexedDbLinkTradeV2CreationStore = (factory: IDBFactory = indexedDB,
+  databaseName = 'chainwhisper-link-creation-recovery-v1'): LinkTradeV2CreationStore => {
   let opening: Promise<IDBDatabase> | undefined;
   const database = () => opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = factory.open('chainwhisper-link-creation-recovery-v1', 1);
+    const request = factory.open(databaseName, 1);
     let blocked = false;
     request.onupgradeneeded = () => {
       const store = request.result.createObjectStore('creations', { keyPath: 'id' });

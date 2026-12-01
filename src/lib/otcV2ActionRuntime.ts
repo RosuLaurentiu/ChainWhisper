@@ -17,6 +17,7 @@ import {
 } from './otcTradeHistoryV2Runtime';
 import type { OwnerTradeV2MetaMaskCapability } from './ownerTradeV2Capability';
 import { assertOwnerTradeV2CapabilitySnapshotCurrent, getOwnerTradeV2CapabilityBinding } from './ownerTradeV2Capability';
+import { createDirectTradeV2Refund } from './directTradeV2Refund';
 import { assertCounterTradeV2ModeAdmission, readCounterTradeV2Proposal, type CounterTradeV2Deployment, type CounterTradeV2Amounts, type CounterTradeV2Material, type CounterTradeV2Proposal, type CounterTradeV2Parent, type CounterTradeV2ParentDeployment } from './counterTradeV2';
 import { createCounterTradeV2ActivityReader, type CounterTradeV2ActivitySnapshot, type CounterTradeV2ActivityOrder } from './counterTradeV2Activity';
 import { readTradeBalanceDisclosureV2, executeTradeBalanceDisclosureV2, readTradeBalanceDisclosureV2Pending,
@@ -60,6 +61,12 @@ export type LinkTradeV2CreationStatus = Readonly<{
   ownerAction?: Readonly<{ kind: 'cancel' | 'cleanup'; orderId?: string; offerToken: string; privatePair: boolean }>;
 }>;
 export type OtcV2ActionRuntime = Readonly<{
+  directRefund?: Readonly<{
+    ownerAddress: string;
+    pending(): Promise<string | null>;
+    claim(tradeId: string): Promise<void>;
+    reconcile(tradeId: string): Promise<'pending' | 'confirmed' | 'failed'>;
+  }>;
   tradeBalances: Readonly<Partial<Record<TradeBalanceDisclosureProtocol, TradeBalanceDisclosureV2Runtime>>>;
   resolveLinkReadContext?(reference: LinkTradeV2Reference): Promise<Readonly<{
     capability: TradeHistoryV2ReadCapability; deployment: LinkTradeV2Deployment;
@@ -174,6 +181,9 @@ export const createOtcV2ActionRuntime = ({
   };
   if (readOnly && (linkCreationInput || counterCreationInput || resolveLinkReadContext)) throw new Error('Read-only OTC runtime cannot load financial action contexts.');
   const deployments = verifiedHistory.deployments;
+  const directRefund = !readOnly && deployments['direct-v2'].directSupersededRefund
+    ? createDirectTradeV2Refund({ deployment: deployments['direct-v2'], ownerAddress: verifiedHistory.ownerAddress,
+      readCapability: verifiedHistory.readCapability }) : undefined;
   const budgetAdmission: CurrentP2PBookBudgetAdmission = bookBudgetAdmission ?? Object.freeze({ ...deployments['private-v2'], mode: 'held' });
   const linkCreation = linkCreationInput && Object.freeze({ capability: linkCreationInput.capability,
     deployment: linkCreationInput.deployment, journal: Object.freeze({ ...linkCreationInput.journal }),
@@ -561,6 +571,12 @@ export const createOtcV2ActionRuntime = ({
         readAccount: (orderId: bigint | number | string) => readExclusive(true, capability => readPrivateBookV2AccountSnapshot({ capability, deployment: deployments['private-v2'], orderId }))
       })
     } : {}),
+    ...(directRefund ? { directRefund: Object.freeze({
+      ownerAddress: verifiedHistory.ownerAddress,
+      pending: () => { assertWritable(); return directRefund.pending(); },
+      claim: (tradeId: string) => exclusive(false, capability => directRefund.claim(capability, tradeId)),
+      reconcile: (tradeId: string) => readJournal(false, capability => directRefund.reconcile(capability, tradeId))
+    }) } : {}),
     direct: async (action: DirectTradeV2Action) => {
       assertWritable();
       const intent = captureWalletActionIntent(action);
@@ -675,6 +691,7 @@ export const createOtcV2ActionRuntime = ({
       alive = false; publicReadState.cell.current = undefined; linkActivity?.close(); counterActivity?.close();
       linkCreation?.journal.close?.(); counterCreation?.journal.close();
       bookJournal?.close();
+      directRefund?.close();
       for (const journal of disclosureJournals) journal.close?.();
       onClose?.();
     }
