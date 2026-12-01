@@ -84,7 +84,8 @@ export default function CounterTradeV2Controls(props: Props & { review?: LinkTra
         const funding = operation === 'create' || operation === 'continue', material = saved?.material, accepting = operation === 'continue' && saved?.kind === 'accept';
         if (!ready(offer) || funding && !ready(request) || operation === 'create' && (!source || !valid)) throw new Error('Counter terms or token details are unavailable.');
         const amounts = operation === 'create' ? captured : material;
-        await confirmFunding({ actionLabel: funding ? 'fund counter-offer' : operation === 'cancel' ? 'cancel counter-offer' : 'remove unused approval',
+        // CW-219: removing an unused approval has no App window; it sets the allowance to zero.
+        if (funding || operation === 'cancel') await confirmFunding({ actionLabel: funding ? 'fund counter-offer' : operation === 'cancel' ? 'cancel counter-offer' : 'remove unused approval',
           confirmTitle: funding ? 'Review counter-offer' : operation === 'cancel' ? 'Cancel counter-offer' : 'Remove approval',
           confirmButtonLabel: funding ? 'Fund counter-offer' : operation === 'cancel' ? 'Cancel and refund' : 'Remove approval', confirmationPolicy: 'always',
           confirmMessage: accepting ? 'Continue the agreed payment and delivery. Parent offers return before payment.' : funding ? 'Your offer is held until the other party accepts, or you cancel for a full refund.' : operation === 'cancel' ? 'Return the funded offer to your wallet.' : 'Set the counter contract allowance to zero. No tokens move.',

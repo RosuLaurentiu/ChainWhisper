@@ -1,7 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import CurrentSharedTestTokenControls, { sharedTokenFundingConfirmation } from './CurrentSharedTestTokenControls';
+import CurrentSharedTestTokenControls from './CurrentSharedTestTokenControls';
 import { readCurrentSharedDexTestTokens } from '../../../lib/appChain';
 import type { SharedWalletSession } from '../../../lib/walletSession';
 import { CURRENT_SHARED_DEX_TOKENS, CURRENT_SHARED_TOKEN_DISTRIBUTION, resolveCurrentSharedTokenDistribution } from '../../../lib/currentSharedDexTokenDistribution';
@@ -234,16 +234,6 @@ describe('four-asset beta funding controls', () => {
     expect(html).not.toMatch(/<span title="0\.0 /);
     expect(html.match(/>(?:Claim|Refill) [\d,.]+ (?:BCN|HBR|EMBR|ORBT)<\/button>/g)).toHaveLength(4);
     expect(html.match(/disabled=""[^>]*>(?:Claim|Refill) /g)).toHaveLength(4);
-  });
-  it('uses six-decimal claim review and separates allowance from credit', () => {
-    const review = sharedTokenFundingConfirmation({ action: 'refill', token: CURRENT_SHARED_DEX_TOKENS[0].address, amount: p.refillAmount,
-      to: p.vault.address, data: '0x', core: p.core, graph: p.graph, packageSha256: p.packageSha256, readyToSign: false, decimals: 6, cooldown: p.cooldown,
-      expiresAt: p.vault.expiresAt, gasEstimate: 800_000n, gasPrice: 50_000_000n, gasLimit: 5_000_000n });
-    expect(review.title).toBe('Refill BCN');
-    expect(review.summaryRows).toContainEqual({ label: 'Amount', value: '1000.0 BCN' });
-    expect(review.summaryRows).toContainEqual({ label: 'Estimated network fee', value: '0.00004 Test COTI' });
-    expect(review.summaryRows).toContainEqual({ label: 'Maximum network fee', value: '0.00025 Test COTI' });
-    expect(review.message).toContain('Your DEX allowance stays unchanged');
   });
   it('reconciles metadata while signing is held without claiming a private balance delta', async () => {
     const f = fixture(), recover = vi.fn(async () => ({ status: 'observed-mined', privateAccountingVerified: false }));

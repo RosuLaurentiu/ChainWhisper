@@ -39,7 +39,7 @@ import { CurrentDexPrivateReceiptError, type CurrentCheapDexIssuedQuote, type Cu
 import { wasCurrentDexUnsentReleased } from '../../../lib/currentDexSendBoundary';
 import type { CurrentCheapDexProfile } from '../../../lib/currentDexOperation';
 import type { TradeActionConfirmModel } from '../../../lib/tradeActionConfirm';
-import { CurrentDexQuoteProtectionError, DEFAULT_CURRENT_DEX_SLIPPAGE_PERCENT, parseCurrentDexSlippagePercent } from '../../../lib/currentDexQuoteReview';
+import { DEFAULT_CURRENT_DEX_SLIPPAGE_PERCENT, parseCurrentDexSlippagePercent } from '../../../lib/currentDexQuoteReview';
 import { currentDexPriceImpact, currentDexQuoteAveragePrice } from '../../../lib/currentDexPriceImpact';
 import { currentDexEstimatedReceive, type CurrentDexMarketReference } from '../../../lib/currentDexMarketReference';
 import TradeActionConfirmModal from '../../trading/components/TradeActionConfirmModal';
@@ -397,7 +397,7 @@ export function CurrentSwapWorkspace({
     const quoteInputs = title === 'Confirm private Quote inputs';
     const accepted = await timedConfirmation({
       title, primaryLabel: ownerAction === 'recover' ? 'Recover swap' : ownerAction === 'cancel' ? 'Cancel swap' : 'Continue',
-      secondaryLabel: ownerAction ? 'Back' : undefined,
+      secondaryLabel: ownerAction ? 'Back' : undefined, ...(ownerAction === 'cancel' ? { tone: 'danger' as const } : {}),
       fundingMoves: [], stats: quoteInputs ? feeLimitStats(candidate, profile) : [],
       summaryRows: rows, message: ownerAction === 'recover'
         ? 'Return remaining input. Verify the refund after confirmation. Network gas applies.'
@@ -460,12 +460,8 @@ export function CurrentSwapWorkspace({
       if (funds.allowance >= amount && (getApprovalMode() === 'exact' || funds.allowance === MAX_TOKEN_ALLOWANCE)) {updateSteps({approval:'not-needed'});return funds;}
       updateSteps({approval:'needed'});
       const prepared = await sender.prepareSharedSwapApproval({ token: selectedTokens[inputIndex], amount, approvalMode: getApprovalMode, assertReviewCurrent: assertWallet, preparedQuote,
-        confirm: async review => {
-          assertWallet(); const yes = await timedConfirmation({ title: 'Approve swap token', primaryLabel: 'Continue', fundingMoves: [], stats: [],
-            summaryRows: [{ label: 'Input token', value: trialTokens[inputIndex] }, { label: 'Swap amount', value: formatInput(amount) },
-              { label: 'Core spender', value: review.spender }], message: 'Token approval is separate from the swap. Network gas applies.'
-          }, 'Token setup review request to decision'); assertWallet(); return yes;
-        } });
+        // CW-219: no App window for an approval. The wallet request shows the approval; the mode is set in the settings.
+        confirm: async () => { assertWallet(); setMessage('Approve the token in your wallet.'); return true; } });
       assertWallet();
       if (!prepared) {updateSteps({cancelledBeforeQuote:!issued});setStage(issued ? 'ready' : 'idle'); setMessage('Token approval cancelled. No swap was sent.'); return null; }
       setFundingRecovery(true);
@@ -504,12 +500,8 @@ export function CurrentSwapWorkspace({
     try {
       const sender = context.sender;
       const prepared = await sender.prepareSharedSwapAllowanceCleanup({ token: selectedTokens[inputIndex], preparedQuote: context.quote,
-        assertReviewCurrent: assertCurrent, confirm: async review => {
-          assertCurrent(); const yes = await timedConfirmation({ title: 'Clear unused approval', primaryLabel: 'Clear approval', fundingMoves: [], stats: [],
-            summaryRows: [{ label: 'Token', value: trialTokens[inputIndex] }, { label: 'New allowance', value: '0' },
-              { label: 'Core spender', value: review.spender }], message: 'This clears the previous token approval to 0 before a fresh exact approval. It does not cancel a funded swap. Network gas applies.'
-          }, 'Approval cleanup review request to decision'); assertCurrent(); return yes;
-        } });
+        // CW-219: no App window. The action sets the allowance to 0 and moves no tokens.
+        assertReviewCurrent: assertCurrent, confirm: async () => { assertCurrent(); setMessage('Confirm the approval update in your wallet.'); return true; } });
       assertCurrent();
       if (!prepared) { setMessage('No approval cleanup was submitted.'); return; }
       setSubmission(sender); setFundingRecovery(true);
@@ -847,10 +839,8 @@ export function CurrentSwapWorkspace({
       if (currentWallet.current !== attemptWallet) throw new Error('Wallet changed during private result verification.');
       await showDelivery(current, sender, sent.transactionHash, observed.delivery);
     } catch (cause) {
+      // CW-219: a quote that fails the protections shows its reason in the status area, not in a window.
       error(cause);
-      if (cause instanceof CurrentDexQuoteProtectionError && currentWallet.current === attemptWallet) {
-        await requestConfirmation(cause.review);
-      }
     }
     finally { setChecking(false); }
   };
@@ -865,7 +855,7 @@ export function CurrentSwapWorkspace({
     setChecking(true); setStage('release-pending');
     try {
       const sent = await submission.submitCurrentCheapOwnerAction({ issued, action, confirm: operation =>
-        confirm(action === 'cancel' ? 'Cancel private swap' : 'Recover private swap', [
+        confirm(action === 'cancel' ? 'Cancel swap' : 'Recover swap', [
           { label: 'Operation', value: issued.operationId.toString() },
           { label: 'Public state', value: operation.phase }
         ], action), progress: {
@@ -1144,6 +1134,8 @@ export function CurrentSwapWorkspace({
             </span>
           </label>
         </div>
+        {/* CW-219. The approval mode is a setting; the approval itself has no App window. */}
+        <TokenApprovalChoice token={trialTokens[inputIndex]} spender={candidate.core} value={approvalMode} onChange={setApprovalMode} disabled={inputsLocked} />
       </div>
     </details>
     </div>
@@ -1186,8 +1178,7 @@ export function CurrentSwapWorkspace({
     </details> : null}
     </div></details> : null}
     <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)}
-      details={confirmation?.title === 'Approve swap token' ? <TokenApprovalChoice token={trialTokens[inputIndex]} spender={candidate.core}
-        value={approvalMode} onChange={setApprovalMode}/> : confirmation?.summaryRows.some(row => row.label === 'You pay') ? <details className="trade-action-confirm-details">
+      details={confirmation?.title === 'Review private quote' || confirmation?.summaryRows.some(row => row.label === 'You pay') ? <details className="trade-action-confirm-details">
         <summary>Price and slippage</summary>
         <p>Price impact includes spread and fees and uses the Pool reference captured for this review. The live header can change. Slippage protects the Quote net rate.</p>
       </details> : null} />

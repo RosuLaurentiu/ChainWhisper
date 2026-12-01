@@ -128,13 +128,13 @@ describe('on-demand current-trade recovery', () => {
 });
 
 describe('Book recovery owner controls with local runtime mocks', () => {
-  it.each(['rejected', 'failed'] as const)('offers a fresh explicit review only for a definite %s cleanup', async state => {
+  it.each(['rejected', 'failed'] as const)('offers a retry only for a definite %s cleanup', async state => {
     const f = fixture(state, false); f.status.records[0].step = 'cleanup';
     if (state === 'failed') Object.assign(f.status.records[0], { mined: { outcome: 'reverted' } });
     f.status.records.unshift({ step: 'approval', state: 'confirmed' }); await f.load();
     expect(f.book.cleanupPreparation).not.toHaveBeenCalled();
     f.button('Retry removing approval').props.onClick!(); await f.idle();
-    expect(f.props.confirmFunding).toHaveBeenCalledOnce(); expect(f.book.cleanupPreparation).toHaveBeenCalledExactlyOnceWith('saved-book');
+    expect(f.props.confirmFunding).not.toHaveBeenCalled(); expect(f.book.cleanupPreparation).toHaveBeenCalledExactlyOnceWith('saved-book');
     expect(f.book.execute).not.toHaveBeenCalled();
   });
   it('does not expose a retry or continuation for an uncertain cleanup', async () => {
@@ -152,22 +152,13 @@ describe('Book recovery owner controls with local runtime mocks', () => {
     const f = fixture('confirmed', false); Object.assign(f.status, { cleanupOnly: true }); await f.load();
     expect(f.button('Continue trade')).toBeUndefined(); expect(f.button('Remove unused approval')).toBeDefined();
   });
-  it('reviews public approval cleanup without funding or decrypting terms', async () => {
+  it('removes a public approval with no App window, funding or decrypted terms', async () => {
     const f = fixture('confirmed', false); await f.load();
     expect(f.book.cleanupPreparation).not.toHaveBeenCalled();
     f.button('Remove unused approval').props.onClick!(); await f.idle();
-    expect(f.props.confirmFunding).toHaveBeenCalledWith(expect.objectContaining({ requirements: [],
-      confirmButtonLabel: 'Remove approval', confirmMessage: expect.stringContaining('No tokens move') }));
+    expect(f.props.confirmFunding).not.toHaveBeenCalled();
     expect(f.book.cleanupPreparation).toHaveBeenCalledExactlyOnceWith('saved-book');
     expect(f.book.readPreparedAction).not.toHaveBeenCalled(); expect(f.book.execute).not.toHaveBeenCalled();
-  });
-  it('does not clean after the wallet changes during explicit confirmation', async () => {
-    const f = fixture('confirmed', false); await f.load();
-    let finish!: () => void;
-    vi.mocked(f.props.confirmFunding).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-    f.button('Remove unused approval').props.onClick!();
-    f.props.ownerAddress = `0x${'33'.repeat(20)}`; f.render(); finish(); await f.idle();
-    expect(f.book.cleanupPreparation).not.toHaveBeenCalled();
   });
   it('holds private cleanup and private cleanup reconciliation while privacy is locked', async () => {
     const f = fixture('confirmed'); await f.load();

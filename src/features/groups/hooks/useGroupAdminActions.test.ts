@@ -59,8 +59,8 @@ describe('group admin action context', () => {
   });
 
   it.each([false, true])('asks to archive and refreshes current groups only after confirmation: %s', async confirmed => {
-    const confirm = vi.fn(() => confirmed);
-    vi.stubGlobal('window', { confirm });
+    // CW-219: the App confirm window, not the browser prompt.
+    const confirm = vi.fn(async (_model: { title: string; message: string; tone?: string }) => confirmed);
     const noop = () => undefined;
     const disband = vi.fn();
     const onGroupChanged = vi.fn();
@@ -77,16 +77,15 @@ describe('group admin action context', () => {
         setGroupInviteMembersInput: noop, setGroupJoinCodeInput: noop, setGroupRenameInput: noop, setGroupRenameOpen: noop,
         setLoadingActiveGroupJoinCodes: noop, setNewGroupIsPrivate: noop, setNewGroupMembersInput: noop, setNewGroupTitle: noop,
         setProcessingGroupAction: noop, setRevokingGroupJoinCodeHash: noop, setShowQuickActionsModal: noop,
-        onGroupChanged, walletAddress: '0x1111111111111111111111111111111111111111'
+        onGroupChanged, walletAddress: '0x1111111111111111111111111111111111111111', requestConfirmation: confirm
       });
       return null;
     }
     renderToStaticMarkup(createElement(Harness));
     await actions!.disbandActiveGroup();
 
-    expect(confirm).toHaveBeenCalledExactlyOnceWith(
-      'Archive this group? New messages will stop. Existing messages and authorized history remain available.'
-    );
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Archive group', tone: 'danger',
+      message: 'New messages stop. Existing messages and history stay available to members.' }));
     if (confirmed) {
       expect(disband).toHaveBeenCalledExactlyOnceWith(4n);
       expect(onGroupChanged).toHaveBeenCalledOnce();

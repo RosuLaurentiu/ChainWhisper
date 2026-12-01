@@ -75,6 +75,7 @@ import useGroupMessageActions from './features/groups/hooks/useGroupMessageActio
 import useInChatTradeActions from './features/trading/hooks/useInChatTradeActions';
 import useTradeActionConfirmationState from './features/trading/hooks/useTradeActionConfirmationState';
 import TradeActionConfirmModal from './features/trading/components/TradeActionConfirmModal';
+import { buildPlainConfirmModel } from './lib/tradeActionConfirm';
 import { P2P_WALLET_REQUIRED_MESSAGE } from './features/trading/p2pWalletNotice';
 import useActiveTradeOfferSnapshots from './features/trading/hooks/useActiveTradeOfferSnapshots';
 import useChatTradeAgentActions from './features/trading/hooks/useChatTradeAgentActions';
@@ -2101,6 +2102,12 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     setWalletBalanceRefreshNonce,
     withdrawingDirectChatV2NativeCredit
   ]);
+  // CW-219: Chat confirmations use the App window, not the browser prompt.
+  const {
+    confirmation: chatConfirmation,
+    requestConfirmation: requestChatConfirmation,
+    resolveConfirmation: resolveChatConfirmation
+  } = useTradeActionConfirmationState();
   const rotateDirectChatV2Key = useCallback(async () => {
     const runtime = directChatV2Runtime;
     const peer = activeContact?.trim() ?? '';
@@ -2114,9 +2121,8 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     ) {
       return;
     }
-    if (!window.confirm(
-      'Rotate the encryption key for this conversation? Future messages will use a new key, while existing messages remain readable. This requires one wallet transaction.'
-    )) {
+    if (!await requestChatConfirmation(buildPlainConfirmModel({ title: 'Rotate conversation key', primaryLabel: 'Rotate key',
+      message: 'New messages use a new key. Existing messages stay readable. One wallet transaction.' }))) {
       return;
     }
     setError('');
@@ -3438,6 +3444,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     revokeJoinCodeForActiveGroup,
     transferAdminToMember
   } = useGroupAdminActions({
+    requestConfirmation: requestChatConfirmation,
     activeGroupId,
     activeGroupIdRef,
     activeGroupMeta,
@@ -5272,6 +5279,11 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         confirmation={inChatTradeConfirmation}
         onCancel={() => resolveInChatTradeConfirmation(false)}
         onConfirm={() => resolveInChatTradeConfirmation(true)}
+      />
+      <TradeActionConfirmModal
+        confirmation={chatConfirmation}
+        onCancel={() => resolveChatConfirmation(false)}
+        onConfirm={() => resolveChatConfirmation(true)}
       />
     </>
   );

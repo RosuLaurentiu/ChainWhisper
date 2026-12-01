@@ -163,6 +163,14 @@
   width: min(460px, 94vw);
 }
 
+/* CW-219: the main button of a window that ends or removes something has a flat red tint. */
+:root body .modal-actions .connect-btn.wallet-primary-action.trade-action-confirm-danger,
+:root body .modal-actions .connect-btn.wallet-primary-action.trade-action-confirm-danger:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: #ffd3dc;
+}
+
 .modal-card {
   width: min(560px, 100%);
   max-height: min(760px, calc(100dvh - 32px));

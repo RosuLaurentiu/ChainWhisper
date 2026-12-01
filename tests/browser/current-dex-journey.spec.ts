@@ -79,7 +79,6 @@ const reviewButton = (swap: Swap) => swap.getByRole('button', { name: 'Review an
 // CW-180: while the asynchronous Quote is prepared the main button names that step and is not an action.
 const preparingButton = (swap: Swap) => swap.getByRole('button', { name: 'Preparing quote', exact: true });
 const reviewDialog = (page: Page) => page.getByRole('dialog', { name: 'Review private quote', exact: true });
-const approvalDialog = (page: Page) => page.getByRole('dialog', { name: 'Approve swap token', exact: true });
 // The fixture answers a receipt read at once. With receiptAvailable false the App waits up to 60 s
 // (a read each 2 s) before it reports a pending transaction; this helper moves the page clock past that wait.
 async function passReceiptWait(page: Page) { await page.clock.fastForward(61_000); }
@@ -200,7 +199,7 @@ async function poolFundingReview(page: Page, pool: Swap, title = 'Initialize thi
 }
 async function poolFundingReady(page: Page, pool: Swap, title = 'Initialize this Pool') {
   const sends = (await control(page).snapshot()).sends.length;
-  await (await poolFundingReview(page, pool, title)).getByRole('button', { name: 'Continue', exact: true }).click();
+  await (await poolFundingReview(page, pool, title)).getByRole('button', { name: 'Continue to wallet', exact: true }).click();
   await expect(poolStatus(pool)).toHaveText('Both token approvals are ready. Select Review and fund Pool to deposit.');
   expect((await control(page).snapshot()).sends).toHaveLength(sends);
 }
@@ -223,11 +222,6 @@ for (const width of [1440, 390]) test(`direction-aware price and percentage fill
   expect((await control(page).snapshot()).inputSignatureRequests).toBe(0);
   await swap.getByLabel('Minimum input fill', { exact: true }).fill('25');
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  await expect(approval).toContainText('Input tokenHBR');
-  expect((await control(page).snapshot()).sends).toHaveLength(0);
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   // The App has no private-input window now. The signed terms prove the direction-aware price and the
   // percentage fill: 25% of 1 HBR, and at most 1.25 HBR for each BCN (at least 0.8 BCN for each HBR).
   const dialog = reviewDialog(page);
@@ -250,10 +244,6 @@ for (const width of [1440, 390]) test(`direction-aware price and percentage fill
   // The fixture fill gives 16 HBR for 15 BCN (about 1.067 HBR for each BCN), so 1.05 is a limit that it meets.
   await swap.getByLabel('Price limit', { exact: true }).fill('1.05');
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  await expect(approval).toBeVisible();
-  await expect(approval).toContainText('Input tokenBCN');
-  expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['increaseAllowance', 'quoteFastPool']);
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(dialog).toBeVisible();
   terms = (await control(page).snapshot()).quoteTerms!;
   // Sell: 25% of 1 BCN, and at least 1.05 HBR for each BCN.
@@ -282,15 +272,10 @@ async function fundingView(page: Page, input: 0 | 1 = 1) {
   await expect(tokenCard(panel, input === 1 ? 'HBR' : 'BCN')).toContainText('Initial claim available');
   return panel;
 }
-// Opens the claim review and continues to the wallet. The App then waits for the receipt and verifies the private credit.
+// CW-219: a claim has no App window; the wallet request follows the click. The App then waits for the receipt and verifies the private credit.
 async function claimTokens(page: Page, panel: ReturnType<Page['locator']>, symbol = 'HBR') {
-  const before = await control(page).snapshot();
   await panel.getByRole('button', { name: `Claim 10,000.0 ${symbol}`, exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: `Claim ${symbol}`, exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(`10000.0 ${symbol}`);
-  expect((await control(page).snapshot()).sends).toHaveLength(before.sends.length);
-  await dialog.getByRole('button', { name: 'Continue to wallet', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 async function checkConfirmation(panel: ReturnType<Page['locator']>) {
   const recovery = panel.locator('details.dex-v2-beta-token-recovery');
@@ -317,12 +302,8 @@ for (const width of [1440, 390]) test(`normal token input and exact approval at 
   expect((await control(page).snapshot()).sends).toHaveLength(1);
   await swap.getByLabel('Minimum net output').fill('0');
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toContainText('Input tokenHBR');
-  await expect(approval).toContainText('Swap amount1.25');
-  await expect(approval).toContainText('Approve only the amount needed.');
-  expect((await control(page).snapshot()).sends).toHaveLength(1);
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
+  // CW-219: the approval has no App window. The approval mode is a setting, exact by default.
+  await expect(swap.locator('.dex-v2-current-advanced').first()).toContainText('Approve only the amount needed.');
   const dialog = reviewDialog(page);
   await expect(dialog).toContainText('HBR');
   await expect(dialog).toContainText('BCN');
@@ -354,11 +335,6 @@ for (const [width, input, asyncMode] of [[1440, 1, false], [390, 0, true]] as co
   await panel.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath(`current-token-funding-readiness-${width}.png`), fullPage: true });
   const swap = await quote(page, asyncMode);
-  const approval = approvalDialog(page);
-  await expect(approval).toContainText(`Input token${symbol}`);
-  await expect(approval).toContainText('Swap amount0.00002');
-  expect((await control(page).snapshot()).sends).toHaveLength(1);
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   if (asyncMode) await expect(status(swap)).toContainText('Quote preparation is in progress');
   else await expect(reviewDialog(page)).toBeVisible();
   const observed = await control(page).snapshot();
@@ -455,13 +431,12 @@ async function checkLimit(region:Swap){await (await openSection(region,'Status a
 for(const [side,viewport]of [['Buy BCN',{width:1440,height:1000}],['Sell BCN',{width:390,height:844}]]as const)test(`current plain Limit exact two-phase creation at ${viewport.width}px`,async({page},info)=>{
   await page.setViewportSize(viewport);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(['error','warning'].includes(e.type())&&!e.text().includes('Failed to load resource: net::ERR_FAILED'))errors.push(e.text());});
   const form=await limitForm(page);await form.getByRole('button',{name:side,exact:true}).click();
-  await form.getByRole('button',{name:'Review order',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Create private plain Limit',exact:true});
-  await expect(dialog).toContainText(side==='Buy BCN'?'You sellHBR':'You sellBCN');await expect(dialog).toContainText('Offered budget0.0003');await expect(dialog).toContainText(side==='Buy BCN'?'Price (HBR/BCN)3/10':'Price (HBR/BCN)3/10');
-  await expect(dialog).toContainText(`Maker minimum (${side==='Buy BCN'?'HBR':'BCN'})0.000001`);expect((await control(page).snapshot()).sends).toHaveLength(0);
-  await dialog.getByRole('button',{name:'Continue',exact:true}).click();await expect(form).toContainText('Limit creation submitted. Check its canonical result before another request.');
+  await form.getByRole('button',{name:'Review order',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Review Limit order',exact:true});
+  await expect(dialog).toContainText(side==='Buy BCN'?'You sellHBR':'You sellBCN');await expect(dialog).toContainText('Amount0.0003');await expect(dialog).toContainText(side==='Buy BCN'?'Price (HBR/BCN)3/10':'Price (HBR/BCN)3/10');
+  await expect(dialog).toContainText(`Minimum fill (${side==='Buy BCN'?'HBR':'BCN'})0.000001`);expect((await control(page).snapshot()).sends).toHaveLength(0);
+  await dialog.getByRole('button',{name:'Create order',exact:true}).click();await expect(form).toContainText('Limit creation submitted. Check its canonical result before another request.');
   await checkLimit(form);await expect(form).toContainText('Minted NFT 82. Private terms verification is pending.');await expect(form).not.toContainText('Verified plain Limit NFT');
-  await form.getByRole('button',{name:'Refresh private Limit result',exact:true}).click();const snapshot=page.getByRole('dialog',{name:'Refresh private Limit result',exact:true});await expect(snapshot).toBeVisible();expect((await control(page).snapshot()).sends).toHaveLength(1);
-  await snapshot.getByRole('button',{name:'Continue',exact:true}).click();await expect(form).toContainText('Owner snapshot submitted. Check its private result.');await checkLimit(form);await expect(form).toContainText('Verified plain Limit NFT 82');
+  await form.getByRole('button',{name:'Refresh private Limit result',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(form).toContainText('Owner snapshot submitted. Check its private result.');await checkLimit(form);await expect(form).toContainText('Verified plain Limit NFT 82');
   await expect(form).toContainText('Limit NFT 82 private offered inventory, price, maker minimum and direction verified.');
   const result=await control(page).snapshot();
   expect(result.sends.map(x=>[x.name,x.gasLimit])).toEqual([['createPrivateOrder','30000000'],['privateOrderSnapshot','10000000']]);expect(result.pending).toBeNull();
@@ -472,10 +447,10 @@ for(const [side,viewport]of [['Buy BCN',{width:1440,height:1000}],['Sell BCN',{w
   await control(page).set({wallet:`0x${'33'.repeat(20)}`});await expect(form).not.toContainText('Verified plain Limit NFT');
 });
 for(const fault of ['mutation','cancel','denied','debit','snapshot','reload']as const)test(`current plain Limit ${fault} does not invent private creation success`,async({page})=>{
-  const form=await limitForm(page);await form.getByRole('button',{name:'Review order',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Create private plain Limit',exact:true});await expect(dialog).toBeVisible();
+  const form=await limitForm(page);await form.getByRole('button',{name:'Review order',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Review Limit order',exact:true});await expect(dialog).toBeVisible();
   if(fault==='mutation')await control(page).set({wallet:`0x${'33'.repeat(20)}`});if(fault==='denied')await control(page).set({denySignature:true});if(fault==='debit')await control(page).set({badPoolDebit:true});
   // A wallet change closes the review: no Continue is available and nothing is signed.
-  if(fault==='mutation')await expect(dialog).toHaveCount(0);else await dialog.getByRole('button',{name:fault==='cancel'?'Cancel':'Continue',exact:true}).click();
+  if(fault==='mutation')await expect(dialog).toHaveCount(0);else await dialog.getByRole('button',{name:fault==='cancel'?'Cancel':'Create order',exact:true}).click();
   if(['mutation','cancel','denied'].includes(fault)){
     if(fault==='denied')await expect(form).toContainText('The wallet request was rejected.');
     await expect(page.getByRole('dialog')).toHaveCount(0);await expect.poll(async()=>(await control(page).snapshot()).sends.length).toBe(0);
@@ -489,7 +464,7 @@ for(const fault of ['mutation','cancel','denied','debit','snapshot','reload']as 
     expect((await control(page).snapshot()).sends).toHaveLength(1);return;
   }
   await checkLimit(form);
-  if(fault==='snapshot'){await expect(form).toContainText('Minted NFT 82');await control(page).set({badLimitTerms:true});await form.getByRole('button',{name:'Refresh private Limit result',exact:true}).click();await page.getByRole('dialog',{name:'Refresh private Limit result',exact:true}).getByRole('button',{name:'Continue',exact:true}).click();await expect(form).toContainText('Owner snapshot submitted. Check its private result.');await checkLimit(form);}
+  if(fault==='snapshot'){await expect(form).toContainText('Minted NFT 82');await control(page).set({badLimitTerms:true});await form.getByRole('button',{name:'Refresh private Limit result',exact:true}).click();await expect(form).toContainText('Owner snapshot submitted. Check its private result.');await checkLimit(form);}
   await expect(form).toContainText(fault==='snapshot'?'Limit private inventory, price, minimum, direction or mode differs from review.':'Limit creation debit differs from offered budget.');
   await expect(form).not.toContainText('Verified plain Limit NFT');expect((await control(page).snapshot()).sends).toHaveLength(fault==='snapshot'?2:1);
 });
@@ -511,8 +486,11 @@ const limitCleared='Limit owner action verified. Private amount authority is cle
 async function ownerLimitAction(page:Page,button:string,title:string,verify=true){
   const orders=ordersRegion(page),before=(await control(page).snapshot()).sends.length,refresh=button==='Load private order';
   if(['Pause Limit','Resume Limit','Claim Limit proceeds'].includes(button))await openSection(orders,'More');if(button==='Close Limit and return funds')await openSection(orders,'Close order');
-  await orders.getByRole('button',{name:button,exact:true}).click();const modal=page.getByRole('dialog',{name:title,exact:true});await expect(modal).toBeVisible();expect((await control(page).snapshot()).sends).toHaveLength(before);
-  await modal.getByRole('button',{name:'Continue',exact:true}).click();await expect(orders).toContainText(refresh?limitRefreshed:limitSubmitted);
+  await orders.getByRole('button',{name:button,exact:true}).click();
+  // CW-219: only top-up, new price and close keep a review window.
+  if(title==='Close order'){const modal=page.getByRole('dialog',{name:title,exact:true});await expect(modal).toBeVisible();expect((await control(page).snapshot()).sends).toHaveLength(before);await modal.getByRole('button',{name:'Close order',exact:true}).click();}
+  else await expect(page.getByRole('dialog')).toHaveCount(0);
+ await expect(orders).toContainText(refresh?limitRefreshed:limitSubmitted);
   if(verify&&!refresh){await checkLimit(orders);await expect.poll(async()=>(await control(page).snapshot()).pending).toBeNull();}
   expect((await control(page).snapshot()).sends).toHaveLength(before+1);
   return orders;
@@ -542,7 +520,7 @@ for(const [direction,width]of [[true,1440],[false,390]]as const)test(`Limit owne
   await expect((await openSection(orders,'More')).getByRole('button',{name:'Pause Limit',exact:true})).toBeDisabled();await expect(await claimButton()).toBeDisabled();await expect((await openSection(orders,'More')).getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
   expect((await control(page).snapshot()).limit).toEqual({...beforeResume,status:'0',coreLifecycle:'3',engineLifecycle:'3'});
   await refreshLimit(page);await expect(orders).toContainText(`Unspent ${offered}0.0003`);const resumed=await openSection(orders,'More');await expect(resumed.getByRole('button',{name:'Pause Limit',exact:true})).toBeEnabled();await expect(resumed.getByRole('button',{name:'Resume Limit',exact:true})).toBeDisabled();
-  await ownerLimitAction(page,'Close Limit and return funds','Close plain Limit');await expect(orders).toContainText('Limit proceeds and unspent inventory verified; NFT burn and closed owner tombstone verified.');await expect(orders).toContainText(`Unspent ${offered}0.0`);
+  await ownerLimitAction(page,'Close Limit and return funds','Close order');await expect(orders).toContainText('Limit proceeds and unspent inventory verified; NFT burn and closed owner tombstone verified.');await expect(orders).toContainText(`Unspent ${offered}0.0`);
   await expect(orders).toContainText('Closed Limit');await expect((await openSection(orders,'Close order')).getByRole('button',{name:'Close Limit and return funds',exact:true})).toBeDisabled();await expect(orders.getByRole('button',{name:'Load private order',exact:true})).toBeDisabled();
   const result=await control(page).snapshot();expect(result.limit).toEqual({id:'82',unspent:'0',proceeds:'0',closed:true,balances:direction?['1007','1300','1000','1000']:['1300','1007','1000','1000'],status:'0',coreLifecycle:'4',engineLifecycle:'4'});expect(result.sends.map(x=>[x.name,x.gasLimit])).toEqual([['privateOrderSnapshot','10000000'],['claimPrivateOrderProceeds','30000000'],['privateOrderSnapshot','10000000'],['managePrivateOrderStatus','10000000'],['privateOrderSnapshot','10000000'],['managePrivateOrderStatus','10000000'],['privateOrderSnapshot','10000000'],['closePrivateOrder','30000000']]);
   expect(result.sends.filter(x=>x.name==='managePrivateOrderStatus').map(x=>[0,1,2].map(i=>BigInt(`0x${x.data.slice(10+i*64,10+(i+1)*64)}`).toString()))).toEqual([['82','1','0'],['82','2','1']]);
@@ -599,7 +577,7 @@ for (const [mode, viewport] of [['initialize', { width: 1440, height: 1000 }], [
     await expect(confirmation).toContainText(mode === 'initialize' ? 'HBR debit0.00024' : 'HBR debit0.0002');
     await expect(confirmation).toContainText(mode === 'initialize' ? 'HBR unused from entered budget0.0' : 'HBR unused from entered budget0.00004');
     expect((await control(page).snapshot()).sends).toHaveLength(before.sends.length);
-    await confirmation.getByRole('button', { name: 'Continue', exact: true }).click();
+    await confirmation.getByRole('button', { name: 'Continue to wallet', exact: true }).click();
     await expect(poolStatus(pool)).toHaveText('Both token approvals are ready. Select Review and fund Pool to deposit.');
     expect((await control(page).snapshot()).sends).toHaveLength(before.sends.length);
     // The funding review is the consent for the deposit: "Review and fund Pool" sends it and the App verifies the result.
@@ -636,7 +614,7 @@ for (const fault of ['terms', 'owner', 'pending', 'graph', 'debit'] as const) {
     } else if (fault === 'graph') {
       await control(page).set({ graphDrift: true });
       // The funding review reads the candidate again after the owner confirms; a changed runtime stops before any deposit.
-      await (await poolFundingReview(page, pool)).getByRole('button', { name: 'Continue', exact: true }).click();
+      await (await poolFundingReview(page, pool)).getByRole('button', { name: 'Continue to wallet', exact: true }).click();
       await expect(poolStatus(pool)).toContainText('runtime hash differs');
       await expect(pool.getByRole('button', { name: 'Review and fund Pool', exact: true })).toHaveCount(0);
     } else {
@@ -770,7 +748,7 @@ async function minimumPayouts(positions: Swap, hbr: string, bcn: string) {
 }
 async function reviewClose(page: Page, positions: Swap) {
   await (await openSection(positions, 'Close position')).getByRole('button', { name: 'Close and withdraw all', exact: true }).click();
-  return page.getByRole('dialog', { name: 'Close liquidity claim', exact: true });
+  return page.getByRole('dialog', { name: 'Close position', exact: true });
 }
 const closeMined = 'Close mined and payouts checked. Review the paid closed-claim snapshot to verify zero remaining shares and finish this attempt.';
 for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`current liquidity NFT private read and protected Close at ${viewport.width}px`,async({page},info)=>{
@@ -787,7 +765,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cu
   await expect((await openSection(positions,'Transfer position')).getByRole('button',{name:'Transfer liquidity NFT',exact:true})).toBeEnabled();
   const dialog=await reviewClose(page,positions);await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('HBR minimum payout0.000199');await expect(dialog).toContainText('BCN minimum payout0.000099');
-  expect((await control(page).snapshot()).sends).toHaveLength(0);await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+  expect((await control(page).snapshot()).sends).toHaveLength(0);await dialog.getByRole('button',{name:'Close position',exact:true}).click();
   // The App verifies the Close receipt and both payouts itself. A separate paid snapshot then proves zero remaining shares.
   await expect(positionStatus(positions)).toHaveText(closeMined);
   await expect(ownerClaim(positions)).toContainText('StatusClosed');await expect(ownerClaim(positions)).toContainText('Closed-claim snapshot pending');
@@ -795,8 +773,6 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cu
   // Exact payouts: the wallet balances (BCN, HBR) rise by 100 and 200 raw units.
   expect((await control(page).snapshot()).limit.balances.slice(0,2)).toEqual(['1100','1200']);
   await positions.getByRole('button',{name:'Review closed-claim verification',exact:true}).click();
-  const verification=page.getByRole('dialog',{name:'Verify closed liquidity claim',exact:true});await expect(verification).toBeVisible();
-  expect((await control(page).snapshot()).sends).toHaveLength(1);await verification.getByRole('button',{name:'Continue',exact:true}).click();
   await expect(positionStatus(positions)).toHaveText('Close complete: exact private payouts and zero remaining shares verified.');
   await expect(ownerClaim(positions)).toContainText('Payout and zero remaining shares verified');
   await expect(ownerClaim(positions)).toContainText('Private shares0');
@@ -818,33 +794,31 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}])test(`cu
   await minimumPayouts(positions,'0.000099','0.000049');
   await expect(positions.getByLabel('Liquidity withdrawal percentage',{exact:true})).toHaveValue('50');
   // A partial withdrawal has three owner transactions: a paid private preview, the withdrawal and the remaining-share snapshot.
-  await positions.getByRole('button',{name:'Review private withdrawal preview',exact:true}).click();let dialog=page.getByRole('dialog',{name:'Preview partial liquidity withdrawal',exact:true});
-  await expect(dialog).toContainText('1/2');expect((await control(page).snapshot()).sends).toHaveLength(0);await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+  await positions.getByRole('button',{name:'Review private withdrawal preview',exact:true}).click();let dialog=page.getByRole('dialog');await expect(dialog).toHaveCount(0);
   await expect(positionStatus(positions)).toHaveText('Private withdrawal preview submitted. Check its result before reviewing withdrawal.');await checkPosition(positions);
   await expect(positionStatus(positions)).toHaveText('Private withdrawal preview verified. Review both payouts and minimums before withdrawal. No tokens have moved.');
   const preview=positions.getByLabel('Private withdrawal preview',{exact:true});
   await expect(preview).toContainText('HBR payout0.0001');await expect(preview).toContainText('BCN payout0.00005');await expect(preview).toContainText('Remaining private shares100');
   expect((await control(page).snapshot()).limit.balances.slice(0,2)).toEqual(['1000','1000']);
   await positions.getByRole('button',{name:'Withdraw previewed shares',exact:true}).click();dialog=page.getByRole('dialog',{name:'Withdraw liquidity',exact:true});
-  await expect(dialog).toContainText('1/2');await expect(dialog).toContainText('HBR minimum payout0.000099');expect((await control(page).snapshot()).sends).toHaveLength(1);await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(dialog).toContainText('Share of position50%');await expect(dialog).toContainText('HBR minimum payout0.000099');expect((await control(page).snapshot()).sends).toHaveLength(1);await dialog.getByRole('button',{name:'Withdraw',exact:true}).click();
   await expect(positionStatus(positions)).toHaveText(submitted);await checkPosition(positions);
   await expect(positionStatus(positions)).toHaveText('Withdrawal mined and payouts checked. Review the paid remaining-share snapshot to finish verification.');
   expect((await control(page).snapshot()).limit.balances.slice(0,2)).toEqual(['1050','1100']);
-  await positions.getByRole('button',{name:'Review private amount verification',exact:true}).click();dialog=page.getByRole('dialog',{name:'Refresh private liquidity claim',exact:true});
-  await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+  await positions.getByRole('button',{name:'Review private amount verification',exact:true}).click();
   await expect(positionStatus(positions)).toHaveText('Withdrawal complete: exact private payouts and remaining shares verified.');
   await expect(ownerClaim(positions)).toContainText('Private shares100');await expect(ownerClaim(positions)).toContainText('HBR entitlement0.0001');
   const transfer=async(to:string)=>{await (await openSection(positions,'Transfer position')).getByLabel('Liquidity NFT recipient').fill(to);await positions.getByRole('button',{name:'Transfer liquidity NFT',exact:true}).click();
-    const modal=page.getByRole('dialog',{name:'Transfer liquidity NFT',exact:true});await expect(modal).toContainText(to);await modal.getByRole('button',{name:'Continue',exact:true}).click();
+    const modal=page.getByRole('dialog',{name:'Transfer position',exact:true});await expect(modal).toContainText(to);await modal.getByRole('button',{name:'Transfer',exact:true}).click();
     await expect(positionStatus(positions)).toHaveText(submitted);await checkPosition(positions);await expect(positionStatus(positions)).toHaveText('Position transferred. The recipient must activate privacy, then resume.');await expect(ownerClaim(positions)).toHaveCount(0);};
   const activateResume=async(wallet:string)=>{await control(page).set({wallet});await positions.getByRole('button',{name:'Open liquidity NFT 81',exact:true}).click();
     await expect(positionStatus(positions)).toHaveText('Activate privacy to manage this received position.');
     await expect(ownerClaim(positions)).toContainText('Awaiting privacy activation');await expect(ownerClaim(positions)).not.toContainText('entitlement');await expect(ownerClaim(positions)).not.toContainText('Private shares');
     await expect((await openSection(positions,'Withdraw liquidity')).getByRole('button',{name:'Review private withdrawal preview',exact:true})).toBeDisabled();
-    await positions.getByRole('button',{name:'Activate claim privacy',exact:true}).click();dialog=page.getByRole('dialog',{name:'Activate claim privacy',exact:true});await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+    await positions.getByRole('button',{name:'Activate claim privacy',exact:true}).click();
     await expect(positionStatus(positions)).toHaveText(submitted);await checkPosition(positions);await expect(positionStatus(positions)).toHaveText('Privacy activated. Resume to make this position active.');await expect(ownerClaim(positions)).toContainText('StatusPaused');
     await expect((await openSection(positions,'Withdraw liquidity')).getByRole('button',{name:'Review private withdrawal preview',exact:true})).toBeDisabled();await positions.getByRole('button',{name:'Resume liquidity claim',exact:true}).click();
-    dialog=page.getByRole('dialog',{name:'Resume liquidity claim',exact:true});await dialog.getByRole('button',{name:'Continue',exact:true}).click();await expect(positionStatus(positions)).toHaveText(submitted);await checkPosition(positions);
+    await expect(positionStatus(positions)).toHaveText(submitted);await checkPosition(positions);
     await expect(positionStatus(positions)).toHaveText('Position resumed.');await expect(ownerClaim(positions)).toContainText('StatusActive');await expect(ownerClaim(positions)).toContainText('Private shares100');};
   await transfer(recipient);await activateResume(recipient);await transfer(`0x${'22'.repeat(20)}`);await activateResume(`0x${'22'.repeat(20)}`);
   // Preview and withdrawal use the 100M cap, the snapshot and each lifecycle action 30M, each NFT transfer 10M.
@@ -859,9 +833,9 @@ for(const fault of ['contract','code-review','stale','cancel','pending','reload'
   if(fault==='contract')await control(page).set({recipientCode:'0x6001'});
   await positions.getByRole('button',{name:'Transfer liquidity NFT',exact:true}).click();
   if(fault==='contract'){await expect(positionStatus(positions)).toContainText('Only EOA');expect((await control(page).snapshot()).sends).toHaveLength(0);await expect(page.getByRole('dialog')).toHaveCount(0);return;}
-  const modal=page.getByRole('dialog',{name:'Transfer liquidity NFT',exact:true});await expect(modal).toBeVisible();
+  const modal=page.getByRole('dialog',{name:'Transfer position',exact:true});await expect(modal).toBeVisible();
   if(fault==='code-review')await control(page).set({recipientCode:'0x6001'});if(fault==='stale')await control(page).set({claimContextDrift:true});if(fault==='pending')await control(page).set({interrupted:true});
-  await modal.getByRole('button',{name:fault==='cancel'?'Cancel':'Continue',exact:true}).click();
+  await modal.getByRole('button',{name:fault==='cancel'?'Back':'Transfer',exact:true}).click();
   if(['code-review','stale','cancel'].includes(fault)){
     // The recipient code and the claim state are read again after the review; a change stops before the wallet request.
     await expect(positionStatus(positions)).toContainText(fault==='code-review'?'Only EOA':fault==='stale'?'Pool ownership dependencies changed before signing.':'Position action cancelled.');
@@ -890,8 +864,8 @@ for(const fault of ['owner','cancel','minimum','debit','pending','reload']as con
   }
   if(fault==='debit')await control(page).set({badPoolDebit:true});if(fault==='pending')await control(page).set({interrupted:true});if(fault==='reload')await control(page).set({hideNewReceipts:true});
   const dialog=await reviewClose(page,positions);await expect(dialog).toBeVisible();
-  if(fault==='cancel'){await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(positionStatus(positions)).toHaveText('Position action cancelled.');expect((await control(page).snapshot()).sends).toHaveLength(0);return;}
-  await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+  if(fault==='cancel'){await dialog.getByRole('button',{name:'Back',exact:true}).click();await expect(positionStatus(positions)).toHaveText('Position action cancelled.');expect((await control(page).snapshot()).sends).toHaveLength(0);return;}
+  await dialog.getByRole('button',{name:'Close position',exact:true}).click();
   if(fault==='debit'){
     // A payout event that differs from the entitlement is a known accounting failure: the saved record stays and blocks all actions.
     await expect(positionStatus(positions)).toHaveText('Prepared management token event amounts changed.');await checkPosition(positions);
@@ -987,46 +961,35 @@ test('async mined Accept stays pending CW00503 known hash and blocked verificati
   await page.screenshot({ path: info.outputPath('cw00503-known-hash-blocked.png') });
 });
 
-for (const width of [1440, 390]) test(`shows a read-only review when the private Quote misses minimum fill at ${width}px`, async ({ page }, info) => {
+for (const width of [1440, 390]) test(`shows the reason in the panel when the private Quote misses minimum fill at ${width}px`, async ({ page }, info) => {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
   const swap = await ready(page);
   await control(page).set({ belowMinimumFill: true });
   const before = await control(page).snapshot();
   await reviewButton(swap).click();
-  const dialog = page.getByRole('dialog', { name: 'Quote cannot be accepted', exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveCSS('opacity', '1');
-  await expect(dialog).toContainText('Below your minimum fill');
-  await expect(dialog.getByText('You pay', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('You receive', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('Average price', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Accept quote', exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole('button')).toHaveCount(1);
+  // CW-219: no window. The status area gives the reason and says that no swap was sent.
+  await expect(status(swap)).toContainText('Below your minimum fill');
+  await expect(status(swap)).toContainText('No swap was sent.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const after = await control(page).snapshot();
   expect(after.sends).toEqual(before.sends);
   expect(after.signingAttempts).toBe(before.signingAttempts);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath(`rejected-quote-${width}.png`), fullPage: true, animations: 'disabled' });
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
 });
 
 test('async rejected Quote offers Cancel and confirms release at stage 8', async ({ page }) => {
   const swap = await ready(page, true);
   await control(page).set({ belowMinimumFill: true });
   await reviewButton(swap).click();
-  // CW-170: the App shows the rejected Quote as a read-only review with no Accept, and sends nothing.
-  const rejected = page.getByRole('dialog', { name: 'Quote cannot be accepted', exact: true });
-  await expect(rejected).toContainText('Below your minimum fill');
-  await expect(rejected.getByRole('button', { name: 'Accept quote', exact: true })).toHaveCount(0);
-  await rejected.getByRole('button', { name: 'Close', exact: true }).click();
+  // CW-219: the App shows the reason in the status area and sends nothing.
+  await expect(status(swap)).toContainText('Below your minimum fill');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect((await control(page).snapshot()).signingAttempts).toBe(1);
   await expect(swap.getByRole('button', { name: 'Cancel swap', exact: true })).toBeEnabled();
   await expect(swap.getByRole('button', { name: 'Recover swap', exact: true })).toHaveCount(0);
   await swap.getByRole('button', { name: 'Cancel swap', exact: true }).click();
-  const cancel = page.getByRole('dialog', { name: 'Cancel private swap', exact: true });
+  const cancel = page.getByRole('dialog', { name: 'Cancel swap', exact: true });
   await expect(cancel).toBeVisible();
   expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['quoteCheapAsync']);
   await cancel.getByRole('button', { name: 'Cancel swap', exact: true }).click();
@@ -1354,15 +1317,6 @@ for (const width of [1440, 390]) test(`guided allowance leads to Quote review an
   await expect(swap.getByLabel('Existing DEX transaction hash', { exact: true })).toHaveCount(0);
   await expect(swap.getByLabel('Existing beta funding transaction hash', { exact: true })).toHaveCount(0);
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  await expect(approval).toContainText('0.00002');
-  // The private inputs are signed (4 signatures); no transaction was requested or sent.
-  expect((await control(page).snapshot()).sends).toHaveLength(0);
-  expect((await control(page).snapshot()).signingAttempts).toBe(0);
-  expect((await control(page).snapshot()).inputSignatureRequests).toBe(4);
-  await page.screenshot({ path: info.outputPath(`guided-approval-${width}.png`), fullPage: true, animations: 'disabled' });
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   const dialog = reviewDialog(page);
   await expect(dialog).toBeVisible();
   expect((await control(page).snapshot()).sends.map(row => [row.name, row.gasLimit])).toEqual([['approve', '5000000'], ['quoteFastPool', '110000000']]);
@@ -1383,7 +1337,7 @@ for (const width of [1440, 390]) test(`guided allowance leads to Quote review an
   await page.screenshot({ path: info.outputPath(`guided-private-result-${width}.png`), animations: 'disabled' });
 });
 
-test('guided faucet and exact approval each require consent before Quote', async ({ page }) => {
+test('guided faucet and exact approval go to the wallet with no App window before Quote', async ({ page }) => {
   await page.evaluate(() => (window as unknown as { __currentJourney: Control }).__currentJourney.seedFunding());
   const swap = await quoteInputs(page);
   // The swap does not claim tokens. With no balance it stops and sends nothing.
@@ -1398,17 +1352,11 @@ test('guided faucet and exact approval each require consent before Quote', async
   await panel.locator(':scope > summary').click();
   await panel.getByRole('button', { name: 'Check balances and refills', exact: true }).click();
   await expect(fundingStatus(panel)).toHaveText('Balances and refills checked.');
-  // claimTokens proves that the claim review shows before any send.
   await claimTokens(page, panel);
   await expect(fundingStatus(panel)).toHaveText('Claim confirmed. Your private balance is updated.');
   expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['claimFaucet']);
   expect((await control(page).snapshot()).pending).toBeNull();
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['claimFaucet']);
-  expect((await control(page).snapshot()).pending).toBeNull();
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   const dialog = reviewDialog(page);
   await expect(dialog).toBeVisible();
   expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['claimFaucet', 'approve', 'quoteFastPool']);
@@ -1418,45 +1366,12 @@ test('guided faucet and exact approval each require consent before Quote', async
   expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['claimFaucet', 'approve', 'quoteFastPool', 'acceptFastPool']);
 });
 
-for (const action of ['faucet', 'approve'] as const) test(`guided ${action} cancellation sends no funding or Quote`, async ({ page }) => {
-  await page.evaluate(() => (window as unknown as { __currentJourney: Control }).__currentJourney.seedFunding());
-  const swap = page.getByRole('region', { name: 'Private Swap', exact: true });
-  if (action === 'faucet') {
-    const panel = fundingPanel(page);
-    await panel.locator(':scope > summary').click();
-    await panel.getByRole('button', { name: 'Check balances and refills', exact: true }).click();
-    await panel.getByRole('button', { name: 'Claim 10,000.0 HBR', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Claim HBR', exact: true });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(fundingStatus(panel)).toHaveText('Beta token claim cancelled. Check funds before another action.');
-  } else {
-    await control(page).set({ balances: ['100', '100'] });
-    await quoteInputs(page);
-    await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-    const dialog = approvalDialog(page);
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(status(swap)).toHaveText('Token approval cancelled. No swap was sent.');
-  }
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect((await control(page).snapshot()).sends).toHaveLength(0);
-  expect((await control(page).snapshot()).signingAttempts).toBe(0);
-  expect((await control(page).snapshot()).pending).toBeNull();
-  await expect(swap.getByRole('button', { name: 'Get Quote', exact: true })).toBeEnabled();
-});
-
 test('guided private funds check clears parent recovery only after confirmed exact approval', async ({ page }) => {
   await page.clock.install();
   await page.evaluate(() => (window as unknown as { __currentJourney: Control }).__currentJourney.seedFunding());
   await control(page).set({ balances: ['100', '100'], receiptAvailable: false });
   const swap = await quoteInputs(page);
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(status(swap)).toHaveText('Token approval submitted. Waiting for its private result.');
   await passReceiptWait(page);
   await expect(status(swap)).toHaveText('Approval is pending. Check current state before another action; do not resend.');
@@ -1491,9 +1406,6 @@ for (const width of [1440, 390]) test(`guided reloaded confirmed approval reache
   await control(page).set({ balances: ['100', '100'], receiptAvailable: false });
   const swap = await quoteInputs(page);
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   // The reload happens while the App waits for the approval receipt.
   await expect(status(swap)).toHaveText('Token approval submitted. Waiting for its private result.');
   const before = await control(page).snapshot();
@@ -1544,9 +1456,6 @@ test('guided funding retry waits for an actual receipt without Quote or duplicat
   await control(page).set({ balances: ['100', '100'], receiptAvailable: false });
   const swap = await quoteInputs(page);
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  await approval.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(status(swap)).toHaveText('Token approval submitted. Waiting for its private result.');
   await passReceiptWait(page);
   await expect(status(swap)).toHaveText('Approval is pending. Check current state before another action; do not resend.');
@@ -1581,33 +1490,12 @@ test('guided Check funding and continue verifies the mined approval and continue
   await control(page).set({ balances: ['100', '100'], receiptAvailable: false });
   const swap = await quoteInputs(page);
   await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  await approvalDialog(page).getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(status(swap)).toHaveText('Token approval submitted. Waiting for its private result.');
   await passReceiptWait(page);
   await control(page).set({ receiptAvailable: true });
   await swap.getByRole('button', { name: 'Check funding and continue', exact: true }).click();
   await expect(reviewDialog(page)).toBeVisible();
   expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['approve', 'quoteFastPool']);
-});
-
-for (const fault of ['wallet', 'funds'] as const) test(`guided approval rejects ${fault} drift before signing`, async ({ page }) => {
-  await page.evaluate(() => (window as unknown as { __currentJourney: Control }).__currentJourney.seedFunding());
-  await control(page).set({ balances: ['100', '100'] });
-  const swap = await quoteInputs(page);
-  await swap.getByRole('button', { name: 'Get Quote', exact: true }).click();
-  const approval = approvalDialog(page);
-  await expect(approval).toBeVisible();
-  const inputSignatures = (await control(page).snapshot()).inputSignatureRequests;
-  await control(page).set(fault === 'wallet' ? { wallet: `0x${'33'.repeat(20)}` } : { balances: ['99', '99'] });
-  // A wallet change closes the approval review itself; changed funds are found after Continue.
-  if (fault === 'wallet') await expect(approval).toHaveCount(0);
-  else await approval.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(status(swap)).toContainText(fault === 'wallet' ? 'Wallet or network changed' : 'funds changed during confirmation');
-  // No approval signature and no transaction: the encrypted approval input is not requested after the drift.
-  expect((await control(page).snapshot()).sends).toHaveLength(0);
-  expect((await control(page).snapshot()).signingAttempts).toBe(0);
-  expect((await control(page).snapshot()).inputSignatureRequests).toBe(inputSignatures);
-  expect((await control(page).snapshot()).pending).toBeNull();
 });
 
 test('guided wrong faucet credit locks Quote and remains blocked after reload', async ({ page }) => {
@@ -1647,7 +1535,6 @@ test('manual funding fallback waits and verifies each private result automatical
   await expect(panel.getByLabel('Existing beta funding transaction hash', { exact: true })).toHaveCount(0);
   // The token approval is part of the swap in the current App; it also waits and verifies its private result.
   const swap = await quote(page);
-  await approvalDialog(page).getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(reviewDialog(page)).toBeVisible();
   expect((await control(page).snapshot()).pending).toBeNull();
   expect((await control(page).snapshot()).allowances[1]).toBe('20');
@@ -1762,7 +1649,7 @@ test('CW00503 timing async mined Accept stays pending; owner recovery verifies t
   await expect(swap.getByText(/^Paid /)).toHaveCount(0);
   expect((await control(page).snapshot()).stage).toBe(6);
   await swap.getByRole('button', { name: 'Recover swap', exact: true }).click();
-  const release = page.getByRole('dialog', { name: 'Recover private swap', exact: true });
+  const release = page.getByRole('dialog', { name: 'Recover swap', exact: true });
   await expect(release).toBeVisible();
   expect((await control(page).snapshot()).sends).toHaveLength(2);
   await release.getByRole('button', { name: 'Recover swap', exact: true }).click();
@@ -1837,7 +1724,7 @@ test('async preparing Quote can be cancelled with a separately confirmed full re
   await expect(status(swap)).toContainText('Quote preparation is in progress');
   await expect(preparingButton(swap)).toBeDisabled();
   await swap.getByRole('button', { name: 'Cancel swap', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Cancel private swap', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Cancel swap', exact: true });
   await expect(dialog).toBeVisible();
   expect((await control(page).snapshot()).sends).toHaveLength(1);
   await dialog.getByRole('button', { name: 'Cancel swap', exact: true }).click();

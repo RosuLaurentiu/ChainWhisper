@@ -14,14 +14,13 @@ describe('Direct Trade V2 confirmation model', () => {
     expect(model.primaryLabel).toBe('Create offer');
     expect(model.summaryRows).toEqual([{ label: 'You sell', value: '10 pTEST' }]);
     expect(model.stats).toEqual([
-      { label: 'COTI private inputs', value: '2 confirmations' },
-      { label: 'On-chain action', value: '1 transaction to create this offer' },
+      { label: 'Wallet requests', value: '2 signatures, then 1 transaction to create this offer' },
       {
         label: 'Token approval',
         value: 'pTEST: one-time if needed (1 COTI confirmation + 1 transaction)'
-      },
-      { label: 'Chat notification', value: '0 transactions' }
+      }
     ]);
+    expect(model.tone).toBeUndefined();
   });
 
   it('reports one private input for accepting private terms', () => {
@@ -32,7 +31,7 @@ describe('Direct Trade V2 confirmation model', () => {
       privateTerms: true
     });
 
-    expect(model.stats[0]).toEqual({ label: 'COTI private inputs', value: '1 confirmation' });
+    expect(model.stats[0]).toEqual({ label: 'Wallet requests', value: '1 signature, then 1 transaction to accept this offer' });
     expect(model.primaryLabel).toBe('Buy');
   });
 
@@ -43,8 +42,7 @@ describe('Direct Trade V2 confirmation model', () => {
       privateTerms: false
     });
 
-    expect(model.stats).toContainEqual({ label: 'COTI private inputs', value: '0 confirmations' });
-    expect(model.stats).toContainEqual({ label: 'Token approval', value: 'None' });
-    expect(model.stats).toContainEqual({ label: 'Chat notification', value: '0 transactions' });
+    expect(model.stats).toEqual([{ label: 'Wallet requests', value: '1 transaction to cancel this offer' }]);
+    expect(model).toMatchObject({ tone: 'danger', secondaryLabel: 'Back', title: 'Cancel offer' });
   });
 });

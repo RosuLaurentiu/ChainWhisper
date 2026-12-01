@@ -114,7 +114,7 @@ describe('current exact Limit form',()=>{
     const owner='0x8b749251cf1f712d4e39fd048c53394af03e10be';
     const create=ownerView('cheap-history',owner,'create');hooks.states[1]='1';hooks.states[2]='2';create.button('Review order').props.onClick!();await vi.waitFor(()=>expect(create.capability.prepareLimit).toHaveBeenCalledOnce());
     expect(create.sender.checkCurrentCheapCandidate).toHaveBeenCalledOnce();expect(create.capability.prepareLimit).toHaveBeenCalledOnce();
-    create.button('Review exact order allowance').props.onClick!();await vi.waitFor(()=>expect(create.capability.prepareFundingReview).toHaveBeenCalledOnce());
+    elements(create.render()).find(x=>x.type==='button'&&text(x.props.children).startsWith('Approve '))!.props.onClick!();await vi.waitFor(()=>expect(create.capability.prepareFundingReview).toHaveBeenCalledOnce());
     const manage=ownerView('cheap-history',owner);manage.button('Load private order').props.onClick!();await vi.waitFor(()=>expect(manage.capability.prepareOwnerAction).toHaveBeenCalledOnce());expect(manage.capability.prepareOwnerAction).toHaveBeenCalledWith(expect.objectContaining({action:'refresh'}));
     const topup=ownerView('cheap-history',owner);hooks.states[15]='1';topup.button('Review top-up').props.onClick!();await vi.waitFor(()=>expect(topup.capability.prepareOwnerAction).toHaveBeenCalledOnce());expect(topup.capability.prepareOwnerAction).toHaveBeenCalledWith(expect.objectContaining({action:'topup',topUpAmount:1_000_000n}));
   });

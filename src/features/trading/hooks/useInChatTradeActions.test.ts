@@ -187,10 +187,7 @@ describe('useInChatTradeActions Direct Trade V2 routing', () => {
     expect(state.getMemoSigner).not.toHaveBeenCalled();
     expect(state.requestTradeActionConfirmation).toHaveBeenCalledWith(expect.objectContaining({
       primaryLabel: 'Create offer',
-      stats: expect.arrayContaining([
-        { label: 'COTI private inputs', value: '0 confirmations' },
-        { label: 'Chat notification', value: '0 transactions' }
-      ])
+      stats: expect.arrayContaining([{ label: 'Wallet requests', value: '1 transaction to create this offer' }])
     }));
   });
 

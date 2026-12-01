@@ -78,10 +78,9 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
       expect(f.prepareLimit).toHaveBeenLastCalledWith(expect.objectContaining({intent:{sellToken0,amount:1234567n,terms}}));
       expect(f.getLimit).toHaveBeenLastCalledWith(BigInt(candidate.chainId),{candidate:key,selectedPair:pair.tokens.map(token=>token.address)});
       expect(f.getSender).toHaveBeenLastCalledWith(BigInt(candidate.chainId),{candidate:key});
-      expect(hooks.confirm).toHaveBeenLastCalledWith(expect.objectContaining({message:expect.stringContaining('Post-only'),summaryRows:expect.arrayContaining([
-        {label:'Offered budget',value:'1.234567'},{label:`Maker minimum (${pair.tokens[sellToken0?0:1].label})`,value:'0.000001'},
-        {label:'Private-input signatures',value:'4'},
-        {label:'Transaction confirmations',value:'1 create + 1 owner snapshot; token approval is separate'}
+      expect(hooks.confirm).toHaveBeenLastCalledWith(expect.objectContaining({title:'Review Limit order',primaryLabel:'Create order',summaryRows:expect.arrayContaining([
+        {label:'Amount',value:'1.234567'},{label:`Minimum fill (${pair.tokens[sellToken0?0:1].label})`,value:'0.000001'},
+        {label:'Wallet requests',value:'4 signatures, then 2 transactions'}
       ])}));
     }
     expect(f.sender.submitLimit).not.toHaveBeenCalled();
@@ -124,7 +123,7 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
   it.each(['topup','reprice','allowance']as const)('clears private authority after stale source during %s preparation',async action=>{
     hooks.allowNative=true;const f=privateOwnerFixture();hooks.states[15]='1';hooks.states[16]='2';
     const prepare=vi.fn(async()=>{throw Error('Limit source or wallet changed');});Object.assign(f.capability,action==='allowance'?{prepareFundingReview:prepare}:{prepareOwnerAction:prepare});
-    f.button(action==='allowance'?'Review exact top-up allowance':action==='topup'?'Review top-up':'Review new price').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
+    f.button(action==='allowance'?'Approve top-up':action==='topup'?'Review top-up':'Review new price').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(prepare).toHaveBeenCalledOnce();expect(hooks.states[12]).toBeNull();expect(text(f.render())).not.toContain('1.234567');expect(text(f.render())).toContain('Limit source or wallet changed');expect(f.getSender).not.toHaveBeenCalled();
   });
   it('retains the authenticated snapshot for a local minimum uint128 error',async()=>{
@@ -145,10 +144,10 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     const prepareSharedLimitApproval=vi.fn(async(input:{funding:unknown;confirm:(review:unknown)=>Promise<boolean>})=>{
       await input.confirm({token:pairs[0].tokens[0].address,amount:1250000n,previousAllowance:0n,spender:candidate.core});return{approval:true};
     }),submitSharedLimitApproval=vi.fn(async()=>({transactionHash:'approval-hash',recover}));Object.assign(f.sender,{prepareSharedLimitApproval,submitSharedLimitApproval});
-    f.button(kind==='create'?'Review exact order allowance':'Review exact top-up allowance').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
+    f.button(kind==='create'?`Approve ${pairs[0].tokens[0].label}`:'Approve top-up').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(prepareFundingReview).toHaveBeenCalledWith(kind==='create'?{kind,sellToken0:true,amount:1250000n}:expect.objectContaining({kind,positionId:9n,snapshot:f.result,amount:1250000n}));
     expect(f.prepareLimit).not.toHaveBeenCalled();expect(f.capability.prepareOwnerAction).not.toHaveBeenCalled();expect(submitSharedLimitApproval).toHaveBeenCalledOnce();
-    expect(hooks.confirm).toHaveBeenLastCalledWith(expect.objectContaining({summaryRows:expect.arrayContaining([{label:kind==='create'?'Order amount':'Top-up amount',value:'1.25'},{label:'Previous allowance',value:'0.0'},{label:'Core spender',value:candidate.core}])}));
+    expect(hooks.confirm).not.toHaveBeenCalled(); // CW-219: an approval has no App window.
     f.button('Check Limit status').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));expect(recover).toHaveBeenCalledOnce();expect(hooks.states[6]).toBe(false);expect(text(f.render())).toContain('Exact private Limit allowance verified');expect(text(f.render())).toContain('1.234567');
     f.button(kind==='create'?'Review order':'Review top-up').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(kind==='create'?f.prepareLimit:f.capability.prepareOwnerAction).toHaveBeenCalledOnce();
@@ -167,13 +166,13 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     const prepareSharedLimitApproval=vi.fn(async(input:{confirm:(review:unknown)=>Promise<boolean>})=>{
       await input.confirm({token:historyPairs[0].tokens[0].address,amount:1250000n,previousAllowance:0n,spender:historyCandidate.core});return null;
     });Object.assign(f.sender,{prepareSharedLimitApproval});
-    f.button(kind==='create'?'Review exact order allowance':'Review exact top-up allowance').props.onClick!();
+    f.button(kind==='create'?`Approve ${pairs[0].tokens[0].label}`:'Approve top-up').props.onClick!();
     await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(prepareFundingReview).toHaveBeenCalledOnce();
     expect(prepareFundingReview).toHaveBeenCalledWith(kind==='create'?{kind,sellToken0:true,amount:1250000n}:{kind,positionId:9n,snapshot,expectedContext:'test-only-context',amount:1250000n});
     if(kind==='create')expect(f.getLimit).toHaveBeenCalledWith(BigInt(historyCandidate.chainId),{candidate:'cheap-history',selectedPair:historyPairs[0].tokens.map(token=>token.address)});
     expect(prepareSharedLimitApproval).toHaveBeenCalledWith(expect.objectContaining({funding,confirm:expect.any(Function)}));
-    expect(hooks.confirm).toHaveBeenLastCalledWith(expect.objectContaining({summaryRows:expect.arrayContaining([{label:kind==='create'?'Order amount':'Top-up amount',value:'1.25'},{label:'Core spender',value:historyCandidate.core}])}));
+    expect(hooks.confirm).not.toHaveBeenCalled();
     expect(prepareSharedLimitApproval).toHaveBeenCalledOnce();
     expect(f.sender.submitSharedLimitApproval).not.toHaveBeenCalled();expect(f.sender.submitLimit).not.toHaveBeenCalled();expect(f.sender.submitLimitOwner).not.toHaveBeenCalled();
   });
@@ -188,7 +187,7 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
       const snapshot={positionId:9n,context:'test-only-context',status:0n,closed:false,refreshRequired:false,amounts:{unspent:1234567n,proceeds:2345678n,sellToken0:true,priceNumerator:3n,priceDenominator:1n,makerMinimum:1n}};
       hooks.states[12]={value:snapshot,capability:{prepareOwnerAction:vi.fn(async()=>null),prepareFundingReview},scope:hooks.refs[1].current};hooks.states[15]='1.25';
     }
-    f.button(kind==='create'?'Review exact order allowance':'Review exact top-up allowance').props.onClick!();
+    f.button(kind==='create'?`Approve ${pairs[0].tokens[0].label}`:'Approve top-up').props.onClick!();
     await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(text(f.render())).toContain('Connected wallet lease is unavailable.');
     expect(prepareFundingReview).toHaveBeenCalledOnce();expect(f.getSender).not.toHaveBeenCalled();expect(f.getLimit).toHaveBeenCalledTimes(kind==='create'?1:0);
@@ -206,11 +205,11 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     const prepareSharedLimitApproval=vi.fn(async(input:{confirm:(review:unknown)=>Promise<boolean>})=>{
       await input.confirm({token:pairs[0].tokens[0].address,amount:1250000n,previousAllowance:0n,spender:candidate.core});return null;
     });Object.assign(f.sender,{prepareSharedLimitApproval});
-    f.button('Review exact top-up allowance').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
+    f.button('Approve top-up').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(prepareFundingReview).toHaveBeenCalledOnce();expect(prepareFundingReview).toHaveBeenCalledWith({kind:'topup',positionId:9n,snapshot,expectedContext:snapshot.context,amount:1250000n});
     expect(prepareSharedLimitApproval).toHaveBeenCalledOnce();
     expect(prepareSharedLimitApproval).toHaveBeenCalledWith(expect.objectContaining({funding,confirm:expect.any(Function)}));
-    expect(hooks.confirm).toHaveBeenLastCalledWith(expect.objectContaining({summaryRows:expect.arrayContaining([{label:'Top-up amount',value:'1.25'},{label:'Core spender',value:candidate.core}])}));
+    expect(hooks.confirm).not.toHaveBeenCalled();
     expect(f.sender.submitSharedLimitApproval).not.toHaveBeenCalled();expect(f.sender.submitLimit).not.toHaveBeenCalled();expect(f.sender.submitLimitOwner).not.toHaveBeenCalled();
   });
   it.each(['verified','reverted','bad-accounting']as const)('handles separate allowance recovery outcome %s',async outcome=>{

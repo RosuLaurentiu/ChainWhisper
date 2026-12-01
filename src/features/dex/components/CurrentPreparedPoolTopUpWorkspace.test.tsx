@@ -179,7 +179,7 @@ describe('prepared Pool top-up money flow', () => {
       const f = fixture(); hooks.allowNative = true; await f.fundingFlow();
       // Owner decision 2026-11-17: the preview input signatures open no App window; the funding review keeps its count.
       expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({
-        summaryRows: expect.arrayContaining([{ label: 'Private-input signatures for funding', value: packed ? '3' : '4' }])
+        summaryRows: expect.arrayContaining([{ label: 'Wallet requests', value: `${packed ? 3 : 4} signatures, then the deposit` }])
       }));
       expect(hooks.confirm).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Review liquidity top-up' }));
       expect(f.submitFunding).not.toHaveBeenCalled();
@@ -244,7 +244,7 @@ describe('prepared Pool top-up money flow', () => {
   });
   it('requires exact review, two accounted approvals, management and a separate paid snapshot', async () => {
     const f = fixture(4); hooks.allowNative = true; await f.fundingFlow();
-    expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Review exact top-up amounts', summaryRows: expect.arrayContaining([
+    expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Review top-up', summaryRows: expect.arrayContaining([
       { label: `${f.pair.tokens[0].label} debit`, value: '1.000001' }, { label: `${f.pair.tokens[1].label} debit`, value: '2.000002' },
       { label: `${f.pair.tokens[0].label} unused from entered budget`, value: '0.234566' }, { label: `${f.pair.tokens[1].label} unused from entered budget`, value: '0.345676' }
     ]) }));

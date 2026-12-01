@@ -143,8 +143,9 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const capability=preparedCandidate?await getPositions!(BigInt(candidate.chainId),{candidate:preparedScope!.key}):await getPositions!(BigInt(candidate.chainId));assertScope(captured);
       const prepared=await capability.prepareSnapshot({positionId:parseCurrentTrialAtoms(id,true),confirm:async review=>{
         assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position inputs changed. Review them again.');
-        const accepted=await requestConfirmation({title:review.closed?'Verify closed liquidity claim':'Refresh private liquidity claim',primaryLabel:'Continue',fundingMoves:[],
-          summaryRows:[{label:'Position NFT',value:review.positionId.toString()},{label:'Maximum network fee',value:`${formatCurrentDexTokenAmount(review.gasCap*50_000_000n)} Test COTI`}],
+        // CW-219: a paid check with no choice has no App window. A new refresh over a held failed check keeps its review.
+        const accepted=!independentRefresh||await requestConfirmation({title:review.closed?'Verify closed liquidity claim':'Refresh private liquidity claim',primaryLabel:'Continue',fundingMoves:[],
+          summaryRows:[{label:'Position NFT',value:review.positionId.toString()},{label:'Maximum network fee',value:`${formatCurrentDexTokenAmount(review.gasCap*50_000_000n)} COTI`}],
           stats:[],message:review.closed?'This paid snapshot verifies the exact payouts and zero remaining shares. It does not close or pay the claim again.':
             independentRefresh?'This is a new paid refresh. The old failed check and its saved record stay unchanged. Spending actions remain locked. It does not move token funds.':'This paid snapshot updates your private claim. It does not move token funds.'});
         assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position inputs changed during review.');return accepted;
@@ -184,17 +185,11 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const fraction=currentPoolWithdrawalFraction(percentage);
       const capability=await getPositions!(BigInt(candidate.chainId),{candidate:preparedScope!.key});assertScope(captured);
       const prepared=await capability.prepareExitPreview({positionId:before.positionId,expectedContext:before.context,fraction,
-        ...(producerHash.trim()?{producerHash:producerHash.trim()}:{}),confirm:async review=>{
+        // CW-219: a preview withdraws nothing and has no App window. The withdrawal keeps its review.
+        ...(producerHash.trim()?{producerHash:producerHash.trim()}:{}),confirm:async()=>{
           assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position inputs changed. Review them again.');
-          const accepted=await requestConfirmation({title:'Preview partial liquidity withdrawal',primaryLabel:'Continue',fundingMoves:[],
-            summaryRows:[{label:'Position NFT',value:before.positionId.toString()},
-              {label:'Share fraction',value:`${review.fraction[0]}/${review.fraction[1]}`},
-              {label:'Private-input signatures for preview',value:String(usesPackedPoolInputs(candidate)?1:2)},
-              {label:'Maximum network fee',value:`${formatCurrentDexTokenAmount(review.gasCap*50_000_000n)} Test COTI`}],stats:[],
-            message:'This paid preview gives your private payouts and remaining shares. It does not withdraw tokens. Review withdrawal separately after checking its result.'});
-          assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position inputs changed during review.');
-          if(accepted)setMessage(`Complete ${usesPackedPoolInputs(candidate)?1:2} private-input signatures for this preview. The transaction request follows separately.`);
-          return accepted;
+          setMessage(`Complete ${usesPackedPoolInputs(candidate)?1:2} private-input signatures for this preview. The transaction request follows separately.`);
+          return true;
         }});
       assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position inputs changed.');
       if(!prepared){setMessage('Private withdrawal preview cancelled.');return;}
@@ -222,17 +217,18 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
         ...(preparedCandidate&&producerHash.trim()?{producerHash:producerHash.trim()}:{}),
         confirm:async review=>{
           assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position action inputs changed. Review them again.');
-          const accepted=await requestConfirmation({title:action==='transfer'?'Transfer liquidity NFT':action==='close'?'Close liquidity claim':
-            action==='withdraw'?'Withdraw liquidity':action==='activate'?'Activate claim privacy':'Resume liquidity claim',primaryLabel:'Continue',fundingMoves:[],
-            summaryRows:[{label:'Position NFT',value:before.positionId.toString()},{label:'Action',value:action},
+          // CW-219: activate and resume have no App window. Transfer, close and withdraw keep their review.
+          if(action==='activate'||action==='resume')return true;
+          const accepted=await requestConfirmation({title:action==='transfer'?'Transfer position':action==='close'?'Close position':'Withdraw liquidity',
+            primaryLabel:action==='transfer'?'Transfer':action==='close'?'Close position':'Withdraw',...(action==='withdraw'?{}:{tone:'danger' as const,secondaryLabel:'Back'}),fundingMoves:[],
+            summaryRows:[{label:'Position',value:`#${before.positionId}`},
               ...(review.recipient?[{label:'Recipient',value:review.recipient}]:[]),
-              ...(review.fraction?[{label:'Share fraction',value:`${review.fraction[0]}/${review.fraction[1]}`}]:[]),
+              ...(review.fraction?[{label:'Share of position',value:`${Number(review.fraction[0]*10000n/review.fraction[1])/100}%`}]:[]),
               ...(review.minimums?[{label:`${labels[0]} minimum payout`,value:format(review.minimums[0],0)},{label:`${labels[1]} minimum payout`,value:format(review.minimums[1],1)}]:[]),
-              ...(exitCandidate&&action==='withdraw'?[{label:'Private-input signatures for withdrawal',value:'2; the previewed fraction is reused'},
-                {label:'Withdrawal and remaining-share snapshot',value:'2 transactions; network fees apply'}]:[])],
-            stats:[],message:action==='transfer'?'The recipient receives this claim, not a token payout. The recipient must activate privacy.':
-              action==='close'?`Close returns only this claim and burns its NFT. Both minimum payouts apply.${preparedCandidate?' A separate paid snapshot verifies the final private claim.':''}`:
-                exitCandidate&&action==='withdraw'?'Withdraw the exact previewed share fraction. Both minimum payouts apply. A separate paid snapshot verifies remaining shares.':'This is one owner transaction. Network gas can apply.'});
+              ...(exitCandidate&&action==='withdraw'?[{label:'Wallet requests',value:'2 signatures, then 2 transactions'}]:[])],
+            stats:[],message:action==='transfer'?'The recipient gets this position, not a token payout. You cannot undo a transfer.':
+              action==='close'?'Pays out the whole position and ends it. Both minimum payouts apply.':
+                'Pays out the previewed share. Both minimum payouts apply.'});
           assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position action inputs changed during review.');return accepted;
         }});
       assertScope(captured);if(actionTerms.current!==terms)throw new Error('Position action inputs changed.');

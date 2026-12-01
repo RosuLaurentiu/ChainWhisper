@@ -87,8 +87,8 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     :isProviderActionRejected(error)?'The wallet request was rejected.':
       getProviderErrorMessage(error,'Limit action failed. Check its status before another request.'),view);
   const sold=tokenLabels[sellToken0?0:1],received=tokenLabels[sellToken0?1:0];
-  const confirm=(title:string,rows:{label:string;value:string}[])=>requestConfirmation({title,primaryLabel:'Continue',fundingMoves:[],summaryRows:rows,stats:[],
-    message:'Post-only creation funds the resting order. It does not execute a swap. A separate owner snapshot transaction confirms its private result. Network gas applies.'});
+  const confirm=(title:string,rows:{label:string;value:string}[])=>requestConfirmation({title,primaryLabel:'Create order',fundingMoves:[],summaryRows:rows,stats:[],
+    message:'Your tokens stay in the order until it fills or you close it. It does not swap now.'});
   const create=async()=>{
     if(!connected||inFlight.current||busy||blocked||savedActionPending)return;const captured=scope.current;inFlight.current = true; setBusy(true);setCreation(null);setVerified(null);
     let validating=true;
@@ -105,10 +105,10 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       const head=await state.provider!.request({method:'eth_getBlockByNumber',params:['latest',false]})as{number:string;hash:string};assertScope(captured);
       const capability=await (preparedCandidate?getLimit!(BigInt(c.chainId),{candidate:candidateKey,selectedPair:pair!.tokens.map(token=>token.address)as[string,string]}):getLimit!(BigInt(c.chainId)));assertScope(captured);
       const prepared=await capability.prepareLimit({graph:{number:BigInt(head.number),hash:head.hash,expectedGraph:c.graph,expectedPackageSha256:c.packageSha256},intent,
-        confirm:async review=>{assertScope(captured);const accepted=await confirm('Create private plain Limit',[
-          {label:'You sell',value:sold},{label:'You receive',value:received},{label:'Offered budget',value:format(review.amount,sellToken0?0:1)},
-          {label:'Private-input signatures',value:String(usesPackedLimitInputs(c)?4:11)},{label:'Transaction confirmations',value:'1 create + 1 owner snapshot; token approval is separate'},
-          {label:`Price (${displayedQuote}/${displayedBase})`,value:`${review.terms[priceTermsInverted?1:0]}/${review.terms[priceTermsInverted?0:1]}`},{label:`Maker minimum (${sold})`,value:format(review.terms[2],sellToken0?0:1)}]);assertScope(captured);return accepted;}});
+        confirm:async review=>{assertScope(captured);const accepted=await confirm('Review Limit order',[
+          {label:'You sell',value:sold},{label:'You receive',value:received},{label:'Amount',value:format(review.amount,sellToken0?0:1)},
+          {label:'Wallet requests',value:`${usesPackedLimitInputs(c)?4:11} signatures, then 2 transactions`},
+          {label:`Price (${displayedQuote}/${displayedBase})`,value:`${review.terms[priceTermsInverted?1:0]}/${review.terms[priceTermsInverted?0:1]}`},{label:`Minimum fill (${sold})`,value:format(review.terms[2],sellToken0?0:1)}]);assertScope(captured);return accepted;}});
       assertScope(captured);if(!prepared){notice('Limit creation cancelled.');return;}setBlocked(true);
       const sent=await sender.submitLimit(prepared);setPending({recover:sent.recover,phase:'limit-create',scope:captured});setHash(sent.transactionHash);notice('Limit creation submitted. Check its canonical result before another request.');
     }catch(error){fail(error,captured,validating?'create':undefined);}finally{inFlight.current = false; setBusy(false);}
@@ -116,7 +116,7 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
   const snapshot=async()=>{
     if(!creation||creation.scope!==scope.current||!connected||inFlight.current||busy||blocked||savedActionPending)return;const captured=scope.current;inFlight.current = true; setBusy(true);
     try{if(preparedCandidate){assertCurrentLimitNativeAdmission(candidateKey,'limit-snapshot');if(candidateKey!=='cheap-history')assertCurrentAppLimitAuthority(c.graph,{owner:state.owner!,action:'snapshot'});}
-      const prepared=await creation.value.prepareSnapshot(async()=>{assertScope(captured);const accepted=await confirm('Refresh private Limit result',[{label:'Position NFT',value:creation.value.positionId.toString()},{label:'Action',value:'Owner-only snapshot; no token funding'}]);assertScope(captured);return accepted;});
+      const prepared=await creation.value.prepareSnapshot(async()=>{assertScope(captured);return true;}); // CW-219: a paid check with no choice has no App window.
       assertScope(captured);
       if(!prepared){notice('Limit snapshot cancelled.');return;}const sender=await (preparedCandidate?getSender!(BigInt(c.chainId),{candidate:candidateKey}):getSender!(BigInt(c.chainId)));assertScope(captured);setBlocked(true);
       const sent=await sender.submitLimit(prepared);setPending({recover:sent.recover,phase:'limit-snapshot',scope:captured});setHash(sent.transactionHash);notice('Owner snapshot submitted. Check its private result.');
@@ -150,12 +150,8 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       const capability=kind==='topup'?currentOwner!.capability:await getLimit!(BigInt(c.chainId),{candidate:candidateKey,selectedPair:pair!.tokens.map(token=>token.address)as[string,string]});assertReview();
       fundingPreparationStarted=true;const funding=await capability.prepareFundingReview(kind==='create'?{kind,sellToken0,amount:exact}:{kind,positionId:currentOwner!.value.positionId,snapshot:currentOwner!.value,expectedContext:currentOwner!.value.context,amount:exact});assertReview();
       const sender=await getSender!(BigInt(c.chainId),{candidate:candidateKey});assertReview();
-      const prepared=await sender.prepareSharedLimitApproval({funding,approvalMode:kind==='create'?getApprovalMode:getTopUpApprovalMode,confirm:async review=>{
-        assertReview();const accepted=await requestConfirmation({title:'Approve Limit token',primaryLabel:'Approve',fundingMoves:[],stats:[],summaryRows:[
-          {label:'Token',value:review.token},{label:kind==='create'?'Order amount':'Top-up amount',value:kind==='create'?format(exact,index):formatOwner(exact,index)},
-          {label:'Previous allowance',value:kind==='create'?format(review.previousAllowance,index):formatOwner(review.previousAllowance,index)},{label:'Core spender',value:review.spender}],
-          message:'Approval does not create or fund the order. Network gas applies.'});assertReview();return accepted;
-      }});assertReview();if(!prepared){notice('No approval sent. The allowance is sufficient or the review was cancelled.');return;}
+      const prepared=await sender.prepareSharedLimitApproval({funding,approvalMode:kind==='create'?getApprovalMode:getTopUpApprovalMode,confirm:async()=>{assertReview();return true;}}); // CW-219: no App window for an approval.
+      assertReview();if(!prepared){notice('No approval sent. The allowance is sufficient.');return;}
       setBlocked(true);const sent=await sender.submitSharedLimitApproval(prepared);setPending({recover:sent.recover,phase:'limit-approval',scope:captured});setHash(sent.transactionHash);notice('Limit allowance submitted. Check its exact result before reviewing the order.');
     }catch(error){if(kind==='topup'&&fundingPreparationStarted)setOwnerResult(null);fail(error,captured);}finally{inFlight.current=false;setBusy(false);}
   };
@@ -180,9 +176,10 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       if(newTerms&&newTerms[2]>=1n<<128n)throw new Error('Maker minimum must fit uint128.');
       ownerPreparationStarted=true;const prepared=await capability.prepareOwnerAction({positionId:id,action,snapshot:action==='refresh'?undefined:currentOwner?.value,expectedContext:currentOwner?.value.context,
         ...(topUpAmount!==undefined?{topUpAmount}:{}),...(newTerms?{newTerms}:{}),
-        confirm:async review=>{assertReview();const accepted=await requestConfirmation({title:action==='topup'?'Top up plain Limit':action==='reprice'?'Edit plain Limit price':action==='refresh'?'Refresh private Limit':action==='close'?'Close plain Limit':action==='claim'?'Claim Limit proceeds':action==='pause'?'Pause plain Limit':'Resume plain Limit',primaryLabel:'Continue',fundingMoves:[],stats:[],
-          summaryRows:[{label:'Position NFT',value:id.toString()},{label:'Action',value:action},...(['reprice','topup'].includes(action)?[{label:'Private-input signatures',value:String(action==='topup'?1:usesPackedLimitInputs(c)?3:8)},{label:'Transaction confirmations',value:'1 change + 1 owner refresh; token approval is separate'}]:[]),...(topUpAmount!==undefined?[{label:`Top-up (${ownerTokens[offeredIndex]})`,value:formatOwner(topUpAmount,offeredIndex)}]:[]),...(newTerms?[{label:`New price (${ownerTokens[1]}/${ownerTokens[0]})`,value:`${newTerms[1]}/${newTerms[0]}`},{label:`Maker minimum (${ownerTokens[offeredIndex]})`,value:formatOwner(newTerms[2],offeredIndex)}]:[]),...(review.snapshot?.amounts?[{label:'Unspent offered inventory',value:formatOwner(review.snapshot.amounts.unspent,review.snapshot.amounts.sellToken0?0:1)},{label:'Claimable received proceeds',value:formatOwner(review.snapshot.amounts.proceeds,review.snapshot.amounts.sellToken0?1:0)}]:[])],
-          message:action==='refresh'?'This explicit owner snapshot transaction authenticates private amounts. It does not fund or trade.':action==='close'?'Close pays exact proceeds and unspent inventory, then burns only this Limit NFT.':action==='claim'?'Claim pays exact proceeds only. Unspent inventory remains in the resting order. Refresh again after the claim.':'This owner change requires a new private refresh afterward. Network gas applies.'});assertReview();return accepted;}});
+        // CW-219: refresh, claim, pause and resume have no App window. Top-up, new price and close keep their review.
+        confirm:async review=>{assertReview();if(action==='refresh'||action==='claim'||action==='pause'||action==='resume')return true;const accepted=await requestConfirmation({title:action==='topup'?'Add funds to order':action==='reprice'?'Change order price':'Close order',primaryLabel:action==='topup'?'Add funds':action==='reprice'?'Change price':'Close order',...(action==='close'?{tone:'danger' as const,secondaryLabel:'Back'}:{}),fundingMoves:[],stats:[],
+          summaryRows:[{label:'Order',value:`#${id}`},...(['reprice','topup'].includes(action)?[{label:'Wallet requests',value:`${action==='topup'?1:usesPackedLimitInputs(c)?3:8} signature${action==='topup'?'':'s'}, then 2 transactions`}]:[]),...(topUpAmount!==undefined?[{label:`Top-up (${ownerTokens[offeredIndex]})`,value:formatOwner(topUpAmount,offeredIndex)}]:[]),...(newTerms?[{label:`New price (${ownerTokens[1]}/${ownerTokens[0]})`,value:`${newTerms[1]}/${newTerms[0]}`},{label:`Minimum fill (${ownerTokens[offeredIndex]})`,value:formatOwner(newTerms[2],offeredIndex)}]:[]),...(review.snapshot?.amounts?[{label:'Left in order',value:formatOwner(review.snapshot.amounts.unspent,review.snapshot.amounts.sellToken0?0:1)},{label:'To claim',value:formatOwner(review.snapshot.amounts.proceeds,review.snapshot.amounts.sellToken0?1:0)}]:[])],
+          message:action==='close'?'Pays out your proceeds and the unfilled amount, then ends this order.':'After this change, load the order again to see its amounts.'});assertReview();return accepted;}});
       assertReview();if(!prepared){notice('Limit owner action cancelled.');return;}const sender=await (preparedCandidate?getSender!(BigInt(c.chainId),{candidate:candidateKey}):getSender!(BigInt(c.chainId)));assertReview();setBlocked(true);
       const sent=await sender.submitLimitOwner(prepared);setOwnerResult(null);setTopUp('');setEditPrice('');setEditMinimum('0');setPending({recover:sent.recover,phase:'limit-owner',scope:captured,ownerCapability:capability});setHash(sent.transactionHash);notice('Limit owner action submitted. Check its exact canonical result before another request.');
       if(action==='refresh'){const result=await sent.recover()as CurrentLimitOwnerResult;applyOwnerResult(result,capability,captured);}
@@ -233,8 +230,8 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     const captured=scope.current,target=recoveryTarget;inFlight.current=true;setBusy(true);
     try{
       const expectedAmount=parseOwner(recoveryAmount,0,true);
-      if(!await requestConfirmation({title:'Verify existing top-up',primaryLabel:'Verify',fundingMoves:[],stats:[],summaryRows:[{label:'Position NFT',value:target.positionId.toString()},{label:'Expected top-up',value:recoveryAmount},{label:'Transaction',value:target.transactionHash}],message:'Read-only verification of the existing deposit. This does not send another transaction.'})){assertScope(captured);return;}
-      assertScope(captured);const capability=await getLimit(BigInt(c.chainId),{candidate:candidateKey,selectedPair:managementPair.tokens.map(token=>token.address)as[string,string]});assertScope(captured);
+      // CW-219: a read-only check sends no transaction and has no App window.
+      const capability=await getLimit(BigInt(c.chainId),{candidate:candidateKey,selectedPair:managementPair.tokens.map(token=>token.address)as[string,string]});assertScope(captured);
       const proof=await capability.verifyMinedTopUp({positionId:target.positionId,transactionHash:target.transactionHash,expectedAmount});assertScope(captured);
       const sender=await getSender(BigInt(c.chainId),{candidate:candidateKey});assertScope(captured);
       const result=await sender.reconcileMinedTopUp(proof);assertScope(captured);
@@ -271,7 +268,8 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     <button className="dex-desktop-only dex-owner-claim-primary" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim proceeds</button>
     {ownedDiscovery&&currentOwner.value.amounts&&!currentOwner.value.closed&&!currentOwner.value.refreshRequired?<>
       <details className="dex-owner-action dex-owner-fund-action" name="limit-owner-actions"><summary>Add funds</summary><div className="dex-v2-panel-fields"><label>Top-up amount ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit top-up amount" inputMode="decimal" value={topUp} disabled={busy||blocked||savedActionPending} onChange={e=>setTopUp(e.target.value)}/></label>
-      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void approve('topup');}}>Review exact top-up allowance</button>
+      <TokenApprovalChoice token={ownerTokens[currentOwner.value.amounts.sellToken0?0:1]} spender={c.core} value={topUpApprovalMode} onChange={setTopUpApprovalMode} disabled={busy||blocked||savedActionPending}/>
+      <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void approve('topup');}}>Approve top-up</button>
       <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('topup');}}>Review top-up</button></div></details>
       <details className="dex-owner-action dex-owner-edit-action" name="limit-owner-actions"><summary>Edit price</summary><div className="dex-v2-panel-fields"><label>New price ({ownerTokens[1]}/{ownerTokens[0]})<input aria-label="Limit new exact price" inputMode="decimal" value={editPrice} disabled={busy||blocked||savedActionPending} onChange={e=>setEditPrice(e.target.value)}/></label>
       <label>New minimum fill ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit new maker minimum" inputMode="decimal" value={editMinimum} disabled={busy||blocked||savedActionPending} onChange={e=>setEditMinimum(e.target.value)}/></label>
@@ -299,11 +297,13 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       <label className="dex-v2-protection"><span><strong>Minimum fill</strong><small>A smaller fill is allowed only if it uses all remaining inventory.</small></span>
         <span className="dex-v2-protection-field"><input aria-label="Limit maker minimum" inputMode="decimal" value={minimum} disabled={busy||blocked} onChange={e=>setMinimum(e.target.value)}/><small>{sold}</small></span></label>
       <p>Proceeds stay claimable; they do not fund a reverse order.</p>
+      {/* CW-219: the approval mode is a setting; the approval has no App window. */}
+      {ownedDiscovery?<TokenApprovalChoice token={sold} spender={c.core} value={approvalMode} onChange={setApprovalMode} disabled={busy||blocked||savedActionPending}/>:null}
     </div></details>
     {/* CW-183: the step bar, then one row with the allowance button and the main button, then the step text. */}
     <CurrentLimitSteps {...limitSteps}/>
     <div className="dex-v2-swap-main-actions">
-    {ownedDiscovery?<button type="button" disabled={!connected||!privacyReady||busy||blocked||savedActionPending} onClick={()=>{void approve('create');}}>Review exact order allowance</button>:null}
+    {ownedDiscovery?<button type="button" disabled={!connected||!privacyReady||busy||blocked||savedActionPending} onClick={()=>{void approve('create');}}>Approve {sold}</button>:null}
     {!sharedWalletSession?.walletAddress&&sharedWalletSession?.actions?.connectBrowserWallet
       ?<button className="dex-v2-review-button" type="button" disabled={busy} onClick={()=>{void sharedWalletSession.actions!.connectBrowserWallet(sharedWalletSession.browserWalletId||undefined).catch(()=>undefined);}}>Connect wallet</button>
       :connected&&!privacyReady&&sharedWalletSession?.actions?.unlockPrivacy
@@ -322,10 +322,6 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       selectedId={ownerId} refreshToken={`${hash}:${ownerResult?.value.context??''}:${creation?.value.positionId??''}`} onSelect={order=>{setOwnerId(order.positionId.toString());setOwnerPair(order.poolTokens);setSelectedOrder({id:order.positionId,closed:order.closed,context:order.context});setOwnerResult(null);setMessage(null);setHash('');setTopUp('');setEditPrice('');setEditMinimum('0');}} selectedSummary={orderSummary}/>:null}
     <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find an order by ID</summary><label>Limit position NFT<input aria-label="Limit owner NFT ID" value={ownerId} disabled={busy||blocked} onChange={e=>{setOwnerId(e.target.value);setOwnerPair(null);setSelectedOrder(null);setOwnerResult(null);setTopUp('');setEditPrice('');setEditMinimum('0');}}/></label></details>
     </section>{orderDetail}</div>
-    <TradeActionConfirmModal confirmation={confirmation} onCancel={()=>resolveConfirmation(false)} onConfirm={()=>resolveConfirmation(true)}
-      details={confirmation?.title==='Approve Limit token'?<TokenApprovalChoice
-        token={confirmation.summaryRows.some(row=>row.label==='Order amount')?sold:ownerTokens[currentOwner?.value.amounts?.sellToken0?0:1]} spender={c.core}
-        value={confirmation.summaryRows.some(row=>row.label==='Order amount')?approvalMode:topUpApprovalMode}
-        onChange={confirmation.summaryRows.some(row=>row.label==='Order amount')?setApprovalMode:setTopUpApprovalMode}/>:null}/>
+    <TradeActionConfirmModal confirmation={confirmation} onCancel={()=>resolveConfirmation(false)} onConfirm={()=>resolveConfirmation(true)}/>
   </section>;
 }

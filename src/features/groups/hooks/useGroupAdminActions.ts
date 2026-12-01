@@ -17,6 +17,7 @@ import {
 } from '../../../lib/appShared';
 import type { GeneratedGroupJoinCode, GroupJoinCodeMode } from '../groupUiStore';
 import type { GroupChatV2SessionController } from '../../../lib/groupChatV2Session';
+import { buildPlainConfirmModel, type TradeActionConfirmModel } from '../../../lib/tradeActionConfirm';
 import {
   createGroupChatV2JoinCodeMaterial,
   encodeGroupChatV2JoinInvite,
@@ -28,6 +29,8 @@ import {
 type StateSetter<T> = (next: T | ((previous: T) => T)) => void;
 
 type UseGroupAdminActionsArgs = {
+  /** CW-219: opens the App confirm window. Resolves true when the user confirms. */
+  requestConfirmation: (model: TradeActionConfirmModel) => Promise<boolean>;
   activeGroupId: number | null;
   activeGroupIdRef: MutableRefObject<number | null>;
   activeGroupMeta: GroupSummary | null;
@@ -120,7 +123,8 @@ export default function useGroupAdminActions({
   setRevokingGroupJoinCodeHash,
   setShowQuickActionsModal,
   onGroupChanged,
-  walletAddress
+  walletAddress,
+  requestConfirmation
 }: UseGroupAdminActionsArgs) {
   const loadActiveJoinCodesForGroup = useCallback(
     async (_groupId: number, _options?: { silent?: boolean }) => {
@@ -189,8 +193,8 @@ export default function useGroupAdminActions({
       }
 
       const confirmationTarget = displayCode?.trim() ? `code ${displayCode.trim()}` : `hash ${normalizedCodeHash}`;
-      const confirmationMessage = `Revoke ${confirmationTarget}? Members will no longer be able to join with it.`;
-      if (!window.confirm(confirmationMessage)) {
+      if (!await requestConfirmation(buildPlainConfirmModel({ title: 'Revoke join code', primaryLabel: 'Revoke code', tone: 'danger',
+        message: `Revoke ${confirmationTarget}? Members can no longer join with it.` }))) {
         return;
       }
 
@@ -668,7 +672,8 @@ export default function useGroupAdminActions({
       setError('The new Group Chat V2 admin must already be an active member.');
       return;
     }
-    if (!window.confirm(`Transfer group administration to ${shortenAddress(account)}?`)) return;
+    if (!await requestConfirmation(buildPlainConfirmModel({ title: 'Transfer group admin', primaryLabel: 'Transfer admin', tone: 'danger',
+      message: `${shortenAddress(account)} becomes the admin of this group. You stay a member.` }))) return;
     try {
       setProcessingGroupAction(true);
       if (!isGroupChatV2ScopeCurrent()) throw new Error('Group Chat V2 wallet scope changed.');
@@ -794,8 +799,8 @@ export default function useGroupAdminActions({
       setError('Transfer Group Chat V2 administration to another member before leaving.');
       return;
     }
-    const leaveMessage = `Leave ${groupLabel}?`;
-    if (!window.confirm(leaveMessage)) {
+    if (!await requestConfirmation(buildPlainConfirmModel({ title: 'Leave group', primaryLabel: 'Leave group', tone: 'danger',
+      message: `Leave ${groupLabel}? You stop receiving its new messages.` }))) {
       return;
     }
 
@@ -850,8 +855,8 @@ export default function useGroupAdminActions({
     }
 
     const groupId = activeGroupId;
-    const confirmationMessage = 'Archive this group? New messages will stop. Existing messages and authorized history remain available.';
-    if (!window.confirm(confirmationMessage)) {
+    if (!await requestConfirmation(buildPlainConfirmModel({ title: 'Archive group', primaryLabel: 'Archive group', tone: 'danger',
+      message: 'New messages stop. Existing messages and history stay available to members.' }))) {
       return;
     }
 
