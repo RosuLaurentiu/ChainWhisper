@@ -254,17 +254,6 @@
   text-align: center;
 }
 
-@media (max-width: 920px) {
-  .chat-readiness-state {
-    min-height: 100%;
-    padding: 22px 18px calc(24px + env(safe-area-inset-bottom));
-  }
-
-  .chat-readiness-visual {
-    width: min(360px, 92vw);
-  }
-}
-
 .group-header-actions {
   grid-area: actions;
   min-width: 0;

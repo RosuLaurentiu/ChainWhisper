@@ -1799,8 +1799,7 @@ button:not(:disabled):active,
 :root body .app-shell .trading-market-token-details[open] > summary { color: var(--text-primary); }
 :root body .app-shell .trading-market-token-details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 :root body .app-shell :is(.trading-market-catalog > header :is(span, small), .trading-market-token-details .dex-token-identity small,
-  .treasury-meta-card > span, .treasury-shell article > span, .privacy-token-rail-note, .privacy-connection-copy > span,
-  .privacy-connection-facts small) {
+  .treasury-meta-card > span, .treasury-shell article > span, .privacy-token-rail-note) {
   font-size: .75rem;
 }
 :root body .app-shell .trading-token-mark {

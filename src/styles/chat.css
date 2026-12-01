@@ -1415,145 +1415,6 @@
   background: rgba(139, 92, 246, 0.26);
 }
 
-.chat-readiness-state {
-  width: min(680px, 100%);
-  min-height: 100%;
-  align-self: center;
-  justify-self: center;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 18px;
-  padding: clamp(32px, 7vh, 72px) 24px;
-  text-align: center;
-}
-
-.chat-readiness-visual {
-  position: relative;
-  width: min(640px, 60vw);
-  aspect-ratio: 1444 / 1007;
-  overflow: hidden;
-  isolation: isolate;
-  -webkit-mask-image:
-    linear-gradient(
-      to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.14) 5%,
-      rgba(0, 0, 0, 0.6) 14%,
-      #000 28%,
-      #000 72%,
-      rgba(0, 0, 0, 0.6) 86%,
-      rgba(0, 0, 0, 0.14) 95%,
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgba(0, 0, 0, 0.16) 6%,
-      rgba(0, 0, 0, 0.68) 18%,
-      #000 32%,
-      #000 76%,
-      rgba(0, 0, 0, 0.68) 88%,
-      rgba(0, 0, 0, 0.16) 96%,
-      transparent 100%
-    );
-  mask-image:
-    linear-gradient(
-      to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.14) 5%,
-      rgba(0, 0, 0, 0.6) 14%,
-      #000 28%,
-      #000 72%,
-      rgba(0, 0, 0, 0.6) 86%,
-      rgba(0, 0, 0, 0.14) 95%,
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgba(0, 0, 0, 0.16) 6%,
-      rgba(0, 0, 0, 0.68) 18%,
-      #000 32%,
-      #000 76%,
-      rgba(0, 0, 0, 0.68) 88%,
-      rgba(0, 0, 0, 0.16) 96%,
-      transparent 100%
-    );
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-}
-
-.chat-readiness-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  user-select: none;
-}
-
-.chat-readiness-art-base {
-  z-index: 0;
-  object-fit: contain;
-  object-position: center;
-  opacity: 0.9;
-  mix-blend-mode: screen;
-}
-
-.chat-readiness-art-motion {
-  z-index: 1;
-  overflow: hidden;
-}
-
-.chat-readiness-art-motion svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.chat-readiness-copy h2 {
-  margin: 0;
-  color: var(--text-primary);
-  font-family: "Space Grotesk", sans-serif;
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
-  letter-spacing: -0.025em;
-}
-
-.chat-readiness-copy p {
-  max-width: 54ch;
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-.chat-readiness-action {
-  width: min(440px, 100%);
-  justify-content: center;
-  border-radius: var(--radius-md);
-}
-:root body .app-shell .chat-readiness-state { width: min(560px, 100%); min-height: 0; padding: 40px 24px; }
-:root body .app-shell .chat-readiness-visual { width: min(360px, 100%); }
-
-@media (prefers-reduced-motion: reduce) {
-  .chat-readiness-art-motion {
-    display: none;
-  }
-}
-
-.chat-readiness-copy {
-  display: grid;
-  gap: 7px;
-}
-
 .quick-actions-tabs {
   padding: 4px;
   border: 1px solid var(--border-subtle);
@@ -2186,32 +2047,6 @@
 :root body .app-shell.app-shell-chat .chat-shell { border-radius: 4px; }
 
 /* Wallet needed state and placeholders */
-:root body .app-shell.app-shell-chat .chat-readiness-actions {
-  display: flex;
-  gap: 8px;
-  width: min(440px, 100%);
-}
-:root body .app-shell.app-shell-chat .chat-readiness-actions > button {
-  flex: 1 1 0;
-  width: auto;
-  min-width: 0;
-  margin: 0;
-  border-radius: 4px;
-  font-weight: 600;
-}
-:root body .app-shell.app-shell-chat .chat-readiness-connect {
-  min-height: 44px;
-  border: 1px solid var(--brand);
-  border-radius: 4px;
-  background: var(--brand);
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-:root body .app-shell.app-shell-chat .chat-readiness-connect:hover { border-color: var(--brand-strong); background: var(--brand-strong); }
-:root body .app-shell.app-shell-chat .chat-readiness-connect:focus-visible { outline: 2px solid var(--ux-focus-ring); outline-offset: 2px; }
-:root body .app-shell.app-shell-chat .chat-readiness-copy h2,
 :root body .app-shell.app-shell-chat .chat-placeholder-card h2 { font-weight: 600; }
 :root body .app-shell.app-shell-chat .chat-placeholder-card > span {
   color: var(--text-tertiary);
@@ -2241,7 +2076,6 @@
   gap: 8px;
 }
 :root body .app-shell .quick-actions-modal #quick-actions-contact-panel > input { width: 100%; }
-:root body .app-shell.app-shell-chat .chat-readiness-actions > button { padding: 0 12px; }
 
 @media (max-width: 920px) {
   :root body .app-shell.app-shell-chat .chat-header:not(.chat-header-group) { min-height: 52px; padding: 4px 12px; }

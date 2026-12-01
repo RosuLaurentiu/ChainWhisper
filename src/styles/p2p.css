@@ -7997,7 +7997,7 @@ summary:focus:not(:focus-visible),
 }
 :root body .app-shell [aria-invalid="true"] { border-color: var(--danger); }
 /* Chat/profile/group controls retain their place, sizing and enabled states. */
-:root body .app-shell :is(.contacts-sidebar, .contact-profile-card, .chat-header, .chat-placeholder-card, .chat-readiness-state) {
+:root body .app-shell :is(.contacts-sidebar, .contact-profile-card, .chat-header, .chat-placeholder-card) {
   background: var(--surface-base);
   border-color: var(--border-subtle);
   border-radius: 4px;

@@ -39,7 +39,7 @@ describe('pair picker and labels', () => {
   it('uses the 12 px text floor for pair picker, TVL and Portal labels, with token colours only', () => {
     const floor = rule('shell', ':root body .app-shell :is(.trading-market-catalog > header');
     expect(floor).toContain('.treasury-meta-card > span');
-    expect(floor).toContain('.privacy-connection-facts small');
+    expect(floor).toContain('.privacy-token-rail-note');
     expect(floor).toContain('font-size: .75rem;');
   });
 });
