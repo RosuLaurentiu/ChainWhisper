@@ -114,6 +114,13 @@ export const isDirectTradeSnapshot = (trade: DirectTradeSnapshotIdentity): boole
   trade.directTermsMetadata !== undefined ||
   trade.escrowContract?.toLowerCase() === DIRECT_TRADE_ESCROW_CONTRACT_ADDRESS.toLowerCase();
 
+export const getDirectOwnerRefundLabel = (trade: TradeSnapshot, walletAddress: string): string | undefined => {
+  const offerLocked = trade.directTermsMetadata?.offerLocked;
+  if (trade.v2?.protocol !== 'direct-v2' || trade.status !== 'superseded' ||
+      typeof offerLocked !== 'boolean' || !walletAddress || trade.maker.toLowerCase() !== walletAddress.toLowerCase()) return;
+  return offerLocked ? 'Refund available' : 'Refund released';
+};
+
 export const getTradeTermsVisibility = (
   trade: Pick<
     TradeSnapshot,

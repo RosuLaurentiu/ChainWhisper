@@ -176,6 +176,7 @@ export type DirectTradeV2TradeTerms = Readonly<{
   requestAsset: Readonly<{ assetType: 'native' | 'erc20' | 'private-erc20'; token: string }>;
   offerAmount?: string;
   requestAmount?: string;
+  offerLocked?: boolean;
   createdAt: string;
   expiresAt: string;
   parentTradeId: string;
@@ -388,12 +389,15 @@ const parseDirectTradeV2TradeView = ({
   const requestAmount = amountMode === 'public'
     ? uint(publicAmounts.requestAmount ?? publicAmounts[1], 'Direct public request amount')
     : undefined;
+  const offerLocked = trade.offerLocked ?? trade[11];
+  if (typeof offerLocked !== 'boolean') throw new Error('Direct trade offer lock is invalid.');
   return Object.freeze({
     tradeId: id.toString(),
     maker,
     taker,
     status: tradeStatus(view.effectiveStatus ?? view[2]),
     amountMode,
+    offerLocked,
     offerAsset: tradeAsset(trade.offerAsset ?? trade[4], 'Direct offer asset'),
     requestAsset: tradeAsset(trade.requestAsset ?? trade[5], 'Direct request asset'),
     ...(offerAmount !== undefined ? { offerAmount: offerAmount.toString() } : {}),

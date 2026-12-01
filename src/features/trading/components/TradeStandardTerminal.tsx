@@ -36,6 +36,7 @@ import {
   formatTradeExpiryParts,
   formatTradeListTerms,
   formatTradeRateText,
+  getDirectOwnerRefundLabel,
   getMakerPrivateProgressSummary,
   getRemainingOfferAmount,
   getRemainingRequestAmount,
@@ -303,12 +304,13 @@ export default function TradeStandardTerminal({
   const shareKey = `terminal-trade-link:${tradeKey}:${accessSecret ? 'secret' : 'public'}`;
   const visibilityLabel = snapshot.isPublic === false ? UNLISTED_ORDER_LABEL : VISIBLE_LIQUIDITY_LABEL;
   const liquidityLabel = getTradeLiquidityLabel(snapshot.offer, snapshot.request);
-  const statusLabel =
+  const refundLabel = getDirectOwnerRefundLabel(snapshot, walletAddress);
+  const statusLabel = refundLabel ?? (
     snapshot.status === 'open'
       ? 'Active'
       : snapshot.status === 'unknown'
         ? 'Unknown'
-        : snapshot.status.charAt(0).toUpperCase() + snapshot.status.slice(1);
+        : snapshot.status.charAt(0).toUpperCase() + snapshot.status.slice(1));
   const hasExpiry = snapshot.expiresAt > 0;
   const expiryParts = formatTradeExpiryParts(snapshot.expiresAt);
   const expiryCountdown = snapshot.status === 'open' && hasExpiry ? formatExpiryCountdown(snapshot.expiresAt) : null;
@@ -890,6 +892,13 @@ export default function TradeStandardTerminal({
                   Refuse
                 </button>
               ) : null}
+            </div>
+          ) : refundLabel ? (
+            <div className="p2p-terminal-action-state">
+              <strong>{refundLabel}</strong>
+              <p>{snapshot.directTermsMetadata?.offerLocked
+                ? 'This superseded offer still holds your funds in escrow.'
+                : 'The escrow has released the refund for this offer.'}</p>
             </div>
           ) : (
             <div className="p2p-terminal-action-state">

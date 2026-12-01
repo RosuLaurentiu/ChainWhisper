@@ -103,6 +103,15 @@ const render = (
 }));
 
 describe('TradeStandardTerminal Direct V2 full-fill ticket', () => {
+  it('shows the maker whether a superseded offer still holds a refund', () => {
+    const superseded = { ...directTrade, status: 'superseded' as const };
+    const pending = { ...superseded, directTermsMetadata: { offerLocked: true } };
+    const released = { ...superseded, directTermsMetadata: { offerLocked: false } };
+    expect(render(pending, { wallet: maker, route: 'mine' })).toContain('Refund available');
+    expect(render(released, { wallet: maker, route: 'mine' })).toContain('Refund released');
+    expect(render(pending, { wallet: taker, route: 'mine' })).not.toContain('Refund available');
+    expect(render(superseded, { wallet: maker, route: 'mine' })).not.toContain('Refund released');
+  });
   it('shows the counter control for the current private Direct recipient and omits it for the maker', () => {
     const deployment = CURRENT_P2P_BINDING.deployments['direct-v2'];
     const current = { ...directTrade, escrowContract: deployment.contractAddress,

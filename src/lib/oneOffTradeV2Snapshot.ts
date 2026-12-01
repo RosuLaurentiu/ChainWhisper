@@ -226,6 +226,7 @@ export const projectDirectTradeV2Snapshot = ({ view, deployment, resolveTokenMet
     replacementTradeId: safeNumber(view.replacementTradeId, 'Direct replacement trade ID') || undefined,
     replacesTradeId: safeNumber(view.replacesTradeId, 'Direct replaced trade ID') || undefined,
     directTermsMetadata: {
+      ...(view.offerLocked !== undefined ? { offerLocked: view.offerLocked } : {}),
       hasTermsPayload: view.offerAmount !== undefined && view.requestAmount !== undefined,
       offerAmountPrivate: view.amountMode === 'private',
       requestAmountPrivate: view.amountMode === 'private'

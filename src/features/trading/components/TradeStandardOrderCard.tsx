@@ -34,6 +34,7 @@ import {
   formatTradeExpiryParts,
   formatTradeListTerms,
   formatTradeRateText,
+  getDirectOwnerRefundLabel,
   getMakerPrivateProgressSummary,
   getSnapshotKey,
   getTradeAccessFilter,
@@ -447,7 +448,7 @@ export default function TradeStandardOrderCard({
                 <span className="p2p-order-title-token">{pairTitleToSymbol}</span>
               </h3>
             </AppTooltip>
-            <strong className={`p2p-offer-status ${statusClassName}`}>{statusLabel}</strong>
+            <strong className={`p2p-offer-status ${statusClassName}`}>{getDirectOwnerRefundLabel(trade, walletAddress) ?? statusLabel}</strong>
             {tradeTitleRelationTags.map((label) => (
               <AppTooltip key={`${tradeKey}:title-relation:${label}`} text="Created by you">
                 <span

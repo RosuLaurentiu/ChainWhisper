@@ -506,7 +506,7 @@ export const getVisibleOfferLiquiditySummary = (trade: TradeSnapshot): TradeProg
     const remainingRequestAmount = getRemainingRequestAmount(trade);
     const returnedCancelledLiquidity =
       trade.status === 'cancelled' && !trade.acceptedTxHash && remainingOfferAmount === 0n && filledOfferAmount > 0n;
-    const refundedDirectTerms = trade.v2?.protocol === 'direct-v2' &&
+    const closedDirectTerms = trade.v2?.protocol === 'direct-v2' &&
       ['cancelled', 'declined', 'superseded', 'replaced'].includes(trade.status);
     const totalOfferAmount = filledOfferAmount + remainingOfferAmount;
     if (totalOfferAmount <= 0n) {
@@ -514,9 +514,9 @@ export const getVisibleOfferLiquiditySummary = (trade: TradeSnapshot): TradeProg
     }
 
     const displayFilledOfferAmount = returnedCancelledLiquidity ? 0n : filledOfferAmount;
-    const displayRemainingOfferAmount = returnedCancelledLiquidity || refundedDirectTerms ? 0n : remainingOfferAmount;
+    const displayRemainingOfferAmount = returnedCancelledLiquidity || closedDirectTerms ? 0n : remainingOfferAmount;
     const displayFilledRequestAmount = returnedCancelledLiquidity ? 0n : filledRequestAmount;
-    const displayRemainingRequestAmount = returnedCancelledLiquidity || refundedDirectTerms ? 0n : remainingRequestAmount;
+    const displayRemainingRequestAmount = returnedCancelledLiquidity || closedDirectTerms ? 0n : remainingRequestAmount;
     const rawPercent = Number((displayFilledOfferAmount * 10_000n) / totalOfferAmount) / 100;
     const percent =
       displayFilledOfferAmount <= 0n

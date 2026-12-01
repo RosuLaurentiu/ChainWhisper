@@ -93,6 +93,7 @@ The normal P2P App is people-to-people escrow trading. Offers / Create / My trad
 - Private-token book offers publish their price. Optional public trade-budget disclosure defaults off; wallet balances are never disclosed.
 - Private-token link/Direct terms remain encrypted on-chain. Participants review agreed terms before signing. Optional counterparty balance sharing covers only trade escrow/remaining balances and defaults off, including counters.
 - My trades keeps current participant history, pending actions, cancellation, refunds and funded exits. Locked, partial and unavailable data have explicit states.
+- For superseded Direct offers, My trades shows the maker whether the escrow still holds the refund or has released it.
 - Bid/ask strategies, hidden-limit matching and recurring creation are outside normal P2P. Explicit strategy/hidden-intent recovery remains under My trades. DEX owns normal Limit matching.
 - The shared wallet remains the signer and owner. Public-token legs and transaction metadata remain public; mixed pairs can reveal economic relationships.
 - App Help, the paid Trade Agent and external MCP/Agent Wallet remain separate wider-product features. They do not expand the selected P2P beta scope or use a hidden App wallet.

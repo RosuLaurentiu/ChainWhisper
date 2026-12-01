@@ -521,6 +521,7 @@ type WalletTradeFillEventPayload = {
 };
 
 type DirectTradeTermsMetadataPayload = {
+  offerLocked?: boolean;
   hasTermsPayload?: boolean;
   hasMakerAccessSecret?: boolean;
   hasTakerAccessSecret?: boolean;

@@ -67,6 +67,8 @@ const APP_WALLET_FEATURE = keccak256(toUtf8Bytes('APP_WALLET_EXECUTOR')).toLower
 
 class AttestationProvider {
   readonly calls: Array<{ method: string; params: readonly unknown[] }> = [];
+  tradeStatus = 1n;
+  offerLocked = true;
 
   constructor(
     private readonly privateTrade = false,
@@ -87,13 +89,13 @@ class AttestationProvider {
       if (data.slice(0, 10).toLowerCase() === ACTIONS.getFunction('getTradeView')?.selector.toLowerCase()) {
         return ACTIONS.encodeFunctionResult('getTradeView', [[
           [
-            OWNER, TAKER, 1n, this.privateTrade ? 1n : 0n,
+            OWNER, TAKER, this.tradeStatus, this.privateTrade ? 1n : 0n,
             [this.privateTrade ? 2n : 1n, TOKEN_A], [this.privateTrade ? 2n : 1n, TOKEN_B],
             1_700_000_000n, 1_700_086_400n,
-            0n, 7n, 0n, true, hash('12'), hash('13')
+            0n, 7n, 0n, this.offerLocked, hash('12'), hash('13')
           ],
           [10n, 25n],
-          1n, 0n, 0n, 0n
+          this.tradeStatus, 0n, 0n, 0n
         ]]);
       }
       if (data.slice(0, 10).toLowerCase() === ACTIONS.getFunction('getPrivateTermsForAccount')?.selector.toLowerCase()) {
@@ -381,6 +383,19 @@ describe('directTradeV2Actions', () => {
         ACTIONS.getFunction('getPrivateTermsForAccount')?.selector.toLowerCase();
     });
     expect(privateRead?.params[0]).toMatchObject({ from: OWNER, to: CONTRACT });
+  });
+
+  it('distinguishes a superseded offer that still holds funds from its released refund after a fresh read', async () => {
+    const context = await setup({ privateTrade: true });
+    context.readProvider.tradeStatus = 6n;
+    await expect(readDirectTradeV2TradeTerms({ ...context, tradeId: 7n })).resolves.toMatchObject({
+      status: 'superseded', offerLocked: true
+    });
+    context.readProvider.offerLocked = false;
+    await expect(readDirectTradeV2TradeTerms({ ...context, tradeId: 7n })).resolves.toMatchObject({
+      status: 'superseded', offerLocked: false
+    });
+    expect(mocks.decryptPrivateUint256Output).not.toHaveBeenCalled();
   });
 
   it('reads public participant terms without touching the browser-wallet signer', async () => {

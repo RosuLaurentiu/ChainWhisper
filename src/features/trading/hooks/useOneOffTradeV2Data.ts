@@ -280,8 +280,11 @@ export const mergeOneOffDirectTradeV2Views = ({
   const currentById = new Map(current.map((view) => [view.tradeId, view]));
   return Object.freeze(incoming.map((view) => {
     const revealed = currentById.get(view.tradeId);
-    return revealed && hasDirectPrivateAmounts(revealed) && !hasDirectPrivateAmounts(view)
-      ? revealed
+    return revealed?.amountMode === 'private' && view.amountMode === 'private' &&
+      revealed.maker === view.maker && revealed.taker === view.taker && revealed.createdAt === view.createdAt &&
+      revealed.offerAsset.token === view.offerAsset.token && revealed.requestAsset.token === view.requestAsset.token &&
+      hasDirectPrivateAmounts(revealed) && !hasDirectPrivateAmounts(view)
+      ? Object.freeze({ ...view, offerAmount: revealed.offerAmount, requestAmount: revealed.requestAmount })
       : view;
   }));
 };

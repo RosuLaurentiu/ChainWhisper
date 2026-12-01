@@ -365,4 +365,16 @@ describe('readOneOffDirectTradeV2PrivateTerms', () => {
       preserveRevealed: false
     })).toEqual([publicTerms]);
   });
+
+  it('uses the fresh superseded lock state even when its private amounts are already revealed', () => {
+    const pending = { ...revealed, status: 'superseded' as const, offerLocked: true };
+    const released = { ...pending, offerLocked: false, offerAmount: undefined, requestAmount: undefined };
+    expect(mergeOneOffDirectTradeV2Views({ current: [revealed], incoming: [{ ...released, offerLocked: true }], preserveRevealed: true }))
+      .toEqual([pending]);
+    expect(mergeOneOffDirectTradeV2Views({ current: [pending], incoming: [released], preserveRevealed: true }))
+      .toEqual([{ ...pending, offerLocked: false }]);
+    const changedMaker = { ...released, maker: `0x${'aa'.repeat(20)}` };
+    expect(mergeOneOffDirectTradeV2Views({ current: [pending], incoming: [changedMaker], preserveRevealed: true }))
+      .toEqual([changedMaker]);
+  });
 });

@@ -111,5 +111,15 @@ describe('one-off OTC V2 snapshot projection', () => {
     expect(hidden.directTermsMetadata?.hasTermsPayload).toBe(false);
     expect(visible.offer.amount).toBe('10');
     expect(visible.directTermsMetadata?.hasTermsPayload).toBe(true);
+    const pending = projectDirectTradeV2Snapshot({
+      view: { ...baseView, status: 'superseded', offerLocked: true },
+      deployment: deployment('direct-v2'), resolveTokenMetadata: token
+    });
+    expect(pending.directTermsMetadata).toMatchObject({ hasTermsPayload: false, offerLocked: true });
+    const released = projectDirectTradeV2Snapshot({
+      view: { ...baseView, status: 'superseded', offerLocked: false },
+      deployment: deployment('direct-v2'), resolveTokenMetadata: token
+    });
+    expect(released.directTermsMetadata).toMatchObject({ hasTermsPayload: false, offerLocked: false });
   });
 });
