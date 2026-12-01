@@ -38,7 +38,7 @@ const createImagePreviewUrl = (file: File): string | undefined => {
  * Waits between retention-confirm checks, about 2 minutes in total. The server
  * deletes an unconfirmed upload after 30 minutes, so this stays well inside it.
  */
-export const CHAT_IMAGE_CONFIRM_RETRY_DELAYS_MS: readonly number[] = Object.freeze([
+const CHAT_IMAGE_CONFIRM_RETRY_DELAYS_MS: readonly number[] = Object.freeze([
   2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000
 ]);
 

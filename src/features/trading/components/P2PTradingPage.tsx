@@ -2,6 +2,8 @@ import type { OtcV2ActionRuntime } from '../../../lib/otcV2ActionRuntime';
 import type { OnboardInfo } from '@coti-io/coti-ethers';
 import { ArrowLeft, WalletCards } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type SetStateAction } from 'react';
+import { isP2PBookHoldMessage } from '../../../lib/privateBookV2Actions';
+import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
 import {
   COTI_NETWORK,
   PRIVATE_TRADE_ESCROW_CONTRACT_ADDRESS,
@@ -60,6 +62,10 @@ import useP2PTradeRoute, {
   type TradeEntryMode
 } from '../hooks/useP2PTradeRoute';
 import useCarbonPairReferences from '../hooks/useCarbonPairReferences';
+import type { CarbonPairReferenceDisplay, CarbonPriceAsset } from '../../../lib/carbonMarketPrice';
+import { readCurrentDexDisplay } from '../../../lib/currentDexDisplay';
+import { formatP2PDexPoolReferenceDisplay, resolveP2PDexMarket, type P2PDexMarketSource } from '../../../lib/p2pDexMarketReference';
+import P2PDexPoolReferenceProbe from './P2PDexPoolReferenceProbe';
 import { mergeTradeSnapshotEnrichment } from '../hooks/useP2PTradeData';
 import useP2PTradeActions from '../hooks/useP2PTradeActions';
 import useP2PTradeComposerActions from '../hooks/useP2PTradeComposerActions';
@@ -120,6 +126,7 @@ import {
 import { type OtcSwapInputMode, type OtcSwapQuoteCandidate } from '../../../lib/otcSwapQuote';
 import {
   loadOtcSwapFillNotes,
+  selectOtcSwapFillNotesForOwner,
   type OtcSwapFillNote,
   type OtcSwapIntent
 } from '../../../lib/otcSwapIntent';
@@ -206,126 +213,12 @@ import {
   type TradeSigner,
   type TradeVisibility
 } from './P2PTradingPage.helpers';
-
-const buildApprovedOffersQaCandidates = (): OtcSwapQuoteCandidate[] => {
-  const scale = 10n ** 18n;
-  const token = (symbol: 'cwTPB' | 'cwTPQ', addressSuffix: string) => ({
-    kind: 'private-erc20' as const,
-    tokenAddress: `0x${addressSuffix.repeat(40)}`,
-    symbol,
-    decimals: 18,
-    key: `private-erc20:0x${addressSuffix.repeat(40)}`
-  });
-  const sellToken = token('cwTPQ', '1');
-  const buyToken = token('cwTPB', '2');
-  const candidate = (
-    tradeId: number,
-    rate: string,
-    payment: string,
-    availability: OtcSwapQuoteCandidate['availability']
-  ): OtcSwapQuoteCandidate => {
-    const escrowContract = availability.kind === 'terminal'
-      ? PRIVATE_TRADE_ESCROW_CONTRACT_ADDRESS
-      : TRADE_ESCROW_CONTRACT_ADDRESS;
-    const offeredAmountWei = availability.kind === 'known' ? availability.maxBuyAmountWei : 800n * scale;
-    const requestedAmountWei = offeredAmountWei * BigInt(rate.replace('.', '')) / 10_000n;
-    const estimatedPaymentWei = BigInt(payment.replace('.', '')) * scale / 100n;
-    const trade = {
-      tradeId,
-      escrowContract,
-      maker: '0x1111111111111111111111111111111111111111',
-      taker: '0x0000000000000000000000000000000000000000',
-      offer: { ...buyToken, amount: offeredAmountWei.toString() },
-      request: { ...sellToken, amount: requestedAmountWei.toString() },
-      createdAt: 1_787_328_000,
-      expiresAt: 0,
-      status: 'open',
-      isPublic: availability.kind === 'known',
-      hasAccessHash: availability.kind === 'terminal',
-      hiddenLiquidity: availability.kind === 'terminal'
-    } as TradeSnapshot;
-    return {
-      trade,
-      tradeId,
-      tradeKey: getSnapshotKey(trade),
-      escrowContract,
-      sourceType: 'standard',
-      sellToken,
-      buyToken,
-      requestedSellAmountWei: estimatedPaymentWei,
-      requestedBuyAmountWei: 500n * scale,
-      estimatedSellAmountWei: estimatedPaymentWei,
-      estimatedBuyAmountWei: 500n * scale,
-      complete: true,
-      price: BigInt(rate.replace('.', '')) * scale / 10_000n,
-      priceScale: scale,
-      availability,
-      terminalPrefill: { kind: 'standard', inputSide: 'buy', amountWei: 500n * scale }
-    };
-  };
-  return [
-    candidate(91, '0.2512', '125.60', {
-      kind: 'known', maxBuyAmountWei: 1_250n * scale, maxSellAmountWei: 314n * scale
-    }),
-    candidate(92, '0.2480', '124.00', { kind: 'terminal' }),
-    candidate(93, '0.2441', '122.05', {
-      kind: 'known', maxBuyAmountWei: 2_400n * scale, maxSellAmountWei: 586n * scale
-    })
-  ];
-};
-
-const buildApprovedManagementQaTrades = (
-  walletAddress: string,
-  candidates: readonly OtcSwapQuoteCandidate[]
-): TradeSnapshot[] => {
-  const [marketOffer, privateOffer, bestOffer] = candidates;
-  if (!marketOffer || !privateOffer || !bestOffer || !walletAddress) return [];
-  const peerA = '0x1111111111111111111111111111111111111111';
-  const peerB = '0x2222222222222222222222222222222222222222';
-  const openTaker = '0x0000000000000000000000000000000000000000';
-  return [
-    {
-      ...privateOffer.trade,
-      tradeId: 201,
-      maker: peerA,
-      taker: walletAddress,
-      createdAt: 1_787_472_000,
-      status: 'open',
-      isPublic: false,
-      hasAccessHash: false
-    },
-    {
-      ...bestOffer.trade,
-      tradeId: 202,
-      maker: walletAddress,
-      taker: openTaker,
-      createdAt: 1_787_468_400,
-      status: 'open',
-      isPublic: true
-    },
-    {
-      ...marketOffer.trade,
-      tradeId: 203,
-      maker: walletAddress,
-      taker: peerB,
-      createdAt: 1_787_382_000,
-      status: 'accepted',
-      isPublic: false
-    },
-    {
-      ...bestOffer.trade,
-      tradeId: 204,
-      maker: peerB,
-      taker: walletAddress,
-      createdAt: 1_787_295_600,
-      status: 'cancelled',
-      isPublic: false
-    }
-  ];
-};
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
+import { buildApprovedOffersQaCandidates, buildApprovedManagementQaTrades } from './P2PTradingPage.designQa';
 
 export default function P2PTradingPage({
   renderTradingHeader,
+  dexMarketCandidate,
   isMobileNav = false,
   priceDisplayInverted,
   onPriceDisplayInvertedChange,
@@ -450,6 +343,8 @@ export default function P2PTradingPage({
   const [creatingTrade, setCreatingTrade] = useState(false);
   const [createdTradeId, setCreatedTradeId] = useState<number | null>(null);
   const [createdTradeLink, setCreatedTradeLink] = useState('');
+  // CW-188: the link of a created trade belongs to the terms that made it. It goes when the user changes the form.
+  const clearCreatedTrade = () => { setCreatedTradeLink(''); setCreatedTradeId(null); };
   const [linkOwnerActionState, setLinkOwnerActionState] = useState<{ wallet: string; busy: boolean } | null>(null);
   const [tradeLinkInput, setTradeLinkInput] = useState('');
   const [swapOrderLinkInput, setSwapOrderLinkInput] = useState('');
@@ -474,6 +369,8 @@ export default function P2PTradingPage({
   const [historyLifecycleTxHashes, setHistoryLifecycleTxHashes] = useState<Record<string, string>>({});
   const [historyTransactionTxHashes, setHistoryTransactionTxHashes] = useState<Record<string, string>>({});
   const [swapFillNotes, setSwapFillNotes] = useState<OtcSwapFillNote[]>(() => loadOtcSwapFillNotes());
+  // CW-204: a fill note belongs to the wallet that made the fill; another wallet in this browser does not see it.
+  const fillNoteOwnerRef = useRef('');
   const activeTerminalSwapIntentRef = useRef<OtcSwapIntent | null>(null);
   const {
     clearActionNotice,
@@ -487,7 +384,9 @@ export default function P2PTradingPage({
     tradeActionConfirmation
   } = useP2PActionFeedback({
     activeTerminalSwapIntentRef,
-    setSwapFillNotes
+    fillNoteOwnerRef,
+    setSwapFillNotes,
+    swapFillNotes
   });
   const appliedDesignQaActionStateRef = useRef('');
   useEffect(() => {
@@ -541,6 +440,13 @@ export default function P2PTradingPage({
   }, [effectiveBrowserProvider, tradingBrowserWalletState.usesSharedBrowserWallet]);
   const onCotiNetwork = chainId === COTI_NETWORK.chainIdDecimal;
   const walletKey = walletAddress.trim().toLowerCase();
+  useEffect(() => {
+    fillNoteOwnerRef.current = walletKey;
+  }, [walletKey]);
+  const ownSwapFillNotes = useMemo(
+    () => selectOtcSwapFillNotesForOwner(swapFillNotes, walletKey),
+    [swapFillNotes, walletKey]
+  );
   const privateLiquidityWalletAddress =
     sharedWalletSession?.activeSignerSource === 'metamask'
       ? sharedWalletSession.walletAddress
@@ -978,30 +884,31 @@ export default function P2PTradingPage({
             : 'This trade participant is unavailable.';
 
       return (
-        <button
-          type="button"
-          className="p2p-terminal-share p2p-terminal-message"
-          onClick={() => {
-            if (!target) {
-              return;
-            }
-            const terminalPath = buildTradeTerminalPath(snapshot.tradeId, accessSecret || undefined, snapshot.escrowContract);
-            onOpenTradeConversation(
-              target.address,
-              buildLinkedTradeContext({
-                counterpartyAddress: target.address,
-                shareUrl,
-                snapshot,
-                source: 'terminal',
-                terminalPath
-              })
-            );
-          }}
-          disabled={!target}
-          title={title}
-        >
-          {label}
-        </button>
+        <AppTooltip text={title}>
+          <button
+            type="button"
+            className="p2p-terminal-share p2p-terminal-message"
+            onClick={() => {
+              if (!target) {
+                return;
+              }
+              const terminalPath = buildTradeTerminalPath(snapshot.tradeId, accessSecret || undefined, snapshot.escrowContract);
+              onOpenTradeConversation(
+                target.address,
+                buildLinkedTradeContext({
+                  counterpartyAddress: target.address,
+                  shareUrl,
+                  snapshot,
+                  source: 'terminal',
+                  terminalPath
+                })
+              );
+            }}
+            disabled={!target}
+          >
+            {label}
+          </button>
+        </AppTooltip>
       );
     },
     [onOpenTradeConversation, walletKey]
@@ -1839,7 +1746,7 @@ export default function P2PTradingPage({
     historyLifecycleTxHashes,
     historyTransactionTxHashes,
     historyTransactionTimestamps,
-    swapFillNotes,
+    swapFillNotes: ownSwapFillNotes,
     getTransactionLinkFeedbackProps,
     canonicalV2Rows: otcTradeHistoryV2Rows,
     canonicalV2LifecycleEvents: otcTradeHistoryV2LifecycleEvents,
@@ -2156,6 +2063,58 @@ export default function P2PTradingPage({
     tradeComposerRequestToken: tradeComposerModel.selectedTradeRequestToken,
     walletAddress
   });
+  // Owner decision 2026-11-29 (CW-191): the market reference of a P2P pair is the DEX Pool price when the pair is a
+  // DEX market on the chain of this App. One reader serves the header pair: the composer pair on the composer route,
+  // otherwise the offers pair. No DEX market, or no recent Pool price: the Carbon reference stays. Display only: this
+  // value does not reach a send, a validation, the offer ranking or the trading agent context.
+  const dexMarketSource = useMemo<P2PDexMarketSource | null>(() => {
+    if (!dexMarketCandidate) return null;
+    try {
+      return { chainId: dexMarketCandidate.chainId, pairs: readCurrentDexDisplay(dexMarketCandidate).pairs };
+    } catch {
+      // A candidate without reviewed display data gives no DEX reference.
+      return null;
+    }
+  }, [dexMarketCandidate]);
+  const dexReferenceUsesComposerPair = route.view === 'create' || route.view === 'counter';
+  const dexReferenceBaseAddress = (dexReferenceUsesComposerPair
+    ? tradeComposerModel.selectedTradeOfferToken : swapDisplayBaseToken)?.tokenAddress;
+  const dexReferenceQuoteAddress = (dexReferenceUsesComposerPair
+    ? tradeComposerModel.selectedTradeRequestToken : swapDisplayQuoteToken)?.tokenAddress;
+  const p2pDexMarket = useMemo(
+    () => resolveP2PDexMarket({
+      source: dexMarketSource,
+      chainId: COTI_NETWORK.chainIdDecimal,
+      baseAddress: dexReferenceBaseAddress,
+      quoteAddress: dexReferenceQuoteAddress
+    }),
+    [dexMarketSource, dexReferenceBaseAddress, dexReferenceQuoteAddress]
+  );
+  const p2pDexMarketKey = p2pDexMarket?.key ?? '';
+  const [dexPoolPriceState, setDexPoolPriceState] = useState<{ key: string; price: number } | null>(null);
+  const reportDexPoolPrice = useCallback((price: number | null) => {
+    setDexPoolPriceState(previous => price === null
+      ? previous?.key === p2pDexMarketKey ? null : previous
+      : previous?.key === p2pDexMarketKey && previous.price === price ? previous : { key: p2pDexMarketKey, price });
+  }, [p2pDexMarketKey]);
+  const dexPoolPrice = p2pDexMarketKey && dexPoolPriceState?.key === p2pDexMarketKey ? dexPoolPriceState.price : null;
+  const getMarketReferenceDisplay = useCallback(
+    (
+      baseAsset?: CarbonPriceAsset | null,
+      quoteAsset?: CarbonPriceAsset | null,
+      inverted = false
+    ): CarbonPairReferenceDisplay | null => {
+      const market = dexPoolPrice === null ? null : resolveP2PDexMarket({
+        source: dexMarketSource,
+        chainId: COTI_NETWORK.chainIdDecimal,
+        baseAddress: baseAsset?.tokenAddress,
+        quoteAddress: quoteAsset?.tokenAddress
+      });
+      return (market?.key === p2pDexMarketKey ? formatP2PDexPoolReferenceDisplay(market, dexPoolPrice, { inverted }) : null)
+        ?? getCarbonReferenceDisplay(baseAsset, quoteAsset, inverted);
+    },
+    [dexMarketSource, dexPoolPrice, getCarbonReferenceDisplay, p2pDexMarketKey]
+  );
   const closeTerminalPanel = useCloseTradeTerminalPanel({
     buildCurrentTradeSurfacePath,
     isMobileNav,
@@ -2195,7 +2154,7 @@ export default function P2PTradingPage({
     activeTerminalSwapIntentRef,
     combinedBalanceByAssetKey,
     getCarbonReferenceContext,
-    getCarbonReferenceDisplay,
+    getCarbonReferenceDisplay: getMarketReferenceDisplay,
     lastAppliedSwapPinnedTradeKeyRef,
     openTradeSnapshot,
     partialFillTrade,
@@ -2442,7 +2401,7 @@ export default function P2PTradingPage({
     },
     copyWithFeedback,
     declineTrade,
-    getCarbonReferenceDisplay,
+    getCarbonReferenceDisplay: getMarketReferenceDisplay,
     partialFillTrade,
     renderActionNotice: renderP2PActionNotice,
     renderTradeConversationButton,
@@ -2462,11 +2421,11 @@ export default function P2PTradingPage({
     tradeComposerModel.selectedTradeOfferToken && tradeComposerModel.selectedTradeRequestToken
       ? `${tradeComposerModel.selectedTradeOfferToken.symbol}/${tradeComposerModel.selectedTradeRequestToken.symbol}`
       : 'Base/Quote';
-  const tradeComposerCarbonPriceReference = getCarbonReferenceDisplay(
+  const tradeComposerCarbonPriceReference = getMarketReferenceDisplay(
     tradeComposerModel.selectedTradeOfferToken,
     tradeComposerModel.selectedTradeRequestToken
   );
-  const tradeComposerReverseCarbonPriceReference = getCarbonReferenceDisplay(
+  const tradeComposerReverseCarbonPriceReference = getMarketReferenceDisplay(
     tradeComposerModel.selectedTradeOfferToken,
     tradeComposerModel.selectedTradeRequestToken,
     true
@@ -2501,13 +2460,29 @@ export default function P2PTradingPage({
       directTradeRecipientIsValid={directTradeRecipientIsValid}
       directTradeRecipientNormalized={directTradeRecipientNormalized}
       onDirectTradeRecipientChange={setDirectTradeRecipient}
-      onTradeVisibilityChange={setTradeVisibility}
+      onTradeVisibilityChange={visibility => { clearCreatedTrade(); setTradeVisibility(visibility); }}
       tradeVisibility={tradeVisibility}
     />
   );
 
+  // CW-187: a saved Book request holds every new Book send (no-resend rule). Its recovery row shows in the action
+  // panel, under the main action, on load and after each action. The row reads the saved record from local storage;
+  // release still needs the verified confirmation of its Check status action.
+  const bookRecoveryRow = sharedWalletSession?.otcV2ActionRuntime?.privateBook ? <div className="p2p-book-hold-row">
+        <PrivateBookV2RecoveryPanel
+          key={`book-recovery:${walletKey}:${chainId}`}
+          runtime={sharedWalletSession.otcV2ActionRuntime} ownerAddress={walletAddress} privacyUnlocked={walletHasAes}
+          actionInProgress={creatingTrade || Boolean(processingTradeActionId) || Boolean(linkOwnerActionState?.wallet === walletKey && linkOwnerActionState.busy)}
+          tokenInfoByKey={customTradeTokenInfoByAddress} ensureTokenInfo={ensureOtcV2TokenInfo}
+          confirmFunding={ensureTradeFunding} runWalletFlow={runTradeWalletPromptFlow}
+          onBusyChange={busy => setLinkOwnerActionState(previous => !busy && previous?.wallet !== walletKey ? previous : { wallet: walletKey, busy })}
+          onConfirmed={() => { refreshOneOffV2Trades(); }}
+        />
+  </div> : null;
   const tradeComposer = (
     <TradeComposerPanel
+      holdRow={bookRecoveryRow}
+      onUserEdit={clearCreatedTrade}
       tradeVisibility={tradeVisibility}
       validationDisplayMode="after-interaction"
       title={
@@ -2655,6 +2630,8 @@ export default function P2PTradingPage({
       validationMessage={tradeComposerModel.tradeComposerValidationMessage || undefined}
     />
   );
+  // The refusal text of that hold shows in the action notice, not as a second line in each panel.
+  const shownTradeActionError = isP2PBookHoldMessage(tradeActionError) ? '' : tradeActionError;
   const contextualAppHelpReason = useMemo<AppHelpReason | null>(() => {
     const readinessError = [walletError, tradeActionError]
       .map((message) => message.trim())
@@ -2682,6 +2659,12 @@ export default function P2PTradingPage({
 
   return (
     <>
+      {dexMarketCandidate && p2pDexMarket ? <P2PDexPoolReferenceProbe
+        key={p2pDexMarket.key}
+        candidate={dexMarketCandidate}
+        pair={p2pDexMarket.pair}
+        onPoolPrice={reportDexPoolPrice}
+      /> : null}
       {renderTradingHeader?.({
         baseSelection: isComposerRoute ? canonicalCreateBaseSelection : swapBuyTokenSelection,
         quoteSelection: isComposerRoute ? canonicalCreateQuoteSelection : swapSellTokenSelection,
@@ -2700,7 +2683,7 @@ export default function P2PTradingPage({
           ensureDistinctSwapTokenSelection(side, key);
         },
         disabled: tradingHeaderDisabled || (isComposerRoute && (canonicalCreateBaseSelection.startsWith('custom') || canonicalCreateQuoteSelection.startsWith('custom'))),
-        reference: isComposerRoute ? getCarbonReferenceDisplay(canonicalCreateBaseToken, canonicalCreateQuoteToken, swapPriceDisplayInverted) : swapCarbonReference
+        reference: isComposerRoute ? getMarketReferenceDisplay(canonicalCreateBaseToken, canonicalCreateQuoteToken, swapPriceDisplayInverted) : swapCarbonReference
       })}
     <main
       data-p2p-pending-reads={import.meta.env.DEV || import.meta.env.MODE === 'coti-testnet-candidate' ? [
@@ -2733,19 +2716,10 @@ export default function P2PTradingPage({
         myOpenTradeCount={myOpenTrades.length}
         walletTradeHistoryCount={walletTradeHistory.length}
         walletError={showOffersSurface && !approvedOffersDesignQa && walletError === publicTradesError ? '' : walletError}
-        tradeActionError={(showOffersSurface && !approvedOffersDesignQa && (otcV2SetupError || tradeActionError) === publicTradesError)
-          || (isDexProduct && isP2PWalletRequiredMessage(otcV2SetupError || tradeActionError)) ? '' : (otcV2SetupError || tradeActionError)}
+        tradeActionError={(showOffersSurface && !approvedOffersDesignQa && (otcV2SetupError || shownTradeActionError) === publicTradesError)
+          || (isDexProduct && isP2PWalletRequiredMessage(otcV2SetupError || shownTradeActionError)) ? '' : (otcV2SetupError || shownTradeActionError)}
       />
       {sharedWalletSession?.otcV2ActionRuntime ? <PendingTradeRecoveryDisclosure key={`pending-recovery:${walletKey}:${chainId}`}>
-        {sharedWalletSession.otcV2ActionRuntime.privateBook ? <PrivateBookV2RecoveryPanel
-          key={`book-recovery:${walletKey}:${chainId}`}
-          runtime={sharedWalletSession.otcV2ActionRuntime} ownerAddress={walletAddress} privacyUnlocked={walletHasAes}
-          actionInProgress={creatingTrade || Boolean(processingTradeActionId) || Boolean(linkOwnerActionState?.wallet === walletKey && linkOwnerActionState.busy)}
-          tokenInfoByKey={customTradeTokenInfoByAddress} ensureTokenInfo={ensureOtcV2TokenInfo}
-          confirmFunding={ensureTradeFunding} runWalletFlow={runTradeWalletPromptFlow}
-          onBusyChange={busy => setLinkOwnerActionState(previous => !busy && previous?.wallet !== walletKey ? previous : { wallet: walletKey, busy })}
-          onConfirmed={() => { refreshOneOffV2Trades(); }}
-        /> : null}
         {walletHasAes && sharedWalletSession?.otcV2ActionRuntime?.link ? <LinkTradeV2CreationRecoveryPanel
           key={`${walletKey}:${chainId}`}
           runtime={sharedWalletSession.otcV2ActionRuntime.link}
@@ -2834,6 +2808,10 @@ export default function P2PTradingPage({
           onClearFilters={() => {
             setTradeTypeFilter('all');
           }}
+          onConnectWallet={sharedWalletActions ? () => {
+            Promise.resolve(sharedWalletActions.connectBrowserWallet(preferredBrowserWalletId || undefined, { preparePrivacy: true }))
+              .catch(connectError => setTradeActionError(getProviderErrorMessage(connectError, 'Could not connect the selected wallet.')));
+          } : undefined}
           onRetryOffers={() => {
             void refreshPublicTrades();
           }}
@@ -3041,7 +3019,7 @@ export default function P2PTradingPage({
           />
             </>
           ) : null}
-          {tradeActionError ? <p className="standalone-trade-error">{tradeActionError}</p> : null}
+          {shownTradeActionError ? <p className="standalone-trade-error">{shownTradeActionError}</p> : null}
         </section>
       ) : null}
 
@@ -3172,10 +3150,10 @@ export default function P2PTradingPage({
             onOpenDesk={() => navigateToTradePath(buildCurrentTradeSurfacePath('public'))}
           />}
           {terminalHasTradeContent && (route.view === 'mine' || !routeHasUnsupportedContract) ? (
-            <div className="p2p-terminal-view-tabs" role="tablist" aria-label="Trade terminal view">
-              <button type="button" role="tab" aria-selected={terminalPanelTab === 'overview'} className={terminalPanelTab === 'overview' ? 'active' : undefined} onClick={() => setTerminalPanelTab('overview')}>Overview</button>
-              <button type="button" role="tab" aria-selected={terminalPanelTab === 'activity'} className={terminalPanelTab === 'activity' ? 'active' : undefined} onClick={() => setTerminalPanelTab('activity')}>Activity</button>
-            </div>
+            <AppTabList className="p2p-terminal-view-tabs" label="Trade terminal view" value={terminalPanelTab} onChange={setTerminalPanelTab}>
+              <AppTab value="overview">Overview</AppTab>
+              <AppTab value="activity">Activity</AppTab>
+            </AppTabList>
           ) : null}
           {!terminalShowsOpenPanel && terminalPanelTrade && (route.view === 'mine' || !routeHasUnsupportedContract) ? (
             <div className="p2p-terminal-view-panel" role="tabpanel" aria-label={terminalPanelTab === 'overview' ? 'Trade overview' : 'Trade activity'}>
@@ -3200,7 +3178,8 @@ export default function P2PTradingPage({
               )}
             </div>
           ) : null}
-          {tradeActionError ? <p className="standalone-trade-error">{tradeActionError}</p> : null}
+          {bookRecoveryRow}
+          {shownTradeActionError ? <p className="standalone-trade-error">{shownTradeActionError}</p> : null}
         </section>
       ) : null}
 

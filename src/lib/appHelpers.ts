@@ -14,8 +14,7 @@ import {
   shortenAddress,
   type ChatMessage,
   type TradeAssetPayload,
-  type TradeOfferMessagePayload,
-  type TradeSnapshot
+  type TradeOfferMessagePayload
 } from './appShared';
 import {
   CHAINWHISPER_TESTNET_CANDIDATE_CONFIG,
@@ -49,7 +48,7 @@ export type VerifiedTradeToken = Readonly<{
   decimals?: number;
 }>;
 
-export const MAINNET_VERIFIED_ECOSYSTEM_TOKENS: readonly VerifiedTradeToken[] = Object.freeze([
+const MAINNET_VERIFIED_ECOSYSTEM_TOKENS: readonly VerifiedTradeToken[] = Object.freeze([
   { address: GCOTI_TOKEN_ADDRESS, kind: 'erc20', symbol: 'gCOTI' },
   { address: '0x659AD6d1F7353Df13Dec552cc05c9c15AfdD04e8', kind: 'erc20', symbol: 'Pengo' },
   { address: '0x256353f5B4b515f488876dD1CAc2300c6C6f98B7', kind: 'erc20', symbol: 'WBBT' },
@@ -128,7 +127,7 @@ export const TESTNET_CANDIDATE_TRADE_TOKEN_SELECTIONS = Object.freeze({
   privateQuote: selectablePrivateTokens[1]?.address.toLowerCase() ?? ''
 });
 
-export const PUBLIC_TRADE_TOKEN_SYMBOL_ORDER = [
+const PUBLIC_TRADE_TOKEN_SYMBOL_ORDER = [
   'gCOTI',
   'USDC.e',
   'WISP',
@@ -141,7 +140,7 @@ export const PUBLIC_TRADE_TOKEN_SYMBOL_ORDER = [
   'NIGHT'
 ] as const;
 
-export const PRIVATE_TRADE_TOKEN_SYMBOL_ORDER = [
+const PRIVATE_TRADE_TOKEN_SYMBOL_ORDER = [
   'p.COTI',
   'p.gCOTI',
   'p.USDC.e',
@@ -164,7 +163,7 @@ export const buildPrivateTradeTokenSymbolOrder = (privateRewardTokenSymbol: stri
     ? selectablePrivateTokens.map(token => token.symbol)
     : PRIVATE_TRADE_TOKEN_SYMBOL_ORDER.map((symbol) => (symbol === 'p.WISP' ? privateRewardTokenSymbol : symbol));
 
-export const normalizePrivateTokenDisplaySymbol = (symbol: string): string => {
+const normalizePrivateTokenDisplaySymbol = (symbol: string): string => {
   const trimmedSymbol = symbol.trim();
   if (!trimmedSymbol) return trimmedSymbol;
   if (/^p\./i.test(trimmedSymbol)) return trimmedSymbol;
@@ -296,11 +295,6 @@ export type PendingTradeCounterContext = {
 
 export const DEFAULT_TRADE_EXPIRY_HOURS = '24';
 
-const TRADE_STATUS_OPEN = 1;
-const TRADE_STATUS_ACCEPTED = 2;
-const TRADE_STATUS_CANCELLED = 3;
-const TRADE_STATUS_DECLINED = 4;
-const TRADE_STATUS_EXPIRED = 5;
 const TRADE_ASSET_TYPE_NATIVE = 0;
 const TRADE_ASSET_TYPE_ERC20 = 1;
 const TRADE_ASSET_TYPE_PRIVATE_ERC20 = 2;
@@ -315,26 +309,6 @@ const TRADE_ERROR_MESSAGE_BY_SELECTOR: Record<string, string> = {
   '0x8b2024a5': 'This order side does not have enough inventory for that fill.',
   '0x914e7cb8': 'Enter a private-token amount greater than zero.',
   '0x90b8ec18': 'Private token transfer failed. Check balance, privacy unlock, and approval.'
-};
-
-export const resolveTradeSnapshotStatus = (statusRaw: unknown, expiresAt: number): TradeSnapshot['status'] => {
-  const status = Number(statusRaw);
-  if (status === TRADE_STATUS_OPEN) {
-    return expiresAt > 0 && expiresAt <= Math.floor(Date.now() / 1000) ? 'expired' : 'open';
-  }
-  if (status === TRADE_STATUS_ACCEPTED) {
-    return 'accepted';
-  }
-  if (status === TRADE_STATUS_CANCELLED) {
-    return 'cancelled';
-  }
-  if (status === TRADE_STATUS_DECLINED) {
-    return 'declined';
-  }
-  if (status === TRADE_STATUS_EXPIRED) {
-    return 'expired';
-  }
-  return 'unknown';
 };
 
 export const isCustomTradeTokenSelection = (selection: TradeTokenPresetKey): boolean =>

@@ -1,8 +1,8 @@
 import {renderToStaticMarkup} from 'react-dom/server';
 import {describe,expect,it} from 'vitest';
 import type {ComponentProps} from 'react';
-import CurrentSwapSteps,{currentSwapStepsModel} from './CurrentSwapSteps';
-import CurrentSwapProgress from './CurrentSwapProgress';
+import CurrentSwapSteps,{currentSwapStepsModel,idleSwapStepsModel} from './CurrentSwapSteps';
+import {CurrentSwapStatus,CurrentSwapStepBar} from './CurrentSwapActivity';
 type Input=Partial<ComponentProps<typeof CurrentSwapSteps>>;
 const base={profile:'fast-pool',inputs:{completed:0,total:4,requesting:false},restored:false,privacyReady:true,
  approval:'conditional',quote:'next',accept:'next',stage:'idle',reviewReady:false,delivered:false,scopeChanged:false} as const;
@@ -11,7 +11,7 @@ const summary=(html:string)=>html.match(/<p class="tx-steps-summary"[^>]*>([\s\S
 describe('Inline swap steps',()=>{
  it('shows a short upfront summary and the step track inline',()=>{
   const html=render(),visible=summary(html);
-  expect(visible).toContain('4 signatures · 2 transactions');expect(html).not.toContain('Approval if needed');
+  expect(visible).toContain('6 wallet confirmations · gas applies even with no fill');expect(html).not.toContain('Approval if needed');
   expect(html).toContain('class="tx-steps current-swap-steps"');expect(html).not.toContain('<button');expect(html).not.toContain('role="dialog"');
   expect(html.match(/<li /g)).toHaveLength(4);expect(html).not.toContain('keeper');
  });
@@ -41,11 +41,26 @@ describe('Inline swap steps',()=>{
   expect(summary(render({privacyReady:false}))).not.toContain('Unlock privacy');
   expect(currentSwapStepsModel({...base,privacyReady:false}).outcome).toBe('idle');
  });
- it('flattens only the idle check row and retains pending recovery status',()=>{
-  const idle=renderToStaticMarkup(<CurrentSwapProgress visible status={null}><button>Check current state</button></CurrentSwapProgress>);
-  expect(idle).toContain('dex-v2-current-progress is-idle');expect(idle).toContain('Check current state');
-  const pending=renderToStaticMarkup(<CurrentSwapProgress visible status="Pending" fundingRecovery><button>Recover</button></CurrentSwapProgress>);
-  expect(pending).not.toContain('is-idle');expect(pending).toContain('role="alert"');expect(pending).toContain('Recover');
+ // CW-180: the status area of the swap panel.
+ it('shows the cost line only while idle and retains pending recovery status',()=>{
+  const idle=renderToStaticMarkup(<CurrentSwapStatus costLine="4 signatures" status={null} checkControl={<button>Check current state</button>}/>);
+  expect(idle).toContain('<p class="dex-v2-swap-cost">4 signatures</p>');expect(idle).toContain('Check current state');expect(idle).not.toContain('Details');
+  const pending=renderToStaticMarkup(<CurrentSwapStatus costLine="4 signatures" status="Pending" fundingRecovery><button>Recover</button></CurrentSwapStatus>);
+  expect(pending).not.toContain('dex-v2-swap-cost');expect(pending).toContain('<p class="dex-v2-current-status" role="status">Pending</p>');
+  expect(pending).toContain('role="alert"');expect(pending).toContain('Recover');
+ });
+ it('keeps operation and Quote facts in a closed Details part',()=>{
+  const html=renderToStaticMarkup(<CurrentSwapStatus costLine="" status="Quote ready" operation={{id:'101',expiresAt:'soon'}} transactionUrl="https://example.test/tx/0x1" details={<p>Quote facts</p>}/>);
+  expect(html).toContain('aria-expanded="false"');expect(html).toMatch(/<div class="dex-v2-swap-details" hidden="">/);
+  expect(html).toContain('<dt>Operation</dt><dd>101</dd>');expect(html).toContain('<dt>Expires</dt><dd>soon</dd>');expect(html).toContain('Quote facts');
+  expect(html).toContain('href="https://example.test/tx/0x1"');
+ });
+ it('draws one segment for each step with its state as text',()=>{
+  const html=renderToStaticMarkup(<CurrentSwapStepBar model={currentSwapStepsModel({...base,stage:'preparing',inputs:{completed:1,total:4,requesting:true}})}/>);
+  expect(html).toContain('aria-label="Swap steps"');expect(html).toContain('data-state="wallet" aria-current="step"');
+  // The step name shows; its state is text for screen readers.
+  expect(html).toContain('<span>Sign</span><span class="sr-only">: Waiting for your wallet</span>');expect(html).toContain('<span>Quote</span>');expect(html).not.toContain('<button');
+  expect(idleSwapStepsModel({...base,stage:'error',inputs:{completed:1,total:4,requesting:true}}).steps.every(step=>step.state==='next')).toBe(true);
  });
  it('shows completion only when delivery is verified',()=>{
   expect(summary(render({stage:'settlement-pending'}))).not.toContain('Swap complete');

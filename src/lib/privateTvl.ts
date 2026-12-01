@@ -12,8 +12,8 @@ const UINT256_MAX = (1n << 256n) - 1n;
 const BAND_PRICE_DECIMALS = 18;
 const DEFAULT_MAX_PRICE_AGE_SECONDS = 3_600n;
 
-export const PRIVATE_TVL_SCHEMA = 'chainwhisper-private-tvl-v1' as const;
-export const PRIVATE_TVL_BAND_QUOTE_SYMBOL = 'USD' as const;
+const PRIVATE_TVL_SCHEMA = 'chainwhisper-private-tvl-v1' as const;
+const PRIVATE_TVL_BAND_QUOTE_SYMBOL = 'USD' as const;
 export const PRIVATE_TVL_DEFAULT_MAX_PRICE_AGE_SECONDS = DEFAULT_MAX_PRICE_AGE_SECONDS.toString();
 
 export const PRIVATE_TVL_BAND_PROXY_BY_CHAIN_ID = Object.freeze({
@@ -25,7 +25,7 @@ export const BAND_STANDARD_REFERENCE_ABI = Object.freeze([
   'function getReferenceData(string base,string quote) view returns (uint256 rate,uint256 lastUpdatedBase,uint256 lastUpdatedQuote)'
 ] as const);
 
-export type PrivateTvlBandObservation = Readonly<{
+type PrivateTvlBandObservation = Readonly<{
   base: string;
   quote: typeof PRIVATE_TVL_BAND_QUOTE_SYMBOL;
   rateE18: string;
@@ -45,13 +45,13 @@ export type PrivateTvlBridgeObservation = Readonly<{
   band: PrivateTvlBandObservation | null;
 }>;
 
-export type PrivateTvlCoverageStatus =
+type PrivateTvlCoverageStatus =
   | 'exact'
   | 'overcollateralized'
   | 'undercollateralized'
   | 'no-liability';
 
-export type PrivateTvlPriceStatus = 'ready' | 'stale' | 'unavailable';
+type PrivateTvlPriceStatus = 'ready' | 'stale' | 'unavailable';
 
 export type PrivateTvlTokenRow = Readonly<{
   pairId: string;

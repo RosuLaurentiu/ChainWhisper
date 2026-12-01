@@ -3,7 +3,6 @@ import type { Address, PrivacyRoute, VerifiedAsset } from './types';
 export const API_VERSION = 'v1' as const;
 export const CHAIN_ID = 2_632_500 as const;
 export const CHAIN_ID_HEX = '0x282b34';
-export const NETWORK_NAME = 'COTI Mainnet' as const;
 export const DEFAULT_COTI_RPC_URL = 'https://mainnet.coti.io/rpc';
 export const DEFAULT_CARBON_API_URL = 'https://api.carbondefi.xyz/v1/coti';
 export const EXPLORER_URL = 'https://mainnet.cotiscan.io';

@@ -1,5 +1,5 @@
-export const TRADE_ROUTE_PREFIX = '/trades';
-export const TRADE_MOBILE_SHELL_PATH = '/trades';
+const TRADE_ROUTE_PREFIX = '/trades';
+const TRADE_MOBILE_SHELL_PATH = '/trades';
 const OTC_ROUTE_PREFIX = '/otc';
 const OTC_DESK_ROUTE_PREFIX = '/otcdesk';
 
@@ -24,12 +24,3 @@ const getTradeShellRedirectPath = (search: string): string => {
 export const isTradeMobileShellRoute = (pathname: string, search = ''): boolean =>
   pathname.toLowerCase() === TRADE_MOBILE_SHELL_PATH && Boolean(getTradeShellRedirectPath(search));
 
-export const buildTradeMobileShellPath = (tradeRoute: string): string => {
-  const parsedRoute = new URL(tradeRoute, 'https://chainwhisper.local');
-  if (isTradeMobileShellRoute(parsedRoute.pathname, parsedRoute.search)) {
-    return `${parsedRoute.pathname}${parsedRoute.search}${parsedRoute.hash}`;
-  }
-
-  const normalizedRoute = `${parsedRoute.pathname}${parsedRoute.search}${parsedRoute.hash}`;
-  return `${TRADE_MOBILE_SHELL_PATH}?p=${encodeURIComponent(normalizedRoute)}`;
-};

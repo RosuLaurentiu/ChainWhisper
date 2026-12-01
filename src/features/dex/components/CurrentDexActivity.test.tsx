@@ -64,8 +64,8 @@ describe('read-only private Activity view', () => {
   it('places the existing Manage navigation under the Manage heading', () => {
     const f=fixture();
     const html=renderToStaticMarkup(<CurrentDexActivity {...f.props} managementNavigation={<nav aria-label="Manage views">Orders Positions History</nav>}/>);
-    expect(html).toContain('<h2>Manage</h2>');
-    expect(html.indexOf('<h2>Manage</h2>')).toBeLessThan(html.indexOf('aria-label="Manage views"'));
+    expect(html).toContain('<h2 class="sr-only">Manage</h2>');
+    expect(html.indexOf('<h2 class="sr-only">Manage</h2>')).toBeLessThan(html.indexOf('aria-label="Manage views"'));
     expect(hooks.read).not.toHaveBeenCalled();
   });
   it('shows the average execution price from authenticated terminal amounts', async () => {
@@ -183,7 +183,8 @@ describe('read-only private Activity view', () => {
       hooks.read.mockResolvedValueOnce({ ...f.result, nextCursor: { transactions: 3, nfts: null } }); await f.load();
     }
     if (reason === 'privacy replacement') f.session.sessionOnboardInfo = { ...f.session.sessionOnboardInfo };
-    else f.tree().props.children[0].props.children[1].props.onClick();
+    // CW-185: the refresh control is the last part of the top row, inside its tooltip.
+    else f.tree().props.children[0].props.children[3].props.children.props.onClick();
     expect(hooks.states[2]).toBe(1);
     await f.load();
     expect(hooks.read.mock.calls[2][3]).toMatchObject({ cursor: { transactions: 1, nfts: 1 }, head: undefined });

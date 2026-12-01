@@ -110,7 +110,7 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;
@@ -235,7 +235,7 @@
   background: rgba(10, 10, 18, 0.72);
   color: var(--text);
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 7px 10px;
   white-space: nowrap;
@@ -536,6 +536,10 @@
   :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected .p2p-wallet-status { width: 192px; flex-basis: 192px; }
   :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.p2p-wallet-identity, .p2p-wallet-primary-wrap, .wallet-primary-action) { width: 148px; flex-basis: 148px; }
   :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.p2p-wallet-privacy-direct, .p2p-wallet-menu-wrap, .p2p-wallet-menu-trigger) { width: 44px; min-width: 44px; max-width: 44px; flex: 0 0 44px; }
+  /* CW-172: the Trading size (46px group, 44px parts) on every page, so the control does not change between pages. */
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected { height: 46px; }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.p2p-wallet-status, .p2p-wallet-identity, .p2p-wallet-primary-wrap, .p2p-wallet-menu-wrap) { height: 44px; }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected :is(.wallet-primary-action, .p2p-wallet-privacy-direct, .p2p-wallet-menu-trigger) { min-height: 44px; height: 44px; }
 }
 
 @media (min-width: 640px) and (max-width: 920px) {
@@ -602,7 +606,7 @@
     height: 40px;
     border-radius: 10px;
     padding: 0 11px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 
   .top-header.top-header-has-mobile-home.top-header-has-mobile-wallet
@@ -625,7 +629,7 @@
     :is(.p2p-wallet-status-indicator, .p2p-wallet-status-button) {
     display: inline-flex;
     max-width: 122px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
 
   .top-header.top-header-has-mobile-home.top-header-has-mobile-wallet
@@ -652,7 +656,7 @@
     height: 40px;
     border-radius: 10px;
     padding: 0 10px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -768,7 +772,7 @@
 
   .p2p-wallet-status-indicator,
   .p2p-wallet-status-button {
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
     line-height: 1.05;
   }
 
@@ -896,8 +900,9 @@
     .wallet-header-panel {
     width: 146px;
     max-width: 146px;
-    min-height: 48px;
-    height: 48px;
+    /* CW-172: 46px, the height of the connected control. */
+    min-height: 46px;
+    height: 46px;
     grid-template-columns: minmax(0, 94px) 44px;
     gap: 2px;
     border: 1px solid rgba(121, 95, 184, 0.52);
@@ -1289,37 +1294,6 @@
   color: #fecdd3;
 }
 
-.p2p-wallet-menu-section {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-}
-
-.p2p-wallet-menu-section > span {
-  color: var(--muted);
-  font-size: 0.64rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 0 2px;
-  text-transform: uppercase;
-}
-
-.p2p-wallet-menu-action-section {
-  border: 1px solid rgba(74, 64, 112, 0.42);
-  border-radius: 10px;
-  background: rgba(8, 8, 15, 0.46);
-  padding: 8px;
-}
-
-.p2p-wallet-menu-action-section.muted {
-  background: rgba(7, 7, 14, 0.32);
-}
-
 .p2p-wallet-menu .p2p-wallet-action {
   display: flex;
   align-items: center;
@@ -1330,7 +1304,7 @@
   border-radius: 9px;
   background: rgba(8, 8, 15, 0.66);
   color: #eee9ff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
   padding: 8px 10px;
@@ -1419,7 +1393,7 @@
   .top-header .top-header-mobile-wallet-inline .wallet-primary-action {
     max-width: none;
     border-radius: 11px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .top-header .top-header-mobile-wallet-inline .p2p-wallet-panel .connect-btn small,
@@ -1454,7 +1428,7 @@
   .top-header .top-header-mobile-wallet .p2p-wallet-panel .connect-btn,
   .top-header .top-header-mobile-wallet .p2p-wallet-menu-trigger {
     padding: 5px 8px;
-    font-size: 0.7rem;
+    font-size: 0.6875rem;
   }
 
   .top-header .top-header-mobile-wallet .p2p-wallet-panel .connect-btn span {
@@ -1485,7 +1459,7 @@
     border-color: rgba(121, 95, 184, 0.58);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     padding: 5px 10px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -1510,7 +1484,7 @@
     height: 44px;
     border-radius: 11px;
     padding: 0 8px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .top-header .top-header-mobile-wallet-inline .p2p-wallet-menu-trigger {
@@ -1588,7 +1562,7 @@
     width: 80px;
     flex-basis: 80px;
     padding-inline: 3px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -1654,13 +1628,13 @@
   border-bottom: 1px solid var(--approved-border-soft);
   padding: 0 14px;
 }
-.wallet-utility-heading strong { color: #f7f4fc; font-size: 0.77rem; }
+.wallet-utility-heading strong { color: #f7f4fc; font-size: 0.875rem; }
 .wallet-utility-heading span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: #54dcac;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .wallet-utility-heading span i,
@@ -1670,6 +1644,143 @@
   flex: 0 0 auto;
   border-radius: 50%;
   background: #2bd19b;
+}
+/* Disconnected wallet menu (CW-167): the heading shows a neutral state and a line divides the connect options. */
+.wallet-utility-heading span.wallet-utility-heading-idle { color: #a49db5; }
+.wallet-utility-heading span.wallet-utility-heading-idle i { background: #6f6a80; }
+.wallet-connect-menu > .wallet-utility-row + .wallet-utility-row { border-top: 1px solid var(--approved-border-soft); }
+.wallet-connect-menu > .wallet-utility-row:disabled { cursor: not-allowed; }
+.wallet-connect-menu > .wallet-utility-row:disabled > svg,
+.wallet-connect-menu > .wallet-utility-row:disabled strong { opacity: 0.55; }
+/* Disconnected wallet header (CW-167): one joined group with an icon-only menu button, as when connected. */
+.wallet-header-panel-disconnected .p2p-wallet-menu-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The 44px size matches the connected group. The repeated classes outrank the later shared button rules. */
+@media (min-width: 920.02px) {
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-disconnected.p2p-wallet-panel {
+    height: 46px;
+    display: inline-flex;
+    align-items: stretch;
+    gap: 0;
+    overflow: visible;
+    border: 1px solid var(--approved-border);
+    border-radius: 10px;
+    background: rgba(9, 11, 19, 0.96);
+    padding: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-disconnected.p2p-wallet-panel :is(.p2p-wallet-status, .p2p-wallet-identity, .p2p-wallet-primary-wrap) {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-disconnected.p2p-wallet-panel .p2p-wallet-identity {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-disconnected.p2p-wallet-panel button.wallet-primary-action.wallet-primary-action {
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-radius: 9px 0 0 9px;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-disconnected.p2p-wallet-panel .p2p-wallet-menu-wrap {
+    width: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+    height: 44px;
+    margin: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-disconnected.p2p-wallet-panel button.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-left: 1px solid var(--approved-border-soft);
+    border-radius: 0 9px 9px 0;
+    background: transparent;
+    padding: 0;
+  }
+}
+/* Mobile control with no wallet (CW-172): the border, radius, background and joined parts of the connected control. */
+@media (max-width: 920px) {
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel.wallet-header-panel {
+    width: max-content;
+    min-width: 0;
+    max-width: none;
+    margin-left: auto;
+    height: 46px;
+    min-height: 46px;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow: visible;
+    border: 1px solid var(--approved-border);
+    border-radius: 8px;
+    background: rgba(9, 11, 19, 0.96);
+    box-shadow: none;
+    box-sizing: border-box;
+    padding: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel :is(.p2p-wallet-status, .p2p-wallet-identity, .p2p-wallet-primary-wrap) {
+    height: 44px;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel .p2p-wallet-identity {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel button.wallet-primary-action.wallet-primary-action {
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-radius: 7px 0 0 7px;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel .p2p-wallet-menu-wrap {
+    width: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+    height: 44px;
+    margin: 0;
+  }
+  :root body .app-shell-wallet .top-header-actions .top-header-mobile-wallet-inline .wallet-header-panel-disconnected.p2p-wallet-panel button.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger.p2p-wallet-menu-trigger {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-left: 1px solid var(--approved-border-soft);
+    border-radius: 0 7px 7px 0;
+    background: transparent;
+    padding: 0;
+  }
 }
 .wallet-utility-section { border-bottom: 1px solid var(--approved-border-soft); }
 .wallet-utility-row {
@@ -1687,8 +1798,8 @@
 }
 .wallet-utility-row:hover { background: rgba(139, 92, 246, 0.07); }
 .wallet-utility-row > span { display: grid; gap: 3px; min-width: 0; }
-.wallet-utility-row strong { color: #efecf5; font-size: 0.73rem; }
-.wallet-utility-row small { color: #8f899e; font-size: 0.62rem; }
+.wallet-utility-row strong { color: #efecf5; font-size: 0.875rem; }
+.wallet-utility-row small { color: var(--text-tertiary); font-size: 0.75rem; line-height: 1.35; }
 .wallet-utility-value {
   display: inline-flex !important;
   grid-auto-flow: column;
@@ -1696,7 +1807,7 @@
   justify-content: end;
   gap: 6px !important;
   color: #dcd7e8;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1730,10 +1841,10 @@
 .wallet-utility-submenu > button > span,
 .wallet-utility-notifications > button > span { display: grid; gap: 2px; }
 .wallet-utility-submenu strong,
-.wallet-utility-notifications strong { font-size: 0.68rem; }
+.wallet-utility-notifications strong { font-size: 0.875rem; }
 .wallet-utility-submenu small,
-.wallet-utility-notifications small { color: #8f899e; font-size: 0.59rem; }
-.wallet-utility-submenu b { color: #55d8aa; font-size: 0.58rem; }
+.wallet-utility-notifications small { color: var(--text-tertiary); font-size: 0.75rem; }
+.wallet-utility-submenu b { color: #55d8aa; font-size: 0.75rem; }
 .wallet-utility-notification-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
 .wallet-utility-row-main {
   min-width: 0;
@@ -1745,7 +1856,7 @@
   text-align: left;
 }
 .wallet-utility-row-main > span { display: grid; gap: 3px; }
-.wallet-utility-sound { display: inline-flex; align-items: center; gap: 8px; color: #aaa4b5; font-size: 0.62rem; }
+.wallet-utility-sound { display: inline-flex; align-items: center; gap: 8px; color: var(--text-tertiary); font-size: 0.75rem; }
 .wallet-utility-sound > button {
   width: 32px;
   height: 18px;
@@ -1774,10 +1885,10 @@
   border-radius: 5px;
   background: transparent;
   color: #bdb6ca;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   padding: 0 8px;
 }
-.wallet-utility-notifications p { margin: 4px; color: #8f899e; font-size: 0.64rem; }
+.wallet-utility-notifications p { margin: 4px; color: var(--text-tertiary); font-size: 0.75rem; }
 .wallet-utility-help { min-height: 54px; grid-template-columns: 20px minmax(0, 1fr) 16px; border-bottom: 1px solid var(--approved-border-soft); }
 /* Keep the sound track small inside its accessible hit area. */
 :root body .app-shell .wallet-utility-sound > button {
@@ -1798,6 +1909,90 @@
 }
 
 .wallet-utility-row > svg:last-child.open { transform: rotate(90deg); }
+/* A down arrow opens a list in the menu; a right arrow opens another screen. */
+.wallet-utility-row > svg.wallet-utility-expand.open { transform: rotate(180deg); }
+
+/* CW-179. Wallet menu: the wallet and address first, one Privacy row, one row pattern. */
+.wallet-account-heading { min-height: 60px; }
+.wallet-account-identity { min-width: 0; display: grid; gap: 2px; }
+.wallet-account-identity strong { color: var(--text-primary); font-size: 0.875rem; }
+.wallet-account-identity small { color: var(--text-tertiary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.wallet-utility-action {
+  min-height: 36px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wallet-utility-action:hover:not(:disabled) { border-color: var(--border-emphasis); background: var(--brand-soft); }
+.wallet-utility-action.primary { border-color: var(--brand); background: var(--brand); color: #fff; }
+.wallet-utility-action.primary:hover:not(:disabled) { border-color: #a17bdf; background: #8859d5; }
+.wallet-utility-action.copied { color: var(--success); }
+.wallet-utility-action:disabled { cursor: not-allowed; opacity: 0.55; }
+@media (pointer: coarse) {
+  .wallet-utility-action { min-height: 44px; }
+}
+.wallet-utility-privacy-row,
+.wallet-utility-static-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
+.wallet-utility-privacy-row:hover,
+.wallet-utility-static-row:hover { background: transparent; }
+.wallet-utility-plain-row { grid-template-columns: 20px minmax(0, 1fr); }
+.wallet-utility-plain-row:disabled { cursor: not-allowed; opacity: 0.55; }
+.wallet-utility-plain-row.active strong { color: #54dcac; }
+.wallet-utility-warning-row > svg,
+.wallet-utility-warning-row strong { color: var(--warning); }
+.wallet-utility-value.pending { color: var(--text-secondary); }
+.wallet-utility-value.pending i { background: var(--text-tertiary); }
+.p2p-wallet-menu > .p2p-wallet-disconnect-action.p2p-wallet-disconnect-action { font-size: 0.875rem; }
+
+/* CW-179. The state part of the connected control: privacy locked, unlocking and ready, and a wrong network.
+   Each state has its own icon and colour; on a wide header it also has a word. */
+.p2p-wallet-state-label { font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+/* The repeated classes outrank the shared neutral button rule in p2p.css, which has a long :is() list. */
+:root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected button.p2p-wallet-privacy-direct.p2p-wallet-privacy-locked.p2p-wallet-privacy-locked.p2p-wallet-privacy-locked { color: #c4b5fd; }
+:root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected button.p2p-wallet-privacy-direct.p2p-wallet-privacy-ready.p2p-wallet-privacy-ready.p2p-wallet-privacy-ready { color: var(--success); }
+:root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected button.p2p-wallet-privacy-direct.p2p-wallet-state-network.p2p-wallet-state-network.p2p-wallet-state-network {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+@media (max-width: 1179.98px) {
+  .wallet-header-panel-connected .p2p-wallet-state-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1180px) {
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected.wallet-header-panel-labelled {
+    width: auto;
+    min-width: 238px;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected.wallet-header-panel-labelled .p2p-wallet-status {
+    width: auto;
+    flex: 0 0 auto;
+  }
+  :root body .app-shell-wallet .top-header-actions .wallet-header-panel-connected.wallet-header-panel-labelled .p2p-wallet-privacy-direct {
+    width: auto;
+    min-width: 44px;
+    max-width: none;
+    flex: 0 0 auto;
+    gap: 7px;
+    padding: 0 12px;
+  }
+}
 /* CW-095. Token approvals window: the Check approvals and Revoke buttons use the size of the window's
    Cancel button (secondary), and the detail lines keep the window spacing. */
 :root body .trade-action-confirm-content > .token-approvals-details {

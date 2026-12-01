@@ -1,11 +1,11 @@
-export const PRIVATE_STRATEGY_DEX_PRICE_SCALE = 100_000_000n;
-export const PRIVATE_STRATEGY_DEX_MAX_LIMIT_PRICE_Q = 100_000_000_000n;
+const PRIVATE_STRATEGY_DEX_PRICE_SCALE = 100_000_000n;
+const PRIVATE_STRATEGY_DEX_MAX_LIMIT_PRICE_Q = 100_000_000_000n;
 export const PRIVATE_STRATEGY_DEX_MAX_INPUT_LOTS = (1n << 20n) - 1n;
 
 const UINT32_MAX = (1n << 32n) - 1n;
 const BYTES32 = /^0x[0-9a-f]{64}$/u;
 
-export type PrivateStrategyDexDirection = 'buy-base' | 'sell-base';
+type PrivateStrategyDexDirection = 'buy-base' | 'sell-base';
 
 export type PrivateStrategyDexReviewInput = Readonly<{
   pairKey: string;

@@ -20,7 +20,7 @@ import {
 export type TradePageView = 'swap' | 'agent' | 'public' | 'create' | 'trade' | 'counter' | 'mine' | 'pools';
 export type TradeEntryMode = 'swap' | 'limit' | 'recurring';
 export type TradeSwapVenue = 'otc' | 'private-liquidity';
-export type TradingProduct = 'dex' | 'otc';
+type TradingProduct = 'dex' | 'otc';
 export type PrivateLiquidityWorkspaceView = 'discover' | 'mine' | 'create' | 'intents';
 export type TradeRouteFamily = 'desk' | 'trades';
 export type TradeSurfaceView = 'swap' | 'agent' | 'public' | 'create' | 'recurring' | 'trade' | 'counter' | 'mine' | 'pools';
@@ -164,7 +164,7 @@ const normalizeTradePathname = (value: string): string => {
   return normalized || '/';
 };
 
-export const resolveTradeRouteFamilyFromPath = (path: string): TradeRouteFamily => {
+const resolveTradeRouteFamilyFromPath = (path: string): TradeRouteFamily => {
   try {
     const url = new URL(path, 'https://chainwhisper.local');
     return normalizeTradePathname(url.pathname).toLowerCase().startsWith('/trades') ? 'trades' : 'desk';
@@ -232,7 +232,7 @@ const getCurrentTradePath = (): string => {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 };
 
-export const resolveCurrentTradeRouteFamily = (): TradeRouteFamily =>
+const resolveCurrentTradeRouteFamily = (): TradeRouteFamily =>
   resolveTradeRouteFamilyFromPath(getCurrentTradePath());
 
 const parseTradePathRoute = (path: string): TradeRouteState | null => {
@@ -737,7 +737,7 @@ export const buildTradeLinkPath = (tradeId: number, accessSecret?: string, escro
   return `${OTC_DESK_TERMINAL_ROUTE}/link/${code}${search}${secret ? `#${secret}` : ''}`;
 };
 
-export const buildTradeOrderPath = (
+const buildTradeOrderPath = (
   tradeId: number,
   accessSecret?: string,
   escrowContract?: string,

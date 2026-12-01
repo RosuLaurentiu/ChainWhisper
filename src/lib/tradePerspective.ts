@@ -2,8 +2,8 @@ import { formatTokenAmount, type TradeAssetPayload, type TradeOnChainStatus, typ
 
 export const ZERO_TRADE_TAKER_ADDRESS = '0x0000000000000000000000000000000000000000';
 
-export type TradePerspectiveTone = 'send' | 'receive' | 'neutral';
-export type TradePerspectiveRole = 'maker' | 'taker' | 'open-taker' | 'unrelated' | 'unknown';
+type TradePerspectiveTone = 'send' | 'receive' | 'neutral';
+type TradePerspectiveRole = 'maker' | 'taker' | 'open-taker' | 'unrelated' | 'unknown';
 export type TradeActionSide = 'buy' | 'sell';
 
 /**
@@ -23,7 +23,7 @@ export const resolveCanonicalTradeActionSide = (
   priceDisplayInverted = false
 ): TradeActionSide => resolveDisplayedTradeActionSide(displayedSide, priceDisplayInverted);
 
-export type TradePerspectiveSide = {
+type TradePerspectiveSide = {
   asset: TradeAssetPayload;
   label: string;
   tone: TradePerspectiveTone;
@@ -49,7 +49,7 @@ export type TradePerspective = {
 
 export type TradeOrderSideRole = 'offer' | 'payment';
 
-export type TradeOrderSide = TradePerspectiveSide & {
+type TradeOrderSide = TradePerspectiveSide & {
   role: TradeOrderSideRole;
 };
 
@@ -90,7 +90,7 @@ export type RecurringPriceDeskTerms = {
   };
 };
 
-export type RecurringPriceDeskSideDisplay = {
+type RecurringPriceDeskSideDisplay = {
   label: string;
   priceLabel: string;
 };
@@ -229,7 +229,7 @@ export const formatTradeRatioLabel = (baseAsset?: TradeAssetPayload, quoteAsset?
   }
 };
 
-export const shouldUseReversePriceRatioByDefault = (
+const shouldUseReversePriceRatioByDefault = (
   baseAsset?: TradeAssetPayload,
   quoteAsset?: TradeAssetPayload
 ): boolean => {

@@ -1,3 +1,4 @@
+import chainWhisperFaviconUrl from '../assets/favicon.png';
 import type { Hex, MetamaskConnectEVM } from '@metamask/connect-evm';
 import {
   COTI_NETWORK,
@@ -75,7 +76,10 @@ const getWindowOrigin = (): string => {
 
 const getDappIconUrl = (): string | undefined => {
   const origin = getWindowOrigin();
-  return origin.startsWith('http://') || origin.startsWith('https://') ? `${origin}/favicon.svg` : undefined;
+  // The same built file as the WalletConnect metadata uses. The site has no /favicon.svg (CW-204).
+  return origin.startsWith('http://') || origin.startsWith('https://')
+    ? new URL(chainWhisperFaviconUrl, origin).href
+    : undefined;
 };
 
 const isMetaMaskWalletIdentity = (

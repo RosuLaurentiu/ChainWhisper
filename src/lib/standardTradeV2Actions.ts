@@ -8,7 +8,9 @@ import {
 } from './tradeHistoryV2Chain';
 import {
   assertOwnerTradeV2CapabilityCurrent,
+  afterOwnerTradeV2Send,
   assertOwnerTradeV2CapabilitySnapshotCurrent,
+  sendOwnerTradeV2Transaction,
   getOwnerTradeV2CapabilityBinding,
   getOwnerTradeV2ReadRunner,
   waitForOwnerTradeV2Receipt,
@@ -41,13 +43,13 @@ const UINT128_MAX = (1n << 128n) - 1n;
 const UINT256_MAX = (1n << 256n) - 1n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type StandardTradeV2Asset = Readonly<{
+type StandardTradeV2Asset = Readonly<{
   assetType: 'native' | 'erc20';
   token?: string;
   amount: bigint | number | string;
 }>;
 
-export type StandardTradeV2FillPolicy = Readonly<{
+type StandardTradeV2FillPolicy = Readonly<{
   partialFillsAllowed: boolean;
   minPartialFillBps: bigint | number | string;
   minRequestAmount: bigint | number | string;
@@ -471,18 +473,21 @@ export const submitStandardTradeV2Action = async ({ capability, deployment, acti
   const contract = new Contract(deployment.contractAddress, STANDARD_TRADE_V2_ACTION_ABI, binding.signer) as unknown as Record<string, unknown>;
   const write = contract[intent.functionName];
   if (typeof write !== 'function') throw new Error('Standard OTC V2 action is unavailable.');
-  const raw = await (write as (...args: unknown[]) => Promise<unknown>)(
+  const raw = await sendOwnerTradeV2Transaction(() => (write as (...args: unknown[]) => Promise<unknown>)(
     ...intent.args,
     ...(intent.value > 0n ? [{ value: intent.value }] : [])
-  );
-  await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
-  const transaction = transactionEnvelope(raw, {
-    chainId: binding.chainId,
-    from: binding.ownerAddress,
-    to: deployment.contractAddress,
-    data,
-    value: intent.value
-  }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  ));
+  // The wallet has sent the transaction. A failure from here on is an unconfirmed send, not a failed action.
+  const transaction = await afterOwnerTradeV2Send(raw, async () => {
+    await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
+    return transactionEnvelope(raw, {
+      chainId: binding.chainId,
+      from: binding.ownerAddress,
+      to: deployment.contractAddress,
+      data,
+      value: intent.value
+    }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  });
   const submission = Object.freeze({
     action: action.kind,
     submittedTransactionHash: transaction.hash,

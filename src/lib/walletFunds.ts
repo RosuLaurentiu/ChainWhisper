@@ -37,10 +37,25 @@ export type WalletFundingRequirement = {
 
 const PRIVATE_TOKEN_WRITE_GAS_LIMIT = 6_000_000n;
 
+/** The transfer has a receipt and it failed: no funds moved. A caller may ask for the transfer again. */
+class WalletFundTransferRevertedError extends Error {
+  readonly code = 'WALLET_FUND_TRANSFER_REVERTED' as const;
+}
+
 const assertSuccessfulWalletFundReceipt = (receipt: unknown, label: string): void => {
   const status = (receipt as { status?: number | bigint } | null)?.status;
   if (status !== undefined && Number(status) !== 1) {
-    throw new Error(`${label} failed on-chain.`);
+    throw new WalletFundTransferRevertedError(`${label} failed on-chain.`);
+  }
+};
+
+/** Tells the caller the hash as soon as the wallet returns it. A fault in the listener cannot stop the wait. */
+const reportSubmittedTransfer = (onSubmitted: ((transactionHash: string) => void) | undefined, hash: unknown): void => {
+  if (!onSubmitted || typeof hash !== 'string' || !hash) return;
+  try {
+    onSubmitted(hash);
+  } catch {
+    // The transfer is already sent; the confirmation wait must continue.
   }
 };
 
@@ -92,11 +107,14 @@ export const buildCombinedWalletAssetBalance = ({
 export const transferWalletFundAsset = async ({
   amountWei,
   asset,
+  onSubmitted,
   signer,
   toAddress
 }: {
   amountWei: bigint;
   asset: WalletFundAsset;
+  /** Called with the transaction hash when the wallet returns it, before the confirmation wait (CW-201). */
+  onSubmitted?: (transactionHash: string) => void;
   signer: TradeSigner;
   toAddress: string;
 }): Promise<string> => {
@@ -109,6 +127,7 @@ export const transferWalletFundAsset = async ({
 
   if (asset.kind === 'native') {
     const tx = await signer.sendTransaction({ to: toAddress, value: amountWei });
+    reportSubmittedTransfer(onSubmitted, tx.hash);
     const receipt = await waitForPublicTransactionReceipt({
       transactionHash: tx.hash,
       label: `${asset.symbol} transfer`
@@ -138,6 +157,7 @@ export const transferWalletFundAsset = async ({
       overrides: { gasLimit: bigint }
     ) => Promise<{ hash?: string; wait: () => Promise<unknown> }>;
     const tx = await writeFunction(toAddress, encryptedAmount, { gasLimit: PRIVATE_TOKEN_WRITE_GAS_LIMIT });
+    reportSubmittedTransfer(onSubmitted, tx.hash);
     const receipt = await waitForPublicTransactionReceipt({
       transactionHash: tx.hash,
       label: `${asset.symbol} transfer`
@@ -148,6 +168,7 @@ export const transferWalletFundAsset = async ({
 
   const tokenContract = new cotiEthers.Contract(tokenAddress, ERC20_TOKEN_ABI, signer);
   const tx = await tokenContract.transfer(toAddress, amountWei);
+  reportSubmittedTransfer(onSubmitted, tx.hash);
   const receipt = await waitForPublicTransactionReceipt({
     transactionHash: tx.hash,
     label: `${asset.symbol} transfer`

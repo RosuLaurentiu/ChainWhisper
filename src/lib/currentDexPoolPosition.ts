@@ -6,7 +6,7 @@ export const CURRENT_POOL_POSITION_ABI = [
   'function managePoolPosition(uint256,bytes32,uint8,bytes)',
   'event PoolPositionChanged(uint256 indexed positionId,uint8 action,uint256 positionRevision)'
 ] as const;
-export const CURRENT_POOL_NFT_ABI = ['function ownerOf(uint256) view returns(address)',
+const CURRENT_POOL_NFT_ABI = ['function ownerOf(uint256) view returns(address)',
   'function balanceOf(address) view returns(uint256)', 'function getApproved(uint256) view returns(address)',
   'function safeTransferFrom(address,address,uint256)', 'event Transfer(address indexed from,address indexed to,uint256 indexed tokenId)'] as const;
 export const currentPoolPositionAbi = new Interface(CURRENT_POOL_POSITION_ABI);
@@ -16,7 +16,7 @@ export const currentPoolSnapshotAbi = new Interface([
   'function poolSnapshot(uint256)',
   'event PoolSnapshotRefreshed(uint256 indexed positionId,bytes32 context,(uint256 ciphertextHigh,uint256 ciphertextLow)[10] userValues)'
 ]);
-export const CURRENT_POOL_OWNER_GAS_CAP = 30_000_000n;
+const CURRENT_POOL_OWNER_GAS_CAP = 30_000_000n;
 const small = 'tuple(uint256 ciphertext,bytes signature)', wide = 'tuple(tuple(uint256 ciphertextHigh,uint256 ciphertextLow) ciphertext,bytes signature)';
 export const encodeCurrentPoolExit = (fraction: unknown[] | null, minimums: unknown[]) => AbiCoder.defaultAbiCoder().encode(
   fraction ? [`${small}[2]`, `${wide}[2]`] : [`${wide}[2]`], fraction ? [fraction, minimums] : [minimums]);
@@ -27,7 +27,6 @@ export const checkCurrentPoolPositionValues = (values: bigint[]) => {
   }
   return Object.freeze({ amount0: values[0], amount1: values[1], shares: values[2], totalShares: values[3], classId: values[9] });
 };
-export type CurrentPoolClaimAmounts = ReturnType<typeof checkCurrentPoolPositionValues>;
 export type CurrentPoolOwnerAction = 'withdraw' | 'close' | 'activate' | 'resume' | 'transfer';
 // Frozen 04ea/c7a EOA trial: app-owner-proof/ROOT_NATIVE_CHECKPOINT.md.
 // These diagnostic limits are not measured gas or production certification.

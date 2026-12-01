@@ -37,7 +37,7 @@ const CANONICAL_APP_PATHS: Record<AppPage, string> = {
   trades: '/otc/desk'
 };
 
-export const normalizeAppPathname = (pathname: string): string => {
+const normalizeAppPathname = (pathname: string): string => {
   const trimmed = pathname.trim();
   if (!trimmed || trimmed === '/') {
     return '/';

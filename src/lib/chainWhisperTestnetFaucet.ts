@@ -30,7 +30,7 @@ const TOKEN_DEFINITIONS = Object.freeze([
   name: string;
 }>[]);
 
-export type TestnetFaucetTokenKey = typeof TOKEN_DEFINITIONS[number]['key'];
+type TestnetFaucetTokenKey = typeof TOKEN_DEFINITIONS[number]['key'];
 export type TestnetFaucetToken = Readonly<{
   address: string;
   claimed: boolean;

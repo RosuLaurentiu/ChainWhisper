@@ -18,7 +18,7 @@ import {
   type BrowserWalletPrivacyReadScope
 } from '../../../lib/browserWalletRuntimeScope';
 
-export type PrivateLiquidityOwnerDataStatus =
+type PrivateLiquidityOwnerDataStatus =
   | 'locked'
   | 'loading'
   | 'available'

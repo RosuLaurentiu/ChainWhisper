@@ -51,7 +51,7 @@ export const isUsableWalletConnectProjectId = (value: string | null | undefined)
   );
 };
 
-export const getWalletConnectProjectId = (): string => {
+const getWalletConnectProjectId = (): string => {
   const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? '';
   if (!isUsableWalletConnectProjectId(projectId)) {
     throw new Error('CipherTrade WalletConnect needs a valid VITE_WALLETCONNECT_PROJECT_ID.');
@@ -99,7 +99,7 @@ const initializeProvider = async (
   return markCipherTradeProvider(provider as unknown as WalletConnectProvider);
 };
 
-export const getCipherTradeWalletConnectProvider = async (): Promise<WalletConnectProvider> => {
+const getCipherTradeWalletConnectProvider = async (): Promise<WalletConnectProvider> => {
   if (providerInstance) return providerInstance;
   if (!providerPromise) {
     providerPromise = initializeProvider()

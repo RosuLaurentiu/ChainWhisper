@@ -57,7 +57,7 @@ export const preloadChatPage = () => {
   void loadGroupChatPanel();
 };
 
-export const preloadTradesPage = () => {
+const preloadTradesPage = () => {
   void loadP2PTradingPage();
 };
 
@@ -65,7 +65,7 @@ export const preloadSwapPage = () => {
   void loadTokenSwapPage();
 };
 
-export const preloadDexV2Page = () => {
+const preloadDexV2Page = () => {
   void loadDexV2Page();
 };
 

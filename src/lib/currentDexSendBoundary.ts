@@ -31,7 +31,7 @@ export type SubmittedTransaction = Readonly<{ hash: string; chainId: bigint; fro
 export type MinedReceipt = Readonly<{ hash: string; status: number | null; from: string; to: string | null;
   blockNumber?: number; blockHash?: string; logs?: ReadonlyArray<Readonly<{ address: string; topics: ReadonlyArray<string>; data: string;
     index?: number; transactionHash?: string; blockNumber?: number; blockHash?: string; removed?: boolean }>> }>;
-export type CurrentDexSubmissionTransport = Readonly<{
+type CurrentDexSubmissionTransport = Readonly<{
   assertCurrent(): void | Promise<void>;
   estimateGas(request: UnsignedTransaction): Promise<bigint>;
   send(request: TransactionRequest, onTransactionHash?: (hash: string) => void | Promise<void>): Promise<SubmittedTransaction>;

@@ -28,7 +28,7 @@ export const currentLimitAbi=new Interface([
   'event FixedProceedsClaimed(uint256 indexed positionId)',
   'event FixedPositionClosed(uint256 indexed positionId)'
 ]);
-export const preparedLimitAbi=new Interface([
+const preparedLimitAbi=new Interface([
   `function createPrivateOrder(bytes32 selectedMarket,${wide} encryptedFunding,${small} encryptedSellToken0,${small} encryptedRangeKind,${small}[5] encryptedFixedTerms,${wide}[3] encryptedRangeTerms) returns(uint256 positionId)`,
   ...currentLimitAbi.fragments.filter(fragment=>fragment.type!=='function'||fragment.format('sighash').split('(')[0]!=='createPrivateOrder').map(fragment=>fragment.format('full'))
 ]);

@@ -479,7 +479,7 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
       readOwnedPositions: async () => {
         const block=await head(), inventory=await readCurrentDexOwnedPositionIds({candidate:candidateKey,owner:ownerAddress,block,
           rpc:(method,params)=>readProvider.send(method,[...params]),assertCurrent:guard});
-        const positions:Readonly<{positionId:bigint;status:bigint;context:string}>[]=[];
+        const positions:Readonly<{positionId:bigint;status:bigint;context:string;poolTokens?:readonly [string,string]}>[]=[];
         const burned=new Set<bigint>();
         let complete=inventory.complete;
         if(candidateKey==='cheap-history'){
@@ -515,7 +515,16 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
           }
           const verified=await publicState(positionId,block,burned.has(positionId));
           if(burned.has(positionId)&&verified.status!==4n)throw new Error('Burned Pool position is not closed at the selected block.');
-          positions.push(Object.freeze({positionId,status:verified.status,context:verified.context}));
+          // CW-185: the public market of a position gives its list row the pair (Core._positionMarket, slot 18, as in
+          // preparedFor). The read is display only: when it fails, the row has no pair and the list stays valid.
+          let poolTokens:readonly [string,string]|undefined;
+          if(preparedScope){
+            const marketSlot=keccak256(AbiCoder.defaultAbiCoder().encode(['uint256','uint256'],[positionId,18n]));
+            const marketId=await readProvider.send('eth_getStorageAt',[candidate.core,marketSlot,{blockHash:block.hash,requireCanonical:true}]).catch(()=>null);await guard();
+            const tokens=typeof marketId==='string'?preparedScope.candidate.pairs.find(pair=>same(marketId,pair.marketId))?.tokens:undefined;
+            if(tokens)poolTokens=[tokens[0],tokens[1]];
+          }
+          positions.push(Object.freeze({positionId,status:verified.status,context:verified.context,poolTokens}));
         }
         await guard();
         const canonical=await readProvider.send('eth_getBlockByNumber',[`0x${block.number.toString(16)}`,false]);await guard();

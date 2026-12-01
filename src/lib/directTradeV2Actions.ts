@@ -12,7 +12,9 @@ import {
 } from './tradeHistoryV2Chain';
 import {
   assertOwnerTradeV2CapabilityCurrent,
+  afterOwnerTradeV2Send,
   assertOwnerTradeV2CapabilitySnapshotCurrent,
+  sendOwnerTradeV2Transaction,
   bindOwnerTradeV2MetaMaskCapability,
   getOwnerTradeV2CapabilityBinding,
   getOwnerTradeV2ReadRunner,
@@ -750,23 +752,26 @@ export const submitDirectTradeV2Action = async ({
   const contract = new Contract(deployment.contractAddress, DIRECT_TRADE_V2_ACTION_ABI, binding.signer) as unknown as Record<string, unknown>;
   const write = contract[prepared.functionName];
   if (typeof write !== 'function') throw new Error('Direct Trade V2 action is unavailable.');
-  const rawTransaction = await (write as (...args: unknown[]) => Promise<unknown>)(
+  const rawTransaction = await sendOwnerTradeV2Transaction(() => (write as (...args: unknown[]) => Promise<unknown>)(
     ...prepared.args,
     {
       gasLimit: DIRECT_TRADE_V2_ACTION_GAS_LIMIT,
       ...(prepared.value > 0n ? { value: prepared.value } : {})
     }
-  );
-  await assertBindingSnapshotCurrent(binding);
-  const transaction = transactionEnvelope(rawTransaction, {
-    chainId: binding.chainId,
-    from: binding.ownerAddress,
-    to: deployment.contractAddress,
-    data,
-    value: prepared.value
-  }, 'Direct Trade V2', binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash, {
-    finalityLagBlocks: BigInt(deployment.finalityLagBlocks)
-  }) : undefined);
+  ));
+  // The wallet has sent the transaction. A failure from here on is an unconfirmed send, not a failed action.
+  const transaction = await afterOwnerTradeV2Send(rawTransaction, async () => {
+    await assertBindingSnapshotCurrent(binding);
+    return transactionEnvelope(rawTransaction, {
+      chainId: binding.chainId,
+      from: binding.ownerAddress,
+      to: deployment.contractAddress,
+      data,
+      value: prepared.value
+    }, 'Direct Trade V2', binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash, {
+      finalityLagBlocks: BigInt(deployment.finalityLagBlocks)
+    }) : undefined);
+  });
   const submission = Object.freeze({
     action: action.kind,
     submittedTransactionHash: transaction.hash,

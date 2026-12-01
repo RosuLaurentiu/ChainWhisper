@@ -16,7 +16,7 @@ const PRICE_SCALE = 10n ** 18n;
 
 export type OtcSwapInputMode = 'sell' | 'buy';
 export type OtcSwapSourceType = 'standard' | 'recurring';
-export type OtcSwapAvailability =
+type OtcSwapAvailability =
   | {
       kind: 'known';
       maxBuyAmountWei: bigint;
@@ -26,7 +26,7 @@ export type OtcSwapAvailability =
       kind: 'terminal';
     };
 
-export type OtcSwapTerminalPrefill =
+type OtcSwapTerminalPrefill =
   | {
       kind: 'standard';
       inputSide: 'pay' | 'buy';

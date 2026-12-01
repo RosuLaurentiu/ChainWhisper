@@ -16,12 +16,12 @@ import type {
   PrivateLiquidityPositionHistoryTotals
 } from './privateLiquidityHistory';
 
-export type PrivateLiquidityMarketSide = Readonly<{
+type PrivateLiquidityMarketSide = Readonly<{
   positionId: string;
   terms: PrivateLiquiditySideTerms;
 }>;
 
-export type PrivateLiquidityMarketRow = Readonly<{
+type PrivateLiquidityMarketRow = Readonly<{
   pairKey: string;
   baseToken: string;
   quoteToken: string;
@@ -32,7 +32,7 @@ export type PrivateLiquidityMarketRow = Readonly<{
   crossed: boolean;
 }>;
 
-export type PrivateLiquidityPositionSelection = Readonly<{
+type PrivateLiquidityPositionSelection = Readonly<{
   status: 'none' | 'missing' | 'wallet-required' | 'read-only' | 'manageable';
   position?: PrivateLiquidityPosition;
   historyRows: readonly PrivateLiquidityPositionHistoryRow[];

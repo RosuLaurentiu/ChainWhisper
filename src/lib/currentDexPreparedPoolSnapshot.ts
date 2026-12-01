@@ -112,7 +112,7 @@ export const checkPreparedPoolSelectedScope = (s: PreparedPoolSelectedState) => 
 };
 type Canonical = Readonly<{ block: PreparedPoolBlock; data: string; logs: readonly Log[] }>;
 const produced = new WeakMap<object, { signer: object; state: PreparedPoolSelectedState; canonical: Canonical }>();
-export const assertPreparedPoolSnapshotProducer = (producer: PreparedPoolSnapshotProducer, signer: object) =>
+const assertPreparedPoolSnapshotProducer = (producer: PreparedPoolSnapshotProducer, signer: object) =>
   requireProof(produced.get(producer)?.signer === signer, 'Prepared Pool producer is outside this owner session.');
 
 // Read scope: six prepared markets, their seven anchors, and every allocated Pool

@@ -11,7 +11,7 @@ import {
   type PrivateLiquiditySideTerms
 } from './privateLiquidity';
 
-export type PrivateLiquidityCandidate = Readonly<{
+type PrivateLiquidityCandidate = Readonly<{
   key: string;
   positionId: string;
   expectedRevision: string;

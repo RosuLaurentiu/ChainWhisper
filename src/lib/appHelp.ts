@@ -151,7 +151,7 @@ export const resolveAppHelpOnClient = (questionValue: unknown, currentPath?: unk
   return { kind: 'remote', match, question: rawQuestion };
 };
 
-export const APP_HELP_REQUEST_TIMEOUT_MS = 20_000;
+const APP_HELP_REQUEST_TIMEOUT_MS = 20_000;
 
 export type AskAppHelpOptions = {
   previousTopicId?: string | null;

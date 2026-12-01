@@ -209,12 +209,12 @@ export const resolveVisibleOtcSwapPriceRatioDisplay = (
 ): TradePriceRatioDisplay | null =>
   quote ? resolveOtcSwapPriceRatioDisplay(quote, mode, priceDisplayInverted) : null;
 
-export const stripOtcSwapPriceBasis = (label: string, basisLabel: string): string => {
+const stripOtcSwapPriceBasis = (label: string, basisLabel: string): string => {
   const suffix = ` ${basisLabel}`;
   return label.endsWith(suffix) ? label.slice(0, -suffix.length) : label;
 };
 
-export const compactOtcSwapPriceValue = (value: string): string => {
+const compactOtcSwapPriceValue = (value: string): string => {
   const normalized = value.trim();
   if (!/^\d+\.\d+$/u.test(normalized)) {
     return normalized;

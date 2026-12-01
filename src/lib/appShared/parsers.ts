@@ -8,9 +8,7 @@ import {
   CONTACT_NAME_ENCODING_ONE,
   CONTACT_NAME_ENCODING_ZERO,
   CONTACT_NAME_METADATA_PREFIX,
-  CONVERSATION_STATE_METADATA_PREFIX,
   CONVERSATION_STATE_METADATA_PREFIXES,
-  ConversationBlockRange,
   ConversationPreferenceState,
   DEFAULT_REACTION_EMOJIS,
   EXTERNAL_REPLY_TXHASH_REGEX,
@@ -32,7 +30,6 @@ import {
   PROFILE_METADATA_PREFIX,
   REACTION_HIDDEN_NIBBLE_LOOKUP,
   REACTION_METADATA_PREFIX,
-  RecentPeerMeta,
   REPLY_DELIMITER,
   REPLY_METADATA_PREFIX,
   REPLY_METADATA_PREFIX_REGEX,
@@ -40,8 +37,7 @@ import {
   SubmitMemoPayload,
   TEXT_DECODER,
   TEXT_ENCODER,
-  TradeMessageReferencePayload,
-  toSafeNumber
+  TradeMessageReferencePayload
 } from './core';
 import {
   formatTradeOfferDisplayText,
@@ -56,146 +52,9 @@ export {
   bytesToBase64,
   toArrayBuffer
 } from '../byteEncoding';
-export * from './stateBackup';
 export * from './tradeMessages';
 
-export const parseConversationBlockRange = (rangeRaw: unknown): ConversationBlockRange | null => {
-  if (!rangeRaw) {
-    return null;
-  }
-
-  let firstBlockRaw: unknown;
-  let lastBlockRaw: unknown;
-
-  if (Array.isArray(rangeRaw)) {
-    firstBlockRaw = rangeRaw[0];
-    lastBlockRaw = rangeRaw[1];
-  } else if (typeof rangeRaw === 'object') {
-    const parsed = rangeRaw as { firstBlock?: unknown; lastBlock?: unknown };
-    firstBlockRaw = parsed.firstBlock;
-    lastBlockRaw = parsed.lastBlock;
-  }
-
-  const lastBlock = toSafeNumber(lastBlockRaw);
-  if (lastBlock <= 0) {
-    return null;
-  }
-
-  const firstBlock = Math.max(0, Math.min(toSafeNumber(firstBlockRaw), lastBlock));
-  return {
-    firstBlock,
-    lastBlock
-  };
-};
-
-export const parseRecentPeersWithMetaResult = (raw: unknown): RecentPeerMeta[] => {
-  if (!raw) {
-    return [];
-  }
-
-  let peersRaw: unknown;
-  let lastBlocksRaw: unknown;
-  let lastTimesRaw: unknown;
-
-  if (Array.isArray(raw)) {
-    peersRaw = raw[0];
-    lastBlocksRaw = raw[1];
-    lastTimesRaw = raw[2];
-  } else if (typeof raw === 'object') {
-    const parsed = raw as { peers?: unknown; lastBlocks?: unknown; lastTimes?: unknown };
-    peersRaw = parsed.peers;
-    lastBlocksRaw = parsed.lastBlocks;
-    lastTimesRaw = parsed.lastTimes;
-  }
-
-  const peers = Array.isArray(peersRaw) ? peersRaw : [];
-  const lastBlocks = Array.isArray(lastBlocksRaw) ? lastBlocksRaw : [];
-  const lastTimes = Array.isArray(lastTimesRaw) ? lastTimesRaw : [];
-
-  const seen = new Set<string>();
-  const result: RecentPeerMeta[] = [];
-  for (let index = 0; index < peers.length; index += 1) {
-    const address = String(peers[index] ?? '').trim();
-    if (!isWalletAddress(address)) {
-      continue;
-    }
-
-    const key = address.toLowerCase();
-    if (key === '0x0000000000000000000000000000000000000000' || seen.has(key)) {
-      continue;
-    }
-
-    const lastBlock = Math.max(0, toSafeNumber(lastBlocks[index]));
-    const lastTime = Math.max(0, toSafeNumber(lastTimes[index]));
-    if (lastBlock <= 0 && lastTime <= 0) {
-      continue;
-    }
-
-    seen.add(key);
-    result.push({ address, lastBlock, lastTime });
-  }
-
-  result.sort((left, right) => {
-    if (left.lastBlock !== right.lastBlock) {
-      return right.lastBlock - left.lastBlock;
-    }
-    return right.lastTime - left.lastTime;
-  });
-  return result;
-};
-
-export type ParsedGroupJoinCodeState = {
-  active: boolean;
-  creator: string;
-  signer?: string;
-  expiresAt: number;
-  usesLeft: number;
-  expired: boolean;
-};
-
-export const parseGroupJoinCodeState = (joinCodeRaw: unknown): ParsedGroupJoinCodeState | null => {
-  if (!joinCodeRaw) {
-    return null;
-  }
-
-  if (typeof joinCodeRaw === 'object' && !Array.isArray(joinCodeRaw)) {
-    const parsed = joinCodeRaw as {
-      active?: unknown;
-      creator?: unknown;
-      signer?: unknown;
-      expiresAt?: unknown;
-      usesLeft?: unknown;
-      expired?: unknown;
-    };
-    return {
-      active: Boolean(parsed.active),
-      creator: typeof parsed.creator === 'string' ? parsed.creator : '',
-      signer: typeof parsed.signer === 'string' ? parsed.signer : '',
-      expiresAt: toSafeNumber(parsed.expiresAt),
-      usesLeft: toSafeNumber(parsed.usesLeft),
-      expired: Boolean(parsed.expired)
-    };
-  }
-
-  if (Array.isArray(joinCodeRaw)) {
-    const hasSignerField = joinCodeRaw.length >= 6 && typeof joinCodeRaw[2] === 'string';
-    const expiresAtIndex = hasSignerField ? 3 : 2;
-    const usesLeftIndex = hasSignerField ? 4 : 3;
-    const expiredIndex = hasSignerField ? 5 : 4;
-    return {
-      active: Boolean(joinCodeRaw[0]),
-      creator: typeof joinCodeRaw[1] === 'string' ? joinCodeRaw[1] : '',
-      signer: hasSignerField && typeof joinCodeRaw[2] === 'string' ? joinCodeRaw[2] : '',
-      expiresAt: toSafeNumber(joinCodeRaw[expiresAtIndex]),
-      usesLeft: toSafeNumber(joinCodeRaw[usesLeftIndex]),
-      expired: Boolean(joinCodeRaw[expiredIndex])
-    };
-  }
-
-  return null;
-};
-
-export const toBigIntArray = (value: unknown): bigint[] => {
+const toBigIntArray = (value: unknown): bigint[] => {
   const parseSingle = (item: unknown): bigint[] => {
     if (typeof item === 'bigint') return [item];
     if (typeof item === 'number') return [BigInt(item)];
@@ -293,7 +152,7 @@ export const parseSubmitMemoPayload = (encryptedMemo: unknown): SubmitMemoPayloa
   };
 };
 
-export const normalizeConversationPreferenceState = (
+const normalizeConversationPreferenceState = (
   state: ConversationPreferenceState | null | undefined
 ): ConversationPreferenceState | undefined => {
   if (!state) {
@@ -315,7 +174,7 @@ export const normalizeConversationPreferenceState = (
   return normalized;
 };
 
-export const applyConversationPreferenceStateToContact = (
+const applyConversationPreferenceStateToContact = (
   contact: Contact,
   state: ConversationPreferenceState | null | undefined
 ): Contact => {
@@ -577,7 +436,7 @@ const SHARED_TX_REFERENCE_REGEX = new RegExp(
 const isSafeMessageReferencePart = (value: number | undefined): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
-export const encodeCompactMessageReference = (
+const encodeCompactMessageReference = (
   blockNumber?: number,
   logIndex?: number
 ): string | undefined => {
@@ -588,7 +447,7 @@ export const encodeCompactMessageReference = (
   return `${blockNumber.toString(36)}-${logIndex.toString(36)}`;
 };
 
-export const decodeCompactMessageReference = (
+const decodeCompactMessageReference = (
   encodedChunk: string
 ): { blockNumber: number; logIndex: number } | undefined => {
   const match = encodedChunk.trim().match(COMPACT_MESSAGE_REFERENCE_REGEX);
@@ -605,7 +464,7 @@ export const decodeCompactMessageReference = (
   return { blockNumber, logIndex };
 };
 
-export const encodeCompactSharedTxReference = (txHash?: string, blockNumber?: number): string | undefined => {
+const encodeCompactSharedTxReference = (txHash?: string, blockNumber?: number): string | undefined => {
   const normalizedTxHash = txHash?.trim().toLowerCase() ?? '';
   if (!/^0x[a-f0-9]{64}$/.test(normalizedTxHash) || !isSafeMessageReferencePart(blockNumber)) {
     return undefined;
@@ -625,7 +484,7 @@ export const encodeCompactSharedTxReference = (txHash?: string, blockNumber?: nu
   return `x${blockNumber.toString(36)}-${bytesToBase64Url(prefixBytes)}`;
 };
 
-export const decodeCompactSharedTxReference = (
+const decodeCompactSharedTxReference = (
   encodedChunk: string
 ): { blockNumber: number; txHashPrefix: string; normalizedReference: string } | undefined => {
   const match = encodedChunk.trim().match(SHARED_TX_REFERENCE_REGEX);
@@ -711,7 +570,7 @@ const base64UrlToBytes = (value: string): Uint8Array | undefined => {
   }
 };
 
-export const encodeCompactReactionTargetTxHash = (targetTxHash: string): string | undefined => {
+const encodeCompactReactionTargetTxHash = (targetTxHash: string): string | undefined => {
   const normalized = targetTxHash.trim().toLowerCase();
   if (!/^0x[a-f0-9]{64}$/.test(normalized)) {
     return undefined;
@@ -730,7 +589,7 @@ export const encodeCompactReactionTargetTxHash = (targetTxHash: string): string 
   return `~${bytesToBase64Url(bytes)}`;
 };
 
-export const decodeCompactReactionTargetTxHash = (encodedChunk: string): string | undefined => {
+const decodeCompactReactionTargetTxHash = (encodedChunk: string): string | undefined => {
   if (encodedChunk.startsWith('~')) {
     const bytes = base64UrlToBytes(encodedChunk.slice(1));
     if (!bytes || bytes.length !== 32) {
@@ -761,7 +620,7 @@ export const decodeCompactReactionTargetTxHash = (encodedChunk: string): string 
   return `0x${hex}`;
 };
 
-export const encodeCompactReactionTargetReference = (
+const encodeCompactReactionTargetReference = (
   targetTxHash: string,
   targetBlockNumber?: number,
   targetLogIndex?: number
@@ -779,7 +638,7 @@ export const encodeCompactReactionTargetReference = (
   return encodeCompactReactionTargetTxHash(targetTxHash);
 };
 
-export const decodeCompactReactionTargetReference = (
+const decodeCompactReactionTargetReference = (
   encodedChunk: string
 ): { targetTxHash?: string; targetBlockNumber?: number; targetLogIndex?: number } | undefined => {
   if (encodedChunk.startsWith('@')) {
@@ -810,7 +669,7 @@ export const decodeCompactReactionTargetReference = (
   return { targetTxHash };
 };
 
-export const encodeCompactReactionEmoji = (emoji: string): string | undefined => {
+const encodeCompactReactionEmoji = (emoji: string): string | undefined => {
   const normalizedEmoji = normalizeReactionEmoji(emoji);
   if (!normalizedEmoji) {
     return undefined;
@@ -824,7 +683,7 @@ export const encodeCompactReactionEmoji = (emoji: string): string | undefined =>
   return bytesToBase64Url(TEXT_ENCODER.encode(normalizedEmoji));
 };
 
-export const decodeCompactReactionEmoji = (encodedChunk: string): string | undefined => {
+const decodeCompactReactionEmoji = (encodedChunk: string): string | undefined => {
   if (encodedChunk.startsWith('!')) {
     const defaultEmojiIndex = Number.parseInt(encodedChunk.slice(1), 36);
     if (!Number.isFinite(defaultEmojiIndex) || defaultEmojiIndex < 0 || defaultEmojiIndex >= DEFAULT_REACTION_EMOJIS.length) {
@@ -845,18 +704,7 @@ export const decodeCompactReactionEmoji = (encodedChunk: string): string | undef
   }
 };
 
-export const encodeHiddenMetadata = (value: string): string => {
-  const bytes = TEXT_ENCODER.encode(value);
-  let encoded = '';
-  for (const byte of bytes) {
-    for (let bitIndex = 7; bitIndex >= 0; bitIndex -= 1) {
-      encoded += byte & (1 << bitIndex) ? CONTACT_NAME_ENCODING_ONE : CONTACT_NAME_ENCODING_ZERO;
-    }
-  }
-  return encoded;
-};
-
-export const decodeHiddenMetadata = (encodedChunk: string): string | undefined => {
+const decodeHiddenMetadata = (encodedChunk: string): string | undefined => {
   if (!encodedChunk || encodedChunk.length % 8 !== 0) {
     return undefined;
   }
@@ -910,7 +758,7 @@ export const buildMessageWithReactionPayload = (
   return `${REACTION_METADATA_PREFIX}${encodedTargetReference}${REACTION_METADATA_PREFIX}${visibleFallbackText}`;
 };
 
-export const parseMessageReactionPayload = (text: string): { cleanText: string; reaction?: MessageReactionPayload } => {
+const parseMessageReactionPayload = (text: string): { cleanText: string; reaction?: MessageReactionPayload } => {
   if (!text.startsWith(REACTION_METADATA_PREFIX)) {
     return { cleanText: text };
   }
@@ -982,11 +830,7 @@ export const parseMessageReactionPayload = (text: string): { cleanText: string; 
   };
 };
 
-export const encodeHiddenContactName = (contactName: string): string => {
-  return encodeHiddenMetadata(contactName);
-};
-
-export const decodeHiddenContactName = (encodedChunk: string): string | undefined => {
+const decodeHiddenContactName = (encodedChunk: string): string | undefined => {
   const decoded = decodeHiddenMetadata(encodedChunk);
   if (!decoded) {
     return undefined;
@@ -994,16 +838,7 @@ export const decodeHiddenContactName = (encodedChunk: string): string | undefine
   return normalizeContactName(decoded)?.slice(0, 42);
 };
 
-export const buildMessageWithContactNamePayload = (plainText: string, contactName?: string): string => {
-  const normalizedContactName = normalizeContactName(contactName ?? '')?.slice(0, 42);
-  if (!normalizedContactName) {
-    return plainText;
-  }
-  const encodedContactName = encodeHiddenContactName(normalizedContactName);
-  return `${CONTACT_NAME_METADATA_PREFIX}${encodedContactName}${CONTACT_NAME_METADATA_PREFIX}${plainText}`;
-};
-
-export const parseContactNamePayload = (text: string): { cleanText: string; contactName?: string } => {
+const parseContactNamePayload = (text: string): { cleanText: string; contactName?: string } => {
   if (!text.startsWith(CONTACT_NAME_METADATA_PREFIX)) {
     return { cleanText: text };
   }
@@ -1019,7 +854,7 @@ export const parseContactNamePayload = (text: string): { cleanText: string; cont
   return { cleanText: remaining, contactName };
 };
 
-export const parseBooleanFlag = (value: unknown): boolean | undefined => {
+const parseBooleanFlag = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') {
     return value;
   }
@@ -1048,7 +883,7 @@ export const parseBooleanFlag = (value: unknown): boolean | undefined => {
   return undefined;
 };
 
-export const parseConversationPreferenceStateValue = (rawValue: string): ConversationPreferenceState | undefined => {
+const parseConversationPreferenceStateValue = (rawValue: string): ConversationPreferenceState | undefined => {
   const normalizedValue = rawValue.trim();
   if (!normalizedValue) {
     return undefined;
@@ -1085,34 +920,7 @@ export const parseConversationPreferenceStateValue = (rawValue: string): Convers
   }
 };
 
-export const buildMessageWithConversationStatePayload = (
-  plainText: string,
-  state: ConversationPreferenceState
-): string => {
-  const normalizedState = normalizeConversationPreferenceState(state);
-  if (!normalizedState) {
-    return plainText;
-  }
-
-  const muted = normalizedState.muted ?? false;
-  const hidden = normalizedState.hidden ?? false;
-
-  // Compact v2 payload: single character (0..3) instead of JSON.
-  const compactStateCode = String((muted ? 0b10 : 0) | (hidden ? 0b01 : 0));
-  const serializedPayload = compactStateCode;
-  const encodedPayload = encodeHiddenMetadata(serializedPayload);
-  const sanitizedPlainText = CONVERSATION_STATE_METADATA_PREFIXES.reduce(
-    (currentText, marker) => currentText.split(marker).join(''),
-    plainText
-  ).trim();
-  if (!sanitizedPlainText) {
-    return `${CONVERSATION_STATE_METADATA_PREFIX}${encodedPayload}${CONVERSATION_STATE_METADATA_PREFIX}`;
-  }
-  // Place visible text first for better compatibility with apps that don't parse metadata.
-  return `${sanitizedPlainText}${CONVERSATION_STATE_METADATA_PREFIX}${encodedPayload}${CONVERSATION_STATE_METADATA_PREFIX}`;
-};
-
-export const parseConversationStatePayloadWithPrefix = (
+const parseConversationStatePayloadWithPrefix = (
   text: string,
   prefix: string
 ): { cleanText: string; conversationState: ConversationPreferenceState } | undefined => {
@@ -1158,7 +966,7 @@ export const parseConversationStatePayloadWithPrefix = (
   };
 };
 
-export const parseConversationStatePayload = (
+const parseConversationStatePayload = (
   text: string
 ): { cleanText: string; conversationState?: ConversationPreferenceState } => {
   for (const prefix of CONVERSATION_STATE_METADATA_PREFIXES) {
@@ -1170,7 +978,7 @@ export const parseConversationStatePayload = (
   return { cleanText: text };
 };
 
-export const parseMessageReplyPayload = (text: string): {
+const parseMessageReplyPayload = (text: string): {
   cleanText: string;
   replyToText?: string;
   replyToMessageId?: string;
@@ -1276,7 +1084,7 @@ export const parseMessageReplyPayload = (text: string): {
   };
 };
 
-export const parseMessageProfilePayload = (text: string): { cleanText: string; nickname?: string } => {
+const parseMessageProfilePayload = (text: string): { cleanText: string; nickname?: string } => {
   if (text.startsWith(PROFILE_METADATA_PREFIX)) {
     const metadataEnd = text.indexOf(PROFILE_METADATA_PREFIX, PROFILE_METADATA_PREFIX.length);
     if (metadataEnd > PROFILE_METADATA_PREFIX.length) {

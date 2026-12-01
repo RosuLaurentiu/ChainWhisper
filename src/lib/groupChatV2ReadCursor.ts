@@ -1,7 +1,7 @@
 import { getAddress } from '@coti-io/coti-ethers';
 import type { ChatMessage } from './appShared';
 
-export const GROUP_CHAT_V2_READ_CURSOR_SCHEMA = 'chainwhisper-group-chat-v2-read-cursor-v1' as const;
+const GROUP_CHAT_V2_READ_CURSOR_SCHEMA = 'chainwhisper-group-chat-v2-read-cursor-v1' as const;
 const DECIMAL = /^(0|[1-9][0-9]*)$/u;
 const BYTES32 = /^0x[0-9a-fA-F]{64}$/u;
 const UINT64_MAX = (1n << 64n) - 1n;

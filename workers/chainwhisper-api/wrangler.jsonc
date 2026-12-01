@@ -22,6 +22,16 @@
         "limit": 12,
         "period": 60
       }
+    },
+    // Upstream GET routes: status, orders, market reference and the testnet reads.
+    // The Worker also runs without this binding; those routes are then not limited.
+    {
+      "name": "READ_RATE_LIMITER",
+      "namespace_id": "263250002",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
     }
   ],
   "vars": {

@@ -36,6 +36,27 @@ const UNCERTAIN_OUTCOME_PATTERN = /(?:transaction|action|trade|order).*(?:submit
 export const getP2PActionFailureStatus = (message: string): Extract<P2PActionNoticeStatus, 'error' | 'uncertain'> =>
   UNCERTAIN_OUTCOME_PATTERN.test(message.trim()) ? 'uncertain' : 'error';
 
+export type P2PUnconfirmedSend = { message: string; txHash?: string };
+
+/**
+ * A send whose result is not known, found by error type (CW-201). The owner trade actions raise it for every
+ * failure after the wallet has sent the transaction. The check is structural, so this module needs no wallet code.
+ */
+export const getP2PUnconfirmedSend = (error: unknown): P2PUnconfirmedSend | null => {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current && typeof current === 'object'; depth += 1) {
+    const candidate = current as { code?: unknown; message?: unknown; txHash?: unknown; cause?: unknown };
+    if (candidate.code === 'OTC_V2_TRANSACTION_UNCONFIRMED' && typeof candidate.message === 'string') {
+      return {
+        message: candidate.message,
+        txHash: typeof candidate.txHash === 'string' && /^0x[0-9a-f]{64}$/u.test(candidate.txHash) ? candidate.txHash : undefined
+      };
+    }
+    current = candidate.cause;
+  }
+  return null;
+};
+
 export type P2PActionNotice = P2PActionNoticeInput & {
   id: string;
   message: string;

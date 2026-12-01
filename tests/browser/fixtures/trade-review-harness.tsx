@@ -6,7 +6,8 @@ import TokenApprovalChoice, { useTokenApprovalMode } from '../../../src/features
 import '../../../src/features/dex/components/CurrentDexOwnerViews.css';
 import useTradeActionConfirmationState from '../../../src/features/trading/hooks/useTradeActionConfirmationState';
 import type { TradeActionConfirmModel } from '../../../src/lib/tradeActionConfirm';
-import CurrentSwapProgress from '../../../src/features/dex/components/CurrentSwapProgress';
+import { RefreshCw } from 'lucide-react';
+import { CurrentSwapStatus } from '../../../src/features/dex/components/CurrentSwapActivity';
 import { buildStandardTerminalHistoryConfig } from '../../../src/features/trading/components/tradeTerminalHistoryConfig';
 import { TradeTerminalHistoryContent } from '../../../src/features/trading/components/TradeTerminalHistoryPanel';
 import type { TradeSnapshot } from '../../../src/lib/appShared';
@@ -131,7 +132,7 @@ function P2PSignaturesHarness() {
     <label>Sender behavior <select value={mode} onChange={event => setMode(event.target.value)}>
       <option value="success">Success</option><option value="reject">Reject once</option><option value="pending">Pending</option>
     </select></label>
-    <section aria-busy={creating}><h2>Shared trade creation</h2><button type="button" disabled={creating} onClick={() => { void composer.createTrade(); }}>{creating ? 'Waiting for wallet…' : 'Review shared trade creation'}</button>{error && <p role="alert">{error}</p>}</section>
+    <section aria-busy={creating}><h2>Shared trade creation</h2><button type="button" disabled={creating} onClick={() => { void composer.createTrade(); }}>{creating ? 'Waiting for walletï¿½' : 'Review shared trade creation'}</button>{error && <p role="alert">{error}</p>}</section>
     <h2>Shared trade fill</h2><LinkTradeV2FillControls {...common} review={sampleReview as never} runtime={runtime.link as never} />
     <h2>Counter proposal</h2><CounterTradeV2Controls {...common} review={sampleReview as never} runtime={runtime.counter as never} />
     <h2>Child counter proposal</h2><CounterTradeV2Controls {...common} parentProposal={sampleProposal as never} runtime={runtime.counter as never} />
@@ -184,26 +185,30 @@ function TradeReviewHarness() {
       <nav aria-label="Status previews" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBlock: 24 }}>
         {['Pending', 'Recovery', 'Unknown', 'Verified'].map(name => <button className="connect-btn" type="button" key={name} aria-pressed={status === name} onClick={() => setStatus(name)}>{name}</button>)}
       </nav>
-      <div className="dex-v2-current-swap" style={{ maxWidth: 520 }}>
-        <CurrentSwapProgress visible status={status === 'Pending' ? 'Accept is mined; settlement remains pending.'
+      {/* CW-180: the same parts as the swap panel: the action row, then the status area. */}
+      <section className="dex-v2-current-swap" aria-label="Swap sample" style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
+        <div className="dex-v2-current-actions dex-v2-swap-main-actions">
+          <div className="dex-v2-progress-actions">
+            {status === 'Recovery' ? <button type="button" onClick={() => { void review('Recover swap'); }}>Recover swap</button> : null}
+          </div>
+          {status === 'Verified' ? <button className="dex-v2-review-button" type="button" onClick={() => setDecision('New Quote selected. No transaction sent.')}><span>New Quote</span></button> : null}
+        </div>
+        <CurrentSwapStatus costLine="" status={status === 'Pending' ? 'Accept is mined; settlement remains pending.'
           : status === 'Recovery' ? 'Operation expired. Use Recover swap to return funded input.'
             : status === 'Unknown' ? 'Transaction status is unknown. Check current state; do not resend.' : 'Private receipt verified.'}
+          meta={status === 'Verified' ? 'Swap complete' : null} ended={status === 'Verified'}
           result={status === 'Verified' ? 'Paid 25.0 HBR; received 26.24 BCN; refunded 0.0 HBR.' : null}
-          operation={status === 'Unknown' ? null : { id: '1024', expiresAt: '25 Oct 2026, 01:10' }}>
-          <div className="dex-v2-progress-actions">
-            <button type="button" onClick={() => setDecision('Read-only status check selected. Local sample only.')}>Check current state</button>
-            {status === 'Recovery' ? <button type="button" onClick={() => { void review('Recover swap'); }}>Recover swap</button> : null}
-            {status === 'Verified' ? <button type="button" onClick={() => setDecision('New Quote selected. No transaction sent.')}>New Quote</button> : null}
-          </div>
+          operation={status === 'Unknown' ? null : { id: '1024', expiresAt: '25 Oct 2026, 01:10' }} transactionUrl="#sample-transaction"
+          checkControl={<button type="button" className="dex-v2-swap-check" aria-label="Check current state"
+            onClick={() => setDecision('Read-only status check selected. Local sample only.')}><RefreshCw size={16} aria-hidden="true" /></button>}>
           {status === 'Unknown' ? <details className="dex-v2-recovery-details"><summary>DEX recovery details</summary>
             <div className="dex-v2-current-fields" style={{ gridTemplateColumns: '1fr' }}><label>Transaction hash (optional)
               <input aria-label="Existing DEX transaction hash" placeholder="0xâ€¦" value={hash} onChange={event => setHash(event.target.value)} />
               <small>Checks a saved Quote, Accept or recovery action. Does not send a transaction or restore private Accept authority.</small>
             </label></div>
           </details> : null}
-          <a className="dex-v2-progress-transaction" href="#sample-transaction">View transaction</a>
-        </CurrentSwapProgress>
-      </div>
+        </CurrentSwapStatus>
+      </section>
     </main>
     <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)}
       details={confirmation?.title==='Approve swap token'?<TokenApprovalChoice token="HBR" spender={`0x${'22'.repeat(20)}`} value={approvalMode} onChange={setApprovalMode}/>:confirmation?.summaryRows.some(row => row.label === 'You pay') ? <details className="trade-action-confirm-details">

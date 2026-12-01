@@ -2,6 +2,8 @@ import 'jsr:@supabase/functions-js@2.110.8/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.110.8';
 import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { jsonResponse } from '../_shared/chat-image.ts';
+import { ChatImageRequestError, readRequestBodyWithLimit } from '../_shared/chat-image-request-security.ts';
+import { getClientRateLimitKey } from '../_shared/client-rate-key.ts';
 import { redactTradeAgentSecrets, redactTradeAgentSecretText } from '../_shared/trade-agent-redaction.ts';
 import {
   APP_HELP_MAX_INPUT_TOKENS,
@@ -67,6 +69,7 @@ const CARBON_WISP_USD_RATE_URL =
   Deno.env.get('CARBON_WISP_USD_RATE_URL') ??
   `https://api.carbondefi.xyz/v1/coti/market-rate?address=${FEE_TOKEN_ADDRESS}&convert=USD`;
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const MAX_REQUEST_BODY_BYTES = 64 * 1024;
 const MAX_PROMPT_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 14_000;
 const APP_HELP_MAX_OUTPUT_TOKENS = 300;
@@ -176,32 +179,18 @@ const isRequestId = (value: string): boolean =>
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value);
 const normalizeAddress = (value: string): string => value.trim().toLowerCase();
 
-const isValidForwardedIp = (value: string): boolean => {
-  if (!value || value.length > 45) {
-    return false;
-  }
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/u.test(value)) {
-    return value.split('.').every((part) => Number(part) <= 255);
-  }
-  if (!value.includes(':') || !/^[0-9a-f:]+$/iu.test(value)) {
-    return false;
-  }
-  try {
-    return new URL(`http://[${value}]/`).hostname.length > 2;
-  } catch {
-    return false;
-  }
-};
-
 export const getForwardedClientIp = (request: Request): string => {
   // Per-IP counters provide best-effort fairness and require the deployment
   // gateway to append or overwrite the final forwarded hop. The atomic global
   // counters remain the cost-control boundary when that ingress contract is
   // unavailable or misconfigured.
+  // The result is a rate-limit key: the full address for IPv4 (also in
+  // IPv4-mapped IPv6 form) and the /64 prefix for IPv6, because one IPv6
+  // caller normally holds a whole /64.
   const forwardedFor = request.headers.get('x-forwarded-for') ?? '';
   const addresses = forwardedFor.split(',').map((value) => value.trim()).filter(Boolean);
   const edgeAddress = addresses.at(-1) ?? '';
-  return isValidForwardedIp(edgeAddress) ? edgeAddress.toLowerCase() : '';
+  return getClientRateLimitKey(edgeAddress.toLowerCase()) ?? '';
 };
 
 const hashAppHelpClientIp = async (clientIp: string): Promise<string> => {
@@ -609,9 +598,20 @@ const normalizeAction = (value: unknown): TradeAgentAction | null => {
   return ACTION_TYPES.has(action) ? action as TradeAgentAction : null;
 };
 
-const readJson = async (request: Request): Promise<Record<string, unknown>> => {
+// Returns null when the body is larger than MAX_REQUEST_BODY_BYTES. The body is read with a
+// byte cap, so an oversized request is stopped before it is held in memory or parsed.
+const readJson = async (request: Request): Promise<Record<string, unknown> | null> => {
+  let bytes: Uint8Array;
   try {
-    const parsed = await request.json();
+    bytes = await readRequestBodyWithLimit(request, MAX_REQUEST_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ChatImageRequestError && error.status === 413) {
+      return null;
+    }
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
     return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {};
   } catch {
     return {};
@@ -1208,15 +1208,19 @@ const validateTradeAgentInput = ({
 }): { context: unknown; contextText: string; prompt: string } => {
   const rawPrompt = normalizeString(body.prompt);
   const rawContext = body.context ?? {};
+  // The length limits come first, so the secret and link scans below run on bounded input only.
+  if (rawPrompt.length > MAX_PROMPT_CHARS) {
+    throw new Error('Prompt is too long.');
+  }
+  if (JSON.stringify(rawContext).length > MAX_CONTEXT_CHARS) {
+    throw new Error('Trade Agent context is too large.');
+  }
   const prohibited = findProhibitedTradeAgentMaterial({ context: rawContext, prompt: rawPrompt });
   if (prohibited) {
     throw new Error('Remove wallet secrets and private order links before using Trade Agent.');
   }
   if (findDisallowedTradeAgentContextMaterial({ context: rawContext, prompt: rawPrompt })) {
     throw new Error('Remove wallet addresses, balances, receipts, history, and private progress before using Trade Agent.');
-  }
-  if (rawPrompt.length > MAX_PROMPT_CHARS) {
-    throw new Error('Prompt is too long.');
   }
   if (requireComplete && !rawPrompt) {
     throw new Error('Prompt is empty.');
@@ -1803,6 +1807,9 @@ export const handleTradeAgentHttpRequest = async (request: Request): Promise<Res
   }
 
   const body = await readJson(request);
+  if (!body) {
+    return buildErrorResponse('Trade Agent request is too large.', 413);
+  }
   if (body.kind === 'help') {
     return handleAppHelpRequest(request, body);
   }

@@ -61,7 +61,7 @@ export type DirectChatV2OwnerCapabilityGetter = (
 
 export type DirectChatV2TransactionFlow = <T>(operation: () => Promise<T>) => Promise<T>;
 
-export type DirectChatV2ReadyConversation = {
+type DirectChatV2ReadyConversation = {
   created: boolean;
   conversation: DirectChatV2ConversationSnapshot;
   transactionHash?: string;
@@ -82,25 +82,25 @@ export type DirectChatV2SendResult = {
   transactionHash: string;
 };
 
-export type DirectChatV2RotateResult = {
+type DirectChatV2RotateResult = {
   conversation: DirectChatV2ConversationSnapshot;
   previousEpoch: bigint;
   transactionHash: string;
 };
 
-export type DirectChatV2NativeCreditWithdrawal = Readonly<{
+type DirectChatV2NativeCreditWithdrawal = Readonly<{
   observedCredit: bigint;
   remainingCredit: bigint;
   transactionHash: string;
 }>;
 
-export type DirectChatV2HistoryAccess = {
+type DirectChatV2HistoryAccess = {
   conversation: DirectChatV2ConversationSnapshot;
   scope: DirectChatV2HistoryScope;
   dependencies: DirectChatV2SyncDependencies;
 };
 
-export type DirectChatV2IncomingHistoryAccess = Readonly<{
+type DirectChatV2IncomingHistoryAccess = Readonly<{
   scope: DirectChatV2IncomingDiscoveryScope;
   dependencies: DirectChatV2IncomingDiscoveryDependencies;
 }>;

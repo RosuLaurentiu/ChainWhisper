@@ -17,7 +17,7 @@ export type TradeHistoryV2SyncScope = {
   deploymentBlock: string;
 };
 
-export type TradeHistoryV2Checkpoint = {
+type TradeHistoryV2Checkpoint = {
   blockNumber: string;
   blockHash: string;
 };

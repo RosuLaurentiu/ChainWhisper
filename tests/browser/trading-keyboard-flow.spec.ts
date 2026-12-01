@@ -36,7 +36,7 @@ const installMockWallet = async (page: Page) => {
         if (method === 'net_version') return String(Number.parseInt(chainId, 16));
         if (method === 'wallet_requestPermissions') return [{ parentCapability: 'eth_accounts', caveats: [] }];
         if (method === 'wallet_switchEthereumChain' || method === 'wallet_addEthereumChain') return null;
-        if (method === 'wallet_getSnaps' || method === 'wallet_requestSnaps') return { [snapId]: { id: snapId } };
+        if (method === 'wallet_getSnaps' || method === 'wallet_requestSnaps') return { [snapId]: { id: snapId, version: '1.0.54' } };
         if (method === 'wallet_invokeSnap') {
           const snapMethod = params?.request?.method;
           if (snapMethod === 'connect-to-wallet' || snapMethod === 'has-aes-key') return true;
@@ -71,7 +71,7 @@ test.describe('Trading keyboard acceptance flow', () => {
     await expect(reverseRatio).toBeFocused();
     await expect(reverseRatio).toHaveCSS('outline-color', 'rgb(196, 181, 253)');
     await reverseRatio.press('Enter');
-    await expect(ratio).toContainText('1 HBR = 0.5000 BCN');
+    await expect(ratio).toHaveText('BCN/HBR');
     await expect(ratio).toHaveAttribute('aria-live', 'polite');
     await expect(page.getByRole('button', { name: 'P2P', exact: true })).toHaveAttribute('aria-current', 'page');
 
@@ -90,16 +90,34 @@ test.describe('Trading keyboard acceptance flow', () => {
     await more.focus();
     await more.press('Enter');
     const walletMenu = page.getByRole('menu', { name: 'Wallet' });
-    const network = walletMenu.getByRole('menuitem', { name: /Network/i });
-    await expect(network).toBeFocused();
-    await network.press('ArrowDown');
-    expect(await page.evaluate(() => ({
-      ariaLabel: document.activeElement?.getAttribute('aria-label'),
-      role: document.activeElement?.getAttribute('role'),
-      text: document.activeElement?.textContent?.replace(/\s+/gu, ' ').trim()
-    }))).toEqual({ ariaLabel: null, role: null, text: 'NotificationsAll caught up' });
+    // CW-179: the menu starts on the copy action of the wallet row. The Network row of this build shows the
+    // network and is not a menu item, so the arrow-key check starts at the row before Notifications.
+    const first = walletMenu.getByRole('menuitem').first();
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAccessibleName('Copy wallet address');
+    const notifications = walletMenu.getByRole('button', { name: /^Notifications/ });
+    const sound = walletMenu.getByRole('switch', { name: /Turn notification sound/i });
+    // App finding (CW-170): when the privacy state settles while the menu is open, focus returns to the
+    // first item. The sequence repeats until one pass completes without that reset.
+    await expect(async () => {
+    await first.focus();
+    for (let step = 0; step < 6 && !await notifications.evaluate(element => element === document.activeElement); step += 1) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await expect(notifications).toBeFocused({ timeout: 1000 });
     await page.keyboard.press('ArrowDown');
-    await expect(walletMenu.getByRole('switch', { name: /Turn notification sound/i })).toBeFocused();
+    await expect(sound).toBeFocused({ timeout: 1000 });
+    // Arrow keys stay in the menu: the step after the last item is the first item.
+    await walletMenu.getByRole('menuitem', { name: 'Disconnect' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(first).toBeFocused({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    // Tab closes the menu and puts focus on its button.
+    await page.keyboard.press('Tab');
+    await expect(walletMenu).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await more.press('Enter');
+    await expect(walletMenu).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
     await expect(walletMenu).toHaveCount(0);

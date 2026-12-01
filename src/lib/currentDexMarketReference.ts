@@ -3,8 +3,14 @@ import { currentDexDailyPricePairOrientation, isVerifiedCurrentDexDailyPrice, is
   type CurrentDexDailyPriceView, type CurrentDexPublicReferenceView } from './currentDexDailyPrice';
 
 export type CurrentDexMarketReference = Readonly<{ status: 'available'; price: number; sampledAt: string; checkedAt?: string; revision: string }> |
-  Readonly<{ status: 'last-known'; price: number; sampledAt: string; revision: string; pair?: readonly [string,string] }> |
+  // checkedAt: the last block time at which the App read this price as the current Pool reference (display only).
+  Readonly<{ status: 'last-known'; price: number; sampledAt: string; checkedAt?: string; revision: string; pair?: readonly [string,string] }> |
   Readonly<{ status: 'loading' | 'stale' | 'unavailable' }>;
+// Owner plan 2026-11-28 (CW-168): the price service publishes at most once per 300 s per market, and each C1 or swap
+// transaction makes the live Core reference unavailable for a short time. A published price younger than this limit
+// (300 s plus a 120 s margin) keeps the live presentation with an "Updating" hint. Display only: it is not a quote and
+// it does not make the reference available to estimates.
+export const RECENT_POOL_PRICE_MAX_AGE_S = 420;
 type VerifiedCurrentDexMarketReference = Extract<CurrentDexMarketReference, { status: 'available' }> &
   Readonly<{ pair: readonly [string,string]; rateNumerator: bigint; rateDenominator: bigint }>;
 const issuedReferences = new WeakSet<object>();
@@ -42,7 +48,7 @@ export const currentDexMarketReference = (view: CurrentDexDailyPriceView|Current
   const price = direction === 1 ? canonical : 1/canonical;
   if (!Number.isFinite(price) || price <= 0) return { status: 'unavailable' };
   if (s.currentReference !== 'available' || now-at > 120n)
-    return Object.freeze({status:'last-known',price,sampledAt:o.sampledAt,revision:o.revision,pair:Object.freeze([pair[0],pair[1]]) as readonly [string,string]});
+    return Object.freeze({status:'last-known',price,sampledAt:o.sampledAt,...(s.currentReference==='available'&&o.checkedAt?{checkedAt:o.checkedAt}:{}),revision:o.revision,pair:Object.freeze([pair[0],pair[1]]) as readonly [string,string]});
   const raw = BigInt(o.priceE18), scale = 10n ** 18n;
   const reference: VerifiedCurrentDexMarketReference = Object.freeze({ status: 'available', price, sampledAt: o.sampledAt, ...(o.checkedAt?{checkedAt:o.checkedAt}:{}), revision: o.revision,
     pair: Object.freeze([pair[0], pair[1]]) as readonly [string,string],

@@ -70,7 +70,7 @@ export type CanonicalChatReactionRangePage = Readonly<{
   readonly [CANONICAL_CHAT_REACTION_RANGE_PAGE_BRAND]: true;
 }>;
 
-export type ChatReactionsV1CanonicalBlock = Readonly<{
+type ChatReactionsV1CanonicalBlock = Readonly<{
   number: string;
   hash: string;
 }>;
@@ -108,7 +108,7 @@ const OBSERVATIONS = new WeakMap<object, ObservationBinding>();
 const PAGES = new WeakMap<object, PageBinding>();
 
 export const CHAT_REACTIONS_V1_MAX_LOG_RANGE_BLOCKS = 2_048n;
-export const CHAT_REACTIONS_V1_MAX_LOGS_PER_RANGE = 4_096;
+const CHAT_REACTIONS_V1_MAX_LOGS_PER_RANGE = 4_096;
 const DENSE_RANGE_ERRORS = new WeakSet<object>();
 
 export const isChatReactionsV1DenseRangeError = (error: unknown): boolean =>

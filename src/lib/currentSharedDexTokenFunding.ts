@@ -25,7 +25,7 @@ export const currentSharedTokenFundingAbi = new Interface([
   'event FaucetClaimed(address indexed account)', 'event Claimed(address indexed token,address indexed account)',
   `event Transfer(address indexed from,address indexed to,${ct} senderValue,${ct} receiverValue)`
 ]);
-export const CURRENT_SHARED_TOKEN_FUNDING_GAS_CAP = 5_000_000n;
+const CURRENT_SHARED_TOKEN_FUNDING_GAS_CAP = 5_000_000n;
 export const CURRENT_SHARED_SWAP_APPROVAL_MAXIMUM = (1n << 256n) - 1n;
 export const assertCurrentSharedTokenFundingAppAuthority = (value?: unknown, signerOrToken?: unknown): void => {
   const signer = signerOrToken && typeof signerOrToken === 'object' ? signerOrToken : undefined;

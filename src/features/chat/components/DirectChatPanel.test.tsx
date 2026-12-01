@@ -70,7 +70,7 @@ describe('DirectChatPanel history state', () => {
     }
     const extra = { activeContactMeta: contacts.find(contact => contact.address === peer) };
     const markup = renderDirectHistory(false, [directV2Message], false, true, extra);
-    expect(markup).toContain(`${privateName} (0x2222`);
+    expect(markup).toContain(`<strong>${privateName}</strong><span class="chat-header-address">0x2222`);
     expect(markup).toContain(`value="${privateName}"`);
     expect(renderDirectHistory(false, [directV2Message], false, false, extra)).not.toContain(privateName);
   });
@@ -139,7 +139,7 @@ describe('DirectChatPanel submitted-send hold', () => {
     });
     const send = buttonWithClass(markup, 'chat-compose-send');
     expect(send).toContain('disabled=""');
-    expect(send).toContain(`title="${holdReason}"`);
+    expect(send).toContain(`aria-description="${holdReason}"`);
     expect(buttonWithClass(markup, 'chat-compose-attach chat-compose-attach-icon')).toContain('disabled=""');
     expect(buttonWithClass(markup, 'chat-tip-send')).toContain('disabled=""');
     expect(markup).toContain(`role="status">${holdReason}<`);
@@ -149,7 +149,8 @@ describe('DirectChatPanel submitted-send hold', () => {
     const markup = renderDirectHistory(false, [directV2Message, { ...submittedMessage, deliveryState: 'sent' }]);
     const send = buttonWithClass(markup, 'chat-compose-send');
     expect(send).not.toContain('disabled=""');
-    expect(send).toContain('title="Send message"');
+    expect(send).toContain('aria-label="Send message"');
+    expect(send).not.toContain('aria-description=');
     expect(markup).not.toContain(holdReason);
   });
 });
@@ -246,5 +247,42 @@ describe('MessageActions reaction disclosure', () => {
     expect(markup).not.toContain('public on-chain');
     expect(markup).not.toContain('aria-describedby=');
     expect(markup).toContain('aria-label="Reaction');
+  });
+});
+
+describe('DirectChatPanel header menu (CW-198)', () => {
+  const menuOf = (markup: string) =>
+    markup.slice(markup.indexOf('aria-label="Conversation actions"'), markup.indexOf('class="chat-messages"'));
+
+  it('keeps rename, hide and copy in the conversation menu', () => {
+    const menu = menuOf(renderDirectHistory(false, [directV2Message], false, true, {
+      onCopyWithFeedback: async () => undefined
+    } as never));
+    expect(menu).toContain('aria-label="Private saved contact name"');
+    expect(menu).toContain('>Hide conversation<');
+    expect(menu).toContain('>Copy address<');
+  });
+
+  it('puts Tip and Trade in the message row', () => {
+    const markup = renderDirectHistory(false, [directV2Message], false, true);
+    const entry = markup.slice(markup.indexOf('class="chat-compose-entry"'), markup.indexOf('aria-label="Send message"'));
+    expect(entry).toContain('>Tip<');
+    expect(entry).toContain('>Trade<');
+    expect(markup).not.toContain('chat-compose-actions');
+  });
+});
+
+describe('DirectChatPanel day lines (CW-198)', () => {
+  it('shows the date once for each day and the time on each message', () => {
+    const noon = Math.floor(new Date(2026, 10, 27, 12, 0).getTime() / 1000);
+    const messages = [
+      { ...directV2Message, id: 'd1', timestamp: noon },
+      { ...directV2Message, id: 'd2', timestamp: noon + 600 },
+      { ...directV2Message, id: 'd3', timestamp: noon + 86400 }
+    ] as ChatMessage[];
+    const markup = renderDirectHistory(false, messages, false, true);
+    expect(markup.match(/class="message-day"/g)).toHaveLength(2);
+    expect(markup.match(/class="message-time"/g)).toHaveLength(3);
+    expect(markup).not.toMatch(/class="message-time">[^<]*2026/);
   });
 });

@@ -23,7 +23,7 @@ describe('DexMarketChart actual daily sample display',()=>{
     expect(snapshot.slots.find(s=>s.day===String(day))?.point?.sampledBlock).toBe('90');
     const reference=currentDexMarketReference({status:'ready',snapshot},f.manifest.symbols,BigInt(snapshot.atBlock.timestamp));
     const markup=renderToStaticMarkup(<DexMarketChart baseSymbol="cwTPA" quoteSymbol="cwTPB" history={{status:'ready',snapshot}} marketReference={reference}/>);
-    expect(markup).toContain('Last sample 0.175377 cwTPB/cwTPA');
+    expect(markup).toContain('Last day 0.175377 cwTPB/cwTPA');
     expect(markup).toContain('Live 2 cwTPB/cwTPA');
     expect(markup).toContain('last verified observation per completed UTC day');
     // CW-141: when the price is no longer verified, today's candle keeps the last recorded price instead of disappearing.

@@ -10,7 +10,7 @@ import {
   switchMetaMaskConnectMobileToCoti
 } from './metamaskConnectMobile';
 
-export const getProviderChainId = async (provider: Eip1193Provider): Promise<number | null> => {
+const getProviderChainId = async (provider: Eip1193Provider): Promise<number | null> => {
   const currentChain = (await provider.request({ method: 'eth_chainId' })) as string | number;
   return normalizeChainId(currentChain);
 };

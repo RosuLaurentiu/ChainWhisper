@@ -14,7 +14,7 @@ import type { CurrentTransport } from './currentDexSendBoundary';
 import type { CurrentDexActivityCandidate } from './currentDexActivityDiscovery';
 
 type Transaction = NonNullable<Awaited<ReturnType<CurrentTransport['readTransaction']>>>;
-export type CurrentDexActivityMovement = Readonly<{ token: string; paid: bigint; received: bigint }>;
+type CurrentDexActivityMovement = Readonly<{ token: string; paid: bigint; received: bigint }>;
 export type CurrentDexActivityRow = Readonly<{
   core: string; hash: string; blockNumber: number; blockHash: string; timestamp: bigint; action: string; status: string;
   kind: 'action' | 'async-quote' | 'fast-quote' | 'async-funding' | 'fast-delivery' | 'async-delivery' | 'cancel' | 'recover';

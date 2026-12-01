@@ -33,7 +33,7 @@ import {
   type DirectChatV2IncomingDiscoveryStorage
 } from './directChatV2IncomingDiscovery';
 
-export type DirectChatV2HistoryBatch = Readonly<{
+type DirectChatV2HistoryBatch = Readonly<{
   appliedEntries: number;
   unavailableEntries: number;
   hasMore: boolean;

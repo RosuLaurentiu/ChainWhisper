@@ -195,6 +195,7 @@ import {
   type TradeOfferMessagePayload,
   trimReplyPreview,
 } from './lib/appShared';
+import { AppTooltip } from './shared/ui/AppTooltip';
 
 type AppProps = {
   initialAppHelpLaunchContext?: AppHelpLaunchContext | null;
@@ -638,6 +639,21 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
       setNetworkSwitching(false);
     }
   }, [getConnectedProvider, networkSwitching]);
+  // CW-179: the wallet uses another network. Ask it to use the App network; the App network does not change.
+  const handleSwitchWalletNetwork = useCallback(async () => {
+    const provider = getConnectedProvider();
+    if (!provider || networkSwitching) return;
+    setNetworkSwitching(true);
+    setWalletOnboardingError('');
+    try {
+      await ensureCotiNetwork(provider);
+      await refreshWalletState(provider);
+    } catch (switchError) {
+      setWalletOnboardingError(getProviderErrorMessage(switchError, `The wallet did not switch to ${COTI_NETWORK.shortName}.`));
+    } finally {
+      setNetworkSwitching(false);
+    }
+  }, [ensureCotiNetwork, getConnectedProvider, networkSwitching, refreshWalletState, setWalletOnboardingError]);
   const generatedGroupJoinCodeForContext = getGeneratedGroupJoinCodeForContext(
     generatedGroupJoinCode,
     activeGroupId,
@@ -4118,7 +4134,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
   const debugControl =
     // CW-097: the simulated incoming message is a development tool; the published App never shows it.
     import.meta.env.DEV && typeof window !== 'undefined' && window.location.search.includes('debug') ? (
-      <button
+      <AppTooltip text="Simulate incoming message (debug)"><button
         type="button"
         className="sound-toggle-btn"
         onClick={() => {
@@ -4136,11 +4152,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
             [key]: [...(messagesByContactRef.current[key] ?? []), msg] };
           setMessagesByContact(messagesByContactRef.current);
         }}
-        title="Simulate incoming message (debug)"
         style={{ marginLeft: 6 }}
       >
         {'\uD83E\uDDEA'}
-      </button>
+      </button></AppTooltip>
     ) : null;
   const mobileGroupActions = (
     <GroupActionControls
@@ -4345,6 +4360,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         setChatWalletMenuOpen(false);
         openCurrentAppHelp();
       }}
+      onSwitchWalletNetwork={() => {
+        setChatWalletMenuOpen(false);
+        void handleSwitchWalletNetwork();
+      }}
     />
   );
   const {
@@ -4363,6 +4382,14 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     injectedWalletOptions,
     isMobileLayout: isMobileNav,
     lastCopiedKey,
+    networkMismatch: walletUtilityNetworkMismatch,
+    networkName: COTI_NETWORK.shortName,
+    networkSwitching,
+    onOpenHelp: () => {
+      setChatWalletMenuOpen(false);
+      openCurrentAppHelp();
+    },
+    onSwitchNetwork: () => { void handleSwitchWalletNetwork(); },
     ownerAesReady,
     onAccountOnboarding: browserWalletSession && canUseAccountOnboarding(browserWalletSession)
       ? async () => {
@@ -4942,6 +4969,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
             {!isConnected ? (
               <ChatReadinessState
                 error={walletConnectionError}
+                onConnectWallet={() => {
+                  Promise.resolve(sharedWalletActions.connectBrowserWallet(preferredBrowserWalletId || undefined, { preparePrivacy: true }))
+                    .catch((connectError) => setWalletConnectionError(getProviderErrorMessage(connectError, 'Could not connect the selected wallet.')));
+                }}
                 onOpenHelp={() => openAppHelp({ origin: 'chat', reason: 'wallet-needed' })}
               />
             ) : chatPrivateDisplayReady && groupChatV2Runtime?.isCurrent() && activeGroupId !== null ? (
@@ -5063,6 +5094,8 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
               <DirectChatPanel
                 activeContact={activeContact!}
                 activeContactMeta={activeContactMeta}
+                lastCopiedKey={lastCopiedKey}
+                onCopyWithFeedback={copyWithFeedback}
                 isSelfChat={isSelfChat}
                 activeConversationHidden={activeConversationHidden}
                 activeConversationStateSyncPending={activeConversationStateSyncPending}
@@ -5283,6 +5316,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
           >
             <P2PTradingPage
               isMobileNav={isMobileNav}
+              dexMarketCandidate={dexAppScope.candidate}
               renderTradingHeader={p2pMarket => <TradingProductSwitch
                 activeProduct="p2p"
                 p2pMarket={p2pMarket}
@@ -5382,6 +5416,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
           >
             <TokenSwapPage
               pairs={PRIVACY_TOKEN_PAIRS}
+              onConnectWallet={() => {
+                Promise.resolve(sharedWalletActions.connectBrowserWallet(preferredBrowserWalletId || undefined, { preparePrivacy: true }))
+                  .catch((connectError) => setWalletConnectionError(getProviderErrorMessage(connectError, 'Could not connect the selected wallet.')));
+              }}
               selectedPair={selectedPrivacyPair}
               onPairChange={setSelectedPrivacyPairId}
               tokenSearch={privacyTokenSearch}

@@ -13,7 +13,6 @@ import useVirtualizedPrependScrollAnchor from '../../../shared/hooks/useVirtuali
 import { buildTradeTerminalPath } from '../../trading/hooks/useP2PTradeRoute';
 import {
   buildTradeSnapshotKey,
-  formatMessageTimestamp,
   getMessageDisplayText,
   parseTradeOfferMessagePayload,
   parseTradeResponseMessagePayload,
@@ -33,6 +32,9 @@ import {
 } from '../../../lib/linkedTradeContext';
 import { isSupportedDirectTradeV2Escrow } from '../../../lib/directTradeV2Deployment';
 import { getCounterOfferUnavailableReason } from '../../../lib/tradeCounterSupport';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
+import { formatMessageDay, formatMessageTime, isSameMessageDay } from '../../../lib/messageTime';
+import ChatMoreMenu from './ChatMoreMenu';
 
 type MessageReactionSummary = {
   emoji: string;
@@ -91,6 +93,8 @@ const getTradeReferenceSummary = (reference: TradeMessageReferencePayload): stri
 type DirectChatPanelProps = {
   activeContact: string;
   activeContactMeta?: Contact;
+  lastCopiedKey?: string | null;
+  onCopyWithFeedback?: (value: string, feedbackKey: string) => Promise<void>;
   isSelfChat: boolean;
   activeConversationHidden: boolean;
   activeConversationStateSyncPending: boolean;
@@ -199,6 +203,8 @@ type DirectChatPanelProps = {
 function DirectChatPanel({
   activeContact,
   activeContactMeta,
+  lastCopiedKey = null,
+  onCopyWithFeedback,
   isSelfChat,
   activeConversationHidden,
   activeConversationStateSyncPending,
@@ -314,9 +320,7 @@ function DirectChatPanel({
     [chatMessagesRef]
   );
   const activeContactName = activeContactMeta?.savedName?.trim() || activeContactMeta?.name?.trim();
-  const activeContactLabel = activeContactName
-    ? `${activeContactName} (${shortenAddress(activeContact)})`
-    : shortenAddress(activeContact);
+  const addressCopyKey = `chat-header:${activeContact.trim().toLowerCase()}`;
   useEffect(() => {
     setSavedNameInput(activeContactMeta?.savedName ?? '');
   }, [activeContact, activeContactMeta?.savedName]);
@@ -411,45 +415,22 @@ function DirectChatPanel({
   return (
     <div className="chat-shell">
       <div className="chat-header">
-        <strong>{isSelfChat ? `${activeContactLabel} (self)` : activeContactLabel}</strong>
+        <div className="chat-header-identity">
+          <strong>{activeContactName || shortenAddress(activeContact)}</strong>
+          {activeContactName ? <span className="chat-header-address">{shortenAddress(activeContact)}</span> : null}
+          {isSelfChat ? <span className="chat-header-state">You</span> : null}
+        </div>
         <div className="chat-header-actions">
-          {!isSelfChat ? (
-            <form
-              className="chat-contact-name-editor"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (savingContactName) return;
-                setSavingContactName(true);
-                void onSaveContactName(savedNameInput).finally(() => setSavingContactName(false));
-              }}
-            >
-              <input
-                value={savedNameInput}
-                onChange={(event) => setSavedNameInput(event.currentTarget.value)}
-                maxLength={32}
-                placeholder="Saved as"
-                aria-label="Private saved contact name"
-                disabled={savingContactName || walletPromptSensitiveActionsDisabled}
-              />
-              <button
-                type="submit"
-                className="contact"
-                disabled={savingContactName || walletPromptSensitiveActionsDisabled}
-                title="Save a private name for this contact"
-              >
-                {savingContactName ? 'Saving...' : 'Save as'}
-              </button>
-            </form>
-          ) : null}
           {pendingTradeAgentRetry ? (
-            <span
-              className="chat-header-state"
-              role="status"
-              aria-live="polite"
-              title="Reopen the original message or linked order to retry the paid Agent request without another WISP transfer."
-            >
-              Agent retry ready
-            </span>
+            <AppTooltip text="Reopen the original message or linked order to retry the paid Agent request without another WISP transfer.">
+              <span
+                className="chat-header-state"
+                role="status"
+                aria-live="polite"
+              >
+                Agent retry ready
+              </span>
+            </AppTooltip>
           ) : null}
           {activeConversationHidden ? (
             <span className="chat-header-state">Hidden</span>
@@ -459,49 +440,92 @@ function DirectChatPanel({
               <span className="inline-spinner" aria-hidden="true" />
             </span>
           ) : null}
-          {!isSelfChat ? (
-            <button
-              type="button"
-              className="contact"
-              onClick={onToggleConversationHidden}
-              disabled={activeConversationStateSyncPending || walletPromptSensitiveActionsDisabled}
-              title={
-                walletPromptSensitiveActionsDisabled
-                  ? walletPromptSensitiveActionsTitle
-                  : activeConversationStateSyncPending
-                  ? 'Waiting for confirmation...'
-                  : activeConversationHidden
-                    ? 'Unhide conversation'
-                    : 'Hide conversation'
-              }
-            >
-              {activeConversationStateSyncPending ? 'Saving...' : activeConversationHidden ? 'Unhide' : 'Hide'}
-            </button>
-          ) : null}
           {pendingNativeCreditLabel ? (
-            <button
+            <AppTooltip text="Claim native COTI tips sent to you in Direct Chat"><button
               type="button"
               className="contact"
               onClick={onWithdrawNativeCredit}
               disabled={withdrawingNativeCredit}
-              title="Claim native COTI tips sent to you in Direct Chat"
             >
               {withdrawingNativeCredit
                 ? 'Claiming tips...'
                 : `Claim ${pendingNativeCreditLabel}`}
-            </button>
+            </button></AppTooltip>
           ) : null}
-          {directChatV2KeyRotationEnabled && !isSelfChat ? (
-            <button
-              type="button"
-              className="contact"
-              onClick={onRotateDirectChatV2Key}
-              disabled={rotatingDirectChatV2Key}
-              title="Rotate the conversation encryption key. Existing messages remain readable."
-            >
-              {rotatingDirectChatV2Key ? 'Rotating key...' : 'Rotate key'}
-            </button>
-          ) : null}
+          <ChatMoreMenu label="Conversation actions" className="chat-header-menu">
+            {onCopyWithFeedback ? (
+              <button
+                type="button"
+                className="contact chat-more-menu-item"
+                onClick={() => {
+                  onCopyWithFeedback(activeContact, addressCopyKey).catch(() => {});
+                }}
+              >
+                {lastCopiedKey === addressCopyKey ? 'Address copied' : 'Copy address'}
+              </button>
+            ) : null}
+            {!isSelfChat ? (<>
+              <form
+                className="chat-contact-name-editor"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (savingContactName) return;
+                  setSavingContactName(true);
+                  void onSaveContactName(savedNameInput).finally(() => setSavingContactName(false));
+                }}
+              >
+                <label className="chat-more-menu-label" htmlFor="chat-saved-contact-name">Saved name (private)</label>
+                <div className="chat-more-menu-field">
+                  <input
+                    id="chat-saved-contact-name"
+                    value={savedNameInput}
+                    onChange={(event) => setSavedNameInput(event.currentTarget.value)}
+                    maxLength={32}
+                    placeholder="Saved as"
+                    aria-label="Private saved contact name"
+                    disabled={savingContactName || walletPromptSensitiveActionsDisabled}
+                  />
+                  <button
+                    type="submit"
+                    className="contact"
+                    disabled={savingContactName || walletPromptSensitiveActionsDisabled}
+                  >
+                    {savingContactName ? 'Saving...' : 'Save'}
+                  </button>
+                </div>
+              </form>
+              <AppTooltip text={
+                  walletPromptSensitiveActionsDisabled
+                    ? walletPromptSensitiveActionsTitle
+                    : activeConversationStateSyncPending
+                    ? 'Waiting for confirmation...'
+                    : undefined
+                }>
+                <button
+                  type="button"
+                  className="contact chat-more-menu-item"
+                  onClick={onToggleConversationHidden}
+                  disabled={activeConversationStateSyncPending || walletPromptSensitiveActionsDisabled}
+                >
+                  {activeConversationStateSyncPending
+                    ? 'Saving...'
+                    : activeConversationHidden ? 'Unhide conversation' : 'Hide conversation'}
+                </button>
+              </AppTooltip>
+              {directChatV2KeyRotationEnabled ? (
+                <AppTooltip text="Rotate the conversation encryption key. Existing messages remain readable.">
+                  <button
+                    type="button"
+                    className="contact chat-more-menu-item"
+                    onClick={onRotateDirectChatV2Key}
+                    disabled={rotatingDirectChatV2Key}
+                  >
+                    {rotatingDirectChatV2Key ? 'Rotating key...' : 'Rotate key'}
+                  </button>
+                </AppTooltip>
+              ) : null}
+            </>) : null}
+          </ChatMoreMenu>
         </div>
       </div>
 
@@ -592,6 +616,9 @@ function DirectChatPanel({
             });
             const chatReactionV1Allowed = chatReactionsV1Enabled &&
               Boolean(message.directV2);
+            const previousMessage = virtualItem.index > 0 ? renderableMessages[virtualItem.index - 1] : undefined;
+            const messageDayLabel = formatMessageDay(message.timestamp);
+            const showDayLine = Boolean(messageDayLabel) && (!previousMessage || !isSameMessageDay(previousMessage.timestamp, message.timestamp));
 
             return (
               <div
@@ -606,6 +633,11 @@ function DirectChatPanel({
                 className={message.direction === 'outgoing' ? 'message-row outgoing' : 'message-row incoming'}
                 style={{ transform: `translateY(${virtualItem.start}px)` }}
               >
+                {showDayLine ? (
+                  <div className="message-day" role="separator" aria-label={messageDayLabel}>
+                    <span>{messageDayLabel}</span>
+                  </div>
+                ) : null}
                 <div
                   className={
                     highlightedMessageId === message.id
@@ -656,7 +688,7 @@ function DirectChatPanel({
                     onReplyToMessage={onReplyToMessage}
                   />
                   {hasDirectMessageReplyReference(message) ? (
-                    <button
+                    <AppTooltip text="Go to replied message"><button
                       type="button"
                       className="message-reply"
                       onClick={() =>
@@ -669,24 +701,22 @@ function DirectChatPanel({
                           message.replyToLogIndex
                         )
                       }
-                      title="Go to replied message"
                       aria-label={`Go to replied message: ${getReplyReferenceFallbackLabel(message)}`}
                     >
                       {'\u21AA'} {getReplyReferenceFallbackLabel(message)}
-                    </button>
+                    </button></AppTooltip>
                   ) : null}
                   {message.tradeReference ? (
-                    <button
+                    <AppTooltip text="Open order"><button
                       type="button"
                       className="message-trade-reference"
                       onClick={() => onOpenTradeTerminalPath(message.tradeReference!.terminalPath)}
-                      title="Open order"
                       aria-label={`Open ${getTradeReferenceLabel(message.tradeReference)} order`}
                     >
                       <span className="message-trade-reference-kicker">Trade</span>
                       <strong>{getTradeReferenceLabel(message.tradeReference)}</strong>
                       <span>{getTradeReferenceSummary(message.tradeReference)}</span>
-                    </button>
+                    </button></AppTooltip>
                   ) : null}
                   {parsedTradeOffer ? (
                     (() => {
@@ -772,8 +802,11 @@ function DirectChatPanel({
                   {messageReactions.length > 0 ? (
                     <div className="message-reactions">
                       {messageReactions.map((reaction) => (
-                        <button
-                          key={`${message.id}-${reaction.emoji}`}
+                        <AppTooltip key={`${message.id}-${reaction.emoji}`} text={
+                            walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed
+                              ? walletPromptSensitiveActionsTitle
+                              : undefined
+                          }><button
                           type="button"
                           className={reaction.reactedByMe ? 'message-reaction-chip active' : 'message-reaction-chip'}
                           onClick={() => {
@@ -785,18 +818,13 @@ function DirectChatPanel({
                             reaction.reactedByMe ||
                             (walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed)
                           }
-                          title={
-                            walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed
-                              ? walletPromptSensitiveActionsTitle
-                              : undefined
-                          }
                           aria-label={`${reaction.reactedByMe ? 'Your reaction' : 'Reaction'} ${reaction.emoji}, ${
                             reaction.count
                           } ${reaction.count === 1 ? 'reaction' : 'reactions'}`}
                         >
                           <span>{reaction.emoji}</span>
                           <span>{reaction.count}</span>
-                        </button>
+                        </button></AppTooltip>
                       ))}
                     </div>
                   ) : null}
@@ -806,7 +834,7 @@ function DirectChatPanel({
                         <span className="message-account-badge">Owner wallet</span>
                       ) : null}
                       {message.timestamp ? (
-                        <span className="message-time">{formatMessageTimestamp(message.timestamp)}</span>
+                        <span className="message-time">{formatMessageTime(message.timestamp)}</span>
                       ) : null}
                       {deliveryLabel ? (
                         <span

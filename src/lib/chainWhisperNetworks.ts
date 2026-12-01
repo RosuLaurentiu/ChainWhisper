@@ -1,7 +1,7 @@
 export const CHAINWHISPER_NETWORK_STORAGE_KEY = 'chainwhisper:network:v1';
 
 export type ChainWhisperActiveNetworkId = 'coti-mainnet' | 'coti-testnet';
-export type ChainWhisperNetworkId =
+type ChainWhisperNetworkId =
   | ChainWhisperActiveNetworkId
   | 'ethereum-coming-soon'
   | 'avalanche-coming-soon';
@@ -88,7 +88,7 @@ export const CHAINWHISPER_NETWORK_OPTIONS: readonly ChainWhisperNetworkOption[] 
   })
 ]);
 
-export const isChainWhisperActiveNetworkId = (
+const isChainWhisperActiveNetworkId = (
   value: unknown
 ): value is ChainWhisperActiveNetworkId =>
   value === 'coti-mainnet' || value === 'coti-testnet';

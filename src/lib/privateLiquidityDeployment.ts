@@ -15,16 +15,16 @@ export const PRIVATE_LIQUIDITY_ENV_KEYS = Object.freeze({
   rpcUrl: 'VITE_CHAINWHISPER_PRIVATE_LIQUIDITY_V1_RPC_URL'
 } as const);
 
-export type InactivePrivateLiquidityDeploymentConfig = Readonly<{
+type InactivePrivateLiquidityDeploymentConfig = Readonly<{
   status: 'inactive';
 }>;
 
-export type InvalidPrivateLiquidityDeploymentConfig = Readonly<{
+type InvalidPrivateLiquidityDeploymentConfig = Readonly<{
   status: 'invalid';
   error: string;
 }>;
 
-export type ActivePrivateLiquidityDeploymentConfig = Readonly<{
+type ActivePrivateLiquidityDeploymentConfig = Readonly<{
   status: 'active';
   manifest: PrivateLiquidityManifestInput & Readonly<{
     chainId: string;

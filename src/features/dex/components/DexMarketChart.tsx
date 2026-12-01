@@ -1,9 +1,10 @@
-import { Maximize2, Minimize2, RefreshCw } from 'lucide-react';
+import { Maximize2, Minimize2, RefreshCw, Table2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { buildPrivateLiquidityDailyPriceDemoSeries } from '../../../lib/privateLiquidityDailyPrice';
 import { isVerifiedCurrentDexDailyPrice, currentDexDailyPricePairOrientation, type CurrentDexDailyPriceView } from '../../../lib/currentDexDailyPrice';
 import { isVerifiedCurrentDexMarketReference, type CurrentDexMarketReference } from '../../../lib/currentDexMarketReference';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 const DAY = 86_400;
 const PREVIEW_ENDING_DAY = BigInt(Math.floor(Date.now()/86_400_000)-1);
@@ -114,6 +115,7 @@ export default function DexMarketChart({baseSymbol='BCN',quoteSymbol='HBR',histo
   const [range,setRange]=useState<(typeof RANGES)[number]['label']>('30D');
   const [expanded,setExpanded]=useState(false);
   const [previewSelected,setPreviewSelected]=useState(false);
+  const [dataOpen,setDataOpen]=useState(false);
   const orientation=(history.status==='ready'||history.status==='empty')
     ?currentDexDailyPricePairOrientation(history.snapshot.manifest.symbols,[baseSymbol,quoteSymbol]):0;
   const accepted=(history.status==='ready'||history.status==='empty')&&isVerifiedCurrentDexDailyPrice(history.snapshot)
@@ -158,6 +160,7 @@ export default function DexMarketChart({baseSymbol='BCN',quoteSymbol='HBR',histo
   const padding=Math.max((maximum-minimum)*0.1,Math.abs(maximum)*0.005,0.000001);
   const ratioLabel=priceDisplayInverted?`${baseSymbol}/${quoteSymbol}`:`${quoteSymbol}/${baseSymbol}`;
   const message=stateMessage(view);
+  const dataLabel=historySlots.length?preview?'Preview data':'Price data':'Chart details';
   const currentNotice=live&&!live.recorded?null:snapshot?.currentReference==='stale'?'Current reference is stale. Saved samples keep their original times.'
     :snapshot?.currentReference==='suppressed-or-changed'?'Current reference is unavailable: suppressed or source changed.'
       :snapshot?.currentReference==='unobserved'?'No current reference has been sampled.':null;
@@ -171,17 +174,17 @@ export default function DexMarketChart({baseSymbol='BCN',quoteSymbol='HBR',histo
       if(next){event.preventDefault();next.focus();}
     }}>
     <header><div className="dex-market-chart-legend" aria-label="Chart legend">
-      {showMarketSeries?<span className="candle-up">{preview?'Preview candles':completedMode?'Completed days':'Daily prices'}</span>:null}
+      {showMarketSeries?<span className="candle-up">{preview?'Preview candles':'Daily prices'}</span>:null}
       {limitPrice===undefined?null:<span className="limit"><i />{limitLabel??`Your limit / ${formatPrice(limitPrice)}`}</span>}
       {rangeLower===undefined||rangeUpper===undefined?null:<span className="range"><i />Active range</span>}
       {recurringBuyPrice===undefined?null:<span className={`recurring-${recurringBuySide}`}><i />{recurringBuyLabel??'Buy order'}</span>}
       {recurringSellPrice===undefined?null:<span className={`recurring-${recurringSellSide}`}><i />{recurringSellLabel??'Sell order'}</span>}
-      {latest?<small>{`${preview?'Preview':'Last sample'} ${formatPrice(latest.price)} ${ratioLabel}`}</small>:!showMarketSeries?<small>Two exact prices</small>:null}
-      {live?<small title={live.recorded?`${formatTime(live.timestamp)} UTC · last recorded Pool price · the current price is not verified · not a saved daily record`
-        :`${formatTime(live.timestamp)} UTC · not a saved daily record`}>{`${live.recorded?'Last recorded':'Live'} ${formatPrice(live.price)} ${ratioLabel}`}</small>:null}
+      {/* CW-181: the Trading bar shows the Pool price. The chart header keeps its prices for screen readers only. */}
+      {latest?<small className="sr-only">{`${preview?'Preview':completedMode?'Last day':'Last sample'} ${formatPrice(latest.price)} ${ratioLabel}`}</small>:!showMarketSeries?<small>Two exact prices</small>:null}
+      {live?<small className="sr-only">{`${live.recorded?'Last recorded':'Live'} ${formatPrice(live.price)} ${ratioLabel}`}</small>:null}
     </div><div className="dex-market-chart-actions"><div role="group" aria-label="Chart period">
       {RANGES.map(option=><button key={option.label} type="button" aria-pressed={range===option.label} className={range===option.label?'active':undefined} onClick={()=>setRange(option.label)}>{option.label}</button>)}
-    </div>{showMarketSeries&&onHistoryRefresh&&view.status!=='unconfigured'?<button type="button" aria-label="Refresh daily history" title="Refresh daily history" disabled={view.status==='loading'} onClick={onHistoryRefresh}><RefreshCw size={18} aria-hidden="true"/></button>:null}<button type="button" className="dex-market-chart-expand" aria-label={expanded?'Close expanded chart':'Expand chart'} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+    </div>{showMarketSeries?<AppTooltip text={dataLabel}><button type="button" aria-label={dataLabel} aria-expanded={dataOpen} onClick={()=>setDataOpen(v=>!v)}><Table2 size={18} aria-hidden="true"/></button></AppTooltip>:null}{showMarketSeries&&onHistoryRefresh&&view.status!=='unconfigured'?<AppTooltip text="Refresh daily history"><button type="button" aria-label="Refresh daily history" disabled={view.status==='loading'} onClick={onHistoryRefresh}><RefreshCw size={18} aria-hidden="true"/></button></AppTooltip>:null}<button type="button" className="dex-market-chart-expand" aria-label={expanded?'Close expanded chart':'Expand chart'} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       {expanded?<Minimize2 size={18} aria-hidden="true"/>:<Maximize2 size={18} aria-hidden="true"/>}</button></div></header>
     <div className="dex-market-chart-plot">
       {showMarketSeries&&chartData.length===0?<div className="dex-market-chart-empty"><strong>{message[0]}</strong></div>
@@ -199,21 +202,23 @@ export default function DexMarketChart({baseSymbol='BCN',quoteSymbol='HBR',histo
         {showMarketSeries?<Bar name={ratioLabel} dataKey={(point:Sample)=>point.body??[point.price,point.price]} barSize={14} shape={<CandleMark/>} activeBar={false} isAnimationActive={false}/>:null}
       </ComposedChart></ResponsiveContainer>}
     </div>
-    {showMarketSeries?<div className="dex-market-history-state" role="status">
+    {showMarketSeries&&(preview||illustrative&&!snapshot)?<div className="dex-market-history-state" role="status">
       {preview?<strong>Illustrative preview · not market data</strong>:null}
       {illustrative&&!snapshot?<button type="button" aria-pressed={preview} onClick={()=>setPreviewSelected(v=>!v)}>{preview?'Hide illustrative preview':'Show illustrative preview'}</button>:null}
-      <details><summary>Details</summary>{currentNotice?<p>{currentNotice}</p>:null}<p>{preview?'Preview never supplies Quote or settlement.':message[1]}</p>
+    </div>:null}
+    {/* CW-181: the chart notes and the data table open with the table control of the chart header. They take no row while closed. */}
+    {showMarketSeries?<div className="dex-market-history-data" role="region" aria-label={dataLabel} hidden={!dataOpen}>
+      <div className="dex-market-history-notes" role="status">{currentNotice?<p>{currentNotice}</p>:null}<p>{preview?'Preview never supplies Quote or settlement.':message[1]}</p>
         {visible.length?<p>{completedMode?'Each completed UTC day uses its last verified price. Hover to see the actual observation times.':'Each bar connects two samples. Hover to see their UTC times.'}</p>:null}
         {live?<p>{live.recorded?'The current UTC day shows the last recorded Pool price; the current price is not verified. It is not a saved daily record.'
           :'The current UTC day updates from the live price; it is not a saved daily record.'} A single observation is a flat mark.</p>:null}
         {carryPoints.length?<p>Dotted marks carry the previous price across missing days. They do not prove the price was unchanged.</p>:null}
         {snapshot?<p>{visible.length} {completedMode?'verified':'saved'} days · {gaps.length} days without data · block {snapshot.atBlock.number}. The chart shows at most 32 days.</p>:null}
-      </details>
-    </div>:null}
-    {showMarketSeries&&historySlots.length?<details className="dex-market-history-data"><summary>{preview?'Preview data':'Price data'}</summary><table>
+      </div>
+      {historySlots.length?<table>
       <caption>{ratioLabel} · {preview?'illustrative preview':completedMode?'last verified observation per completed UTC day':'one saved sample per UTC day; missing days are gaps'}.</caption>
       <thead><tr><th scope="col">UTC day</th><th scope="col">Earlier sample</th><th scope="col">Earlier sample time UTC</th><th scope="col">{preview?'Displayed sample':completedMode?'Last verified price':'Saved sample'}</th><th scope="col">Sample time UTC</th>{preview?null:<th scope="col">Source blocks</th>}{preview||completedMode?null:<th scope="col">Record time UTC / block</th>}</tr></thead>
       <tbody>{historySlots.map(slot=>{const point=visible.find(p=>p.day===slot.day);return <tr key={slot.day}><td>{formatDay(Number(slot.day)*DAY)}</td><td>{point?.openingPrice===undefined?'—':formatPrice(point.openingPrice)}</td><td>{point?.openingTimestamp===undefined?'—':formatTime(point.openingTimestamp)}</td><td>{point?formatPrice(point.price):'Gap — no sample'}</td><td>{point?formatTime(point.timestamp):'—'}</td>{preview?null:<td>{point?`${point.openingSourceBlock??'—'} / ${point.sourceBlock}`:'—'}</td>}{preview||completedMode?null:<td>{point?.recordedAt?`${formatTime(Number(point.recordedAt))} / ${point.recordBlock}`:'—'}</td>}</tr>;})}</tbody>
-    </table></details>:null}
+    </table>:null}</div>:null}
   </section>;
 }

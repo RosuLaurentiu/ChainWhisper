@@ -57,7 +57,7 @@ function renderSidebar(overrides: Partial<ComponentProps<typeof ContactsSidebar>
 describe('ContactsSidebar group discovery status', () => {
   it('uses Refresh as the only discovery control', () => {
     const markup = renderSidebar({ hasOlderContacts: true, hasOlderGroups: true });
-    expect(markup.match(/>Refresh<\/button>/g)).toHaveLength(1);
+    expect(markup.match(/aria-label="Refresh"/g)).toHaveLength(1);
     expect(markup).not.toContain('Refresh Direct conversations');
     expect(markup).not.toContain('Load older conversations');
     expect(markup).not.toContain('Load older groups');
@@ -190,3 +190,104 @@ describe('ContactsSidebar Direct discovery status', () => {
   });
 });
 
+describe('ContactsSidebar compact layout (CW-198)', () => {
+  const peer = `0x${'3'.repeat(40)}`;
+  const withUnread = {
+    directDiscoveryState: 'ready' as const,
+    visibleSortedContacts: [{ address: peer, name: 'bob.trades' }],
+    messagesByContact: { [peer]: [{ id: 'm1' }] },
+    unreadMap: { [peer]: true },
+    hiddenContactsCount: 2
+  } as unknown as Partial<ComponentProps<typeof ContactsSidebar>>;
+
+  it('puts the main actions in one toolbar and the rare actions in the settings menu', () => {
+    const markup = renderSidebar(withUnread);
+    const toolbar = markup.slice(markup.indexOf('class="contacts-toolbar"'), markup.indexOf('contact-profile-card-contacts'));
+    expect(toolbar).toContain('>New chat<');
+    expect(toolbar).toContain('aria-label="Refresh"');
+    expect(toolbar).toContain('aria-label="Chat settings"');
+    expect(toolbar).toContain('aria-label="Name"');
+    expect(toolbar).toContain('>Mark all as read<');
+    expect(toolbar).toContain('>Hidden chats (2)<');
+  });
+
+  it('marks an unread conversation with text and does not copy from the row', () => {
+    const markup = renderSidebar(withUnread);
+    expect(markup).toContain('aria-label="Unread messages">New<');
+    expect(markup).not.toContain('Hide conversation');
+    expect(markup).toContain('class="contact-address">0x3333');
+    expect(markup).not.toContain('contact-copy');
+    expect(renderSidebar({ ...withUnread, unreadMap: {} })).not.toContain('contact-unread-mark');
+  });
+
+  it('gives a visible way back from the hidden chats view', () => {
+    const markup = renderSidebar({ ...withUnread, showHiddenContacts: true });
+    expect(markup).toContain('class="contact contacts-panel-back"');
+    expect(markup).toContain('>Hidden chats<');
+    expect(renderSidebar(withUnread)).not.toContain('contacts-panel-back');
+  });
+
+  it('shows a group invite and a group row without abbreviations', () => {
+    const markup = renderSidebar({
+      groupDiscoveryState: 'ready',
+      sortedGroupInvites: [{ groupId: 11, title: 'OTC desk', isPrivate: true, inviter: peer, expiresAt: 0 }],
+      sortedGroups: [{ id: 7, title: 'BCN traders', isPrivate: false, memberCount: 1, lastTimestamp: 0, admin: '0xowner', createdAt: 0, members: [], lastBlock: 0 }],
+      unreadGroupMap: { '7': true },
+      messagesByGroup: { '7': [{ id: 'g1' }] }
+    } as unknown as Partial<ComponentProps<typeof ContactsSidebar>>);
+    expect(markup).toContain('From 0x3333');
+    expect(markup).toContain('>Accept<');
+    expect(markup).toContain('>Decline<');
+    expect(markup).toContain('1 member');
+    expect(markup).not.toContain('M: 1');
+    expect(markup).toContain('aria-label="Unread group messages">New<');
+  });
+});
+
+describe('ContactsSidebar row preview (CW-198)', () => {
+  const peer = `0x${'4'.repeat(40)}`;
+  const now = Math.floor(Date.now() / 1000);
+  const base = { directDiscoveryState: 'ready' as const, groupDiscoveryState: 'ready' as const };
+
+  it('shows the last message and its time, and skips a reaction', () => {
+    const markup = renderSidebar({
+      ...base,
+      visibleSortedContacts: [{ address: peer, savedName: 'Dana' }],
+      messagesByContact: {
+        [peer]: [
+          { id: 'm1', direction: 'incoming', text: 'First line', timestamp: now - 120 },
+          { id: 'm2', direction: 'outgoing', text: 'I send it now.', timestamp: now - 60 },
+          { id: 'm3', direction: 'incoming', text: '', reactionEmoji: '+', timestamp: now - 30 }
+        ]
+      }
+    } as unknown as Partial<ComponentProps<typeof ContactsSidebar>>);
+    expect(markup).toContain('class="contact-preview">You: I send it now.<');
+    expect(markup).toContain('class="contact-row-time"');
+    expect(markup).not.toContain('class="contact-address"');
+  });
+
+  it('shows no private text while privacy is locked', () => {
+    const markup = renderSidebar({
+      ...base,
+      hasAesReady: false,
+      visibleSortedContacts: [{ address: peer, savedName: 'Dana' }],
+      messagesByContact: { [peer]: [{ id: 'm1', direction: 'incoming', text: 'Secret line', timestamp: now }] }
+    } as unknown as Partial<ComponentProps<typeof ContactsSidebar>>);
+    expect(markup).not.toContain('Secret line');
+    expect(markup).not.toContain('Dana');
+  });
+
+  it('shows the last group message in place of the member count, and names the invites', () => {
+    const group = { id: 7, title: 'BCN traders', isPrivate: false, memberCount: 3, lastTimestamp: now, admin: '0xowner', createdAt: 0, members: [], lastBlock: 0 };
+    const markup = renderSidebar({
+      ...base,
+      sortedGroups: [group],
+      messagesByGroup: { '7': [{ id: 'g1', direction: 'incoming', text: 'Pool price moved.', timestamp: now }] },
+      sortedGroupInvites: [{ groupId: 11, title: 'OTC desk', isPrivate: true, inviter: peer, expiresAt: 0 }]
+    } as unknown as Partial<ComponentProps<typeof ContactsSidebar>>);
+    expect(markup).toContain('class="contact-preview">Pool price moved.<');
+    expect(markup).not.toContain('3 members');
+    expect(markup).toContain('>Group invites (1)<');
+    expect(markup).not.toContain('>Invites<');
+  });
+});

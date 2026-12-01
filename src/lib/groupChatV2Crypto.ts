@@ -2,7 +2,7 @@ import { AbiCoder, getAddress, keccak256, toUtf8Bytes } from '@coti-io/coti-ethe
 import { bytesToHex, hexToBytes, TEXT_DECODER, TEXT_ENCODER, toArrayBuffer } from './byteEncoding';
 import { getSecureWebCrypto } from './appShared/parsers';
 
-export const GROUP_CHAT_V2_PROTOCOL_VERSION = 2n;
+const GROUP_CHAT_V2_PROTOCOL_VERSION = 2n;
 export const GROUP_CHAT_V2_MIN_CIPHERTEXT_BYTES = 16;
 export const GROUP_CHAT_V2_MAX_CIPHERTEXT_BYTES = 4_096;
 export const GROUP_CHAT_V2_NONCE_BYTES = 12;
@@ -20,7 +20,7 @@ const ABI_CODER = AbiCoder.defaultAbiCoder();
 
 export type GroupChatV2Seed = Readonly<{ value: bigint }>;
 
-export type GroupChatV2EpochContext = Readonly<{
+type GroupChatV2EpochContext = Readonly<{
   chainId: bigint;
   contractAddress: string;
   groupId: bigint;

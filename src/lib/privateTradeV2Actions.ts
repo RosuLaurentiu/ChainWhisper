@@ -15,7 +15,9 @@ import {
 } from './tradeHistoryV2Chain';
 import {
   assertOwnerTradeV2CapabilityCurrent,
+  afterOwnerTradeV2Send,
   assertOwnerTradeV2CapabilitySnapshotCurrent,
+  sendOwnerTradeV2Transaction,
   getOwnerTradeV2CapabilityBinding,
   getOwnerTradeV2ReadRunner,
   waitForOwnerTradeV2Receipt,
@@ -46,19 +48,19 @@ const UINT128_MAX = (1n << 128n) - 1n;
 const UINT256_MAX = (1n << 256n) - 1n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type PrivateTradeV2Asset = Readonly<{
+type PrivateTradeV2Asset = Readonly<{
   assetType: PrivateTradeV2AssetType;
   token?: string;
   amount: bigint | number | string;
 }>;
 
-export type PrivateTradeV2FillPolicy = Readonly<{
+type PrivateTradeV2FillPolicy = Readonly<{
   partialFillsAllowed: boolean;
   minPartialFillBps: bigint | number | string;
   maxFills: bigint | number | string;
 }>;
 
-export type PrivateTradeV2FillTerms =
+type PrivateTradeV2FillTerms =
   | Readonly<{ mode: 'fully-private'; maxRequestAmount: bigint | number | string; minOfferAmount: bigint | number | string }>
   | Readonly<{ mode: 'private-offer-public-request'; publicRequestAmount: bigint | number | string; minPrivateOfferAmount: bigint | number | string }>
   | Readonly<{ mode: 'public-offer-private-request'; publicOfferAmount: bigint | number | string; maxPrivateRequestAmount: bigint | number | string }>;
@@ -96,7 +98,7 @@ export type PrivateTradeV2AccountSnapshot = Readonly<{
   totalRequestAmount: string; remainingOfferAmount: string;
 }>;
 
-export type PrivateTradeV2OrderIdPage = Readonly<{
+type PrivateTradeV2OrderIdPage = Readonly<{
   orderIds: readonly string[];
   nextOffset: string;
 }>;
@@ -107,7 +109,7 @@ type Transaction = Readonly<{
 }>;
 
 declare const PRIVATE_SUBMISSION_BRAND: unique symbol;
-export type PrivateTradeV2Submission = Readonly<{
+type PrivateTradeV2Submission = Readonly<{
   action: PrivateTradeV2Action['kind']; submittedTransactionHash: string; transaction: Transaction;
   readonly [PRIVATE_SUBMISSION_BRAND]: true;
 }>;
@@ -197,7 +199,7 @@ const userCiphertext = (value: unknown, label: string) => {
   return { ciphertextHigh: uint(user.ciphertextHigh ?? user[0], `${label} high`), ciphertextLow: uint(user.ciphertextLow ?? user[1], `${label} low`) };
 };
 
-export const readPrivateTradeV2OrderView = async ({ capability, deployment, orderId }: {
+const readPrivateTradeV2OrderView = async ({ capability, deployment, orderId }: {
   capability: OwnerTradeV2MetaMaskCapability; deployment: AttestedTradeHistoryV2Deployment;
   orderId: bigint | number | string;
 }): Promise<PrivateTradeV2OrderView> => {
@@ -341,13 +343,17 @@ export const executePrivateTradeV2Action = async ({ capability, deployment, acti
   await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
   const data = ACTIONS.encodeFunctionData(intent.functionName, intent.args).toLowerCase(); const { Contract } = await loadCotiEthersModule();
   const contract = new Contract(deployment.contractAddress, PRIVATE_TRADE_V2_ACTION_ABI, binding.signer) as unknown as Record<string, unknown>; const write = contract[intent.functionName]; if (typeof write !== 'function') throw new Error('Private OTC action is unavailable.');
-  const raw = await (write as (...args: unknown[]) => Promise<unknown>)(...intent.args, ...(intent.value > 0n ? [{ value: intent.value }] : [])); await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
-  const transaction = normalizeTransaction(raw, { chainId: binding.chainId, from: binding.ownerAddress, to: deployment.contractAddress, data, value: intent.value }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  const raw = await sendOwnerTradeV2Transaction(() => (write as (...args: unknown[]) => Promise<unknown>)(...intent.args, ...(intent.value > 0n ? [{ value: intent.value }] : [])));
+  // The wallet has sent the transaction. A failure from here on is an unconfirmed send, not a failed action.
+  const transaction = await afterOwnerTradeV2Send(raw, async () => {
+    await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
+    return normalizeTransaction(raw, { chainId: binding.chainId, from: binding.ownerAddress, to: deployment.contractAddress, data, value: intent.value }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  });
   const submission = Object.freeze({ action: action.kind, submittedTransactionHash: transaction.hash, transaction }) as PrivateTradeV2Submission; SUBMISSIONS.set(submission, Object.freeze({ deployment, ownerAddress: binding.ownerAddress, expectedEvent: intent.expectedEvent, expectedOrderId: intent.expectedOrderId, expectedStatus: intent.expectedStatus }));
   return confirmPrivateTradeV2Action(submission);
 };
 
-export const confirmPrivateTradeV2Action = async (submission: PrivateTradeV2Submission): Promise<ConfirmedPrivateTradeV2Action> => {
+const confirmPrivateTradeV2Action = async (submission: PrivateTradeV2Submission): Promise<ConfirmedPrivateTradeV2Action> => {
   const expected = submission && SUBMISSIONS.get(submission); if (!expected) throw new Error('Private OTC submission is not locally prepared.');
   let receiptValue: unknown; let transactionHash = submission.transaction.hash;
   try { receiptValue = await submission.transaction.wait(); } catch (error) { const replaced = error as Record<string, unknown> | null; if (!replaced || replaced.code !== 'TRANSACTION_REPLACED' || replaced.cancelled === true || replaced.reason === 'cancelled') throw error; const replacement = normalizeTransaction(replaced.replacement, submission.transaction); transactionHash = replacement.hash; receiptValue = replaced.receipt; }

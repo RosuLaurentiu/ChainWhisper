@@ -15,13 +15,13 @@ import type { issueCurrentDexPoolPositionCapability } from '../features/wallet/c
 import type { issueCurrentDexLimitCapability } from '../features/wallet/currentDexLimitCapability';
 import type { CurrentCheapDexCandidateKey } from './dexV2Deployment';
 
-export type WalletBrowserConnectOptions = {
+type WalletBrowserConnectOptions = {
   forceAccountPicker?: boolean;
   forceFreshPrivacy?: boolean;
   preparePrivacy?: boolean;
 };
 
-export type WalletSessionSignerOptions = {
+type WalletSessionSignerOptions = {
   refreshAes?: boolean;
 };
 
@@ -133,7 +133,7 @@ export const resolveTradingBrowserWalletState = ({
 
 export type WalletStatusTone = 'ready' | 'warning' | 'locked' | 'muted';
 
-export const normalizeWalletKey = (walletAddress: string): string => walletAddress.trim().toLowerCase();
+const normalizeWalletKey = (walletAddress: string): string => walletAddress.trim().toLowerCase();
 
 export const hasSessionAesKey = (
   walletAddress: string,

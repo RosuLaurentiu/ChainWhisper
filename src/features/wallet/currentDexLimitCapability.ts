@@ -318,7 +318,7 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
     }});
   }});
 export type CurrentLimitPrepared=NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof issueCurrentDexLimitCapability>>['prepareLimit']>>>;
-export type CurrentLimitVerifiedResult=MarketScope & Readonly<{positionId:bigint;sourceId:bigint;context:string;intent:CurrentLimitIntent;transactionHash:string}>;
+type CurrentLimitVerifiedResult=MarketScope & Readonly<{positionId:bigint;sourceId:bigint;context:string;intent:CurrentLimitIntent;transactionHash:string}>;
 export type CurrentLimitPreparedSnapshot=Omit<CurrentLimitPrepared,'phase'|'readResult'> & Readonly<{phase:'limit-snapshot';positionId:bigint;assertAuthority:(head:{number:bigint;hash:string})=>Promise<void>;readResult:(hash:string)=>Promise<CurrentLimitVerifiedResult|null>}>;
 export type CurrentLimitCreationResult=CurrentLimitVerifiedResult & Readonly<{
   prepareSnapshot:(confirm:()=>Promise<boolean>)=>Promise<CurrentLimitPreparedSnapshot|null>}>;

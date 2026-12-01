@@ -1,7 +1,16 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { ChevronDown, LoaderCircle, LockKeyhole, LockKeyholeOpen, RefreshCw, Wallet, X } from 'lucide-react';
+import { ChevronDown, LoaderCircle, LockKeyhole, LockKeyholeOpen, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import { resolveWalletStatusTone, type WalletStatusTone } from '../../../lib/walletSession';
 import { moveFocusWithin } from '../../../shared/components/a11y';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
+
+/** The wallet uses another network than the App. The control names this state and offers the switch (CW-179). */
+type WalletHeaderNetworkAction = {
+  label: string;
+  title: string;
+  busy?: boolean;
+  onSwitch: () => void;
+};
 
 type WalletHeaderPanelProps = {
   action?: ReactNode;
@@ -13,6 +22,7 @@ type WalletHeaderPanelProps = {
   menuBadgeCount?: number;
   menuWarning?: boolean;
   modeLabel: ReactNode;
+  networkAction?: WalletHeaderNetworkAction;
   onPrimaryAction: () => void;
   onToggleMenu: () => void;
   primaryAddon?: ReactNode;
@@ -23,7 +33,11 @@ type WalletHeaderPanelProps = {
   primaryMetaLabel?: string;
   statusActionDisabled?: boolean;
   statusActionLabel?: string;
+  /** The short word that the control shows next to the privacy icon, for example "Unlock". */
+  statusActionShortLabel?: string;
   statusActionTitle?: string;
+  /** Set while the privacy action runs, for example "Unlocking…". The control shows it with a spinner. */
+  statusBusyLabel?: string;
   statusLabel?: string;
   statusMessage?: string;
   statusTone?: WalletStatusTone;
@@ -41,6 +55,7 @@ export default function WalletHeaderPanel({
   menuBadgeCount = 0,
   menuWarning = false,
   modeLabel,
+  networkAction,
   onPrimaryAction,
   onToggleMenu,
   primaryAddon,
@@ -51,7 +66,9 @@ export default function WalletHeaderPanel({
   primaryMetaLabel,
   statusActionDisabled = false,
   statusActionLabel,
+  statusActionShortLabel,
   statusActionTitle,
+  statusBusyLabel,
   statusLabel,
   statusMessage,
   statusTone,
@@ -77,6 +94,13 @@ export default function WalletHeaderPanel({
         ? RefreshCw
         : LockKeyhole;
   const directPrivacyLabel = statusActionTitle ?? statusActionLabel ?? statusLabel ?? 'Privacy status';
+  // The word next to the state icon. A ready wallet needs no word: the green open lock is its state.
+  const privacySegmentLabel = statusBusyLabel ?? (hasStatusAction ? statusActionShortLabel : undefined);
+  const segmentLabelled = connected && Boolean(networkAction || privacySegmentLabel);
+  const closeMenuToTrigger = () => {
+    onToggleMenu();
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  };
   const statusIndicatorContent = (
     <>
       <i aria-hidden="true" />
@@ -117,45 +141,38 @@ export default function WalletHeaderPanel({
       ref={panelRef}
       className={`${busy ? 'p2p-wallet-panel wallet-header-panel is-wallet-busy' : 'p2p-wallet-panel wallet-header-panel'}${
         connected ? ' wallet-header-panel-connected' : ' wallet-header-panel-disconnected'
-      }`}
+      }${segmentLabelled ? ' wallet-header-panel-labelled' : ''}`}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && menuOpen) {
           event.preventDefault();
-          onToggleMenu();
-          window.requestAnimationFrame(() => triggerRef.current?.focus());
-          return;
-        }
-        if (menuOpen && menuRef.current?.contains(event.target as Node)) {
-          moveFocusWithin(event, {
-            orientation: 'vertical',
-            selector: '[role="menuitem"]:not(:disabled), button:not(:disabled), a[href]'
-          });
+          closeMenuToTrigger();
         }
       }}
     >
       <div className="p2p-wallet-status">
         <div className={hasStatusText ? 'p2p-wallet-identity' : 'p2p-wallet-identity no-status'}>
           <div className={primaryAddon ? 'p2p-wallet-primary-wrap has-addon' : 'p2p-wallet-primary-wrap'}>
-            <button
-              type="button"
-              className={primaryButtonClassName}
-              onClick={onPrimaryAction}
-              disabled={primaryDisabled}
-              title={primaryButtonTitle}
-              aria-label={primaryButtonTitle ?? primaryButtonLabel}
-              aria-busy={busy}
-            >
-              {busy ? (
-                <LoaderCircle
-                  className="p2p-wallet-primary-spinner"
-                  size={15}
-                  strokeWidth={2.25}
-                  aria-hidden="true"
-                />
-              ) : null}
-              <span>{primaryButtonLabel}</span>
-              {primaryMetaLabel ? <small aria-live="polite">{primaryMetaLabel}</small> : null}
-            </button>
+            <AppTooltip text={primaryButtonTitle}>
+              <button
+                type="button"
+                className={primaryButtonClassName}
+                onClick={onPrimaryAction}
+                disabled={primaryDisabled}
+                aria-label={primaryButtonTitle ?? primaryButtonLabel}
+                aria-busy={busy}
+              >
+                {busy ? (
+                  <LoaderCircle
+                    className="p2p-wallet-primary-spinner"
+                    size={15}
+                    strokeWidth={2.25}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span>{primaryButtonLabel}</span>
+                {primaryMetaLabel ? <small aria-live="polite">{primaryMetaLabel}</small> : null}
+              </button>
+            </AppTooltip>
             {primaryAddon ? <div className="p2p-wallet-primary-addon">{primaryAddon}</div> : null}
           </div>
           {hasStatusText ? (
@@ -168,16 +185,17 @@ export default function WalletHeaderPanel({
               {statusLabel ? (
                 <div className="p2p-wallet-status-row">
                   {hasStatusAction && !connected ? (
-                    <button
-                      type="button"
-                      className="p2p-wallet-status-indicator p2p-wallet-status-button"
-                      onClick={onStatusAction}
-                      disabled={statusActionDisabled}
-                      title={statusActionTitle}
-                      aria-label={statusActionTitle ?? statusActionLabel ?? statusLabel}
-                    >
-                      {statusIndicatorContent}
-                    </button>
+                    <AppTooltip text={statusActionTitle}>
+                      <button
+                        type="button"
+                        className="p2p-wallet-status-indicator p2p-wallet-status-button"
+                        onClick={onStatusAction}
+                        disabled={statusActionDisabled}
+                        aria-label={statusActionTitle ?? statusActionLabel ?? statusLabel}
+                      >
+                        {statusIndicatorContent}
+                      </button>
+                    </AppTooltip>
                   ) : (
                     <strong className="p2p-wallet-status-indicator">{statusIndicatorContent}</strong>
                   )}
@@ -186,24 +204,40 @@ export default function WalletHeaderPanel({
             </div>
           ) : null}
         </div>
-        {connected ? (
-          <button
+        {connected && networkAction ? (
+          <AppTooltip text={networkAction.title}><button
             type="button"
-            className={`p2p-wallet-privacy-direct p2p-wallet-privacy-${resolvedStatusTone}`}
-            onClick={onStatusAction}
-            disabled={!hasStatusAction || statusActionDisabled}
-            title={directPrivacyLabel}
-            aria-label={directPrivacyLabel}
-            aria-busy={busy && hasStatusAction}
+            className="p2p-wallet-privacy-direct p2p-wallet-state-network"
+            onClick={networkAction.onSwitch}
+            disabled={networkAction.busy}
+            aria-label={`${networkAction.label}. ${networkAction.title}`}
+            aria-busy={networkAction.busy}
           >
-            <StatusActionIcon size={17} strokeWidth={2.25} aria-hidden="true" />
-          </button>
+            {networkAction.busy
+              ? <LoaderCircle className="p2p-wallet-primary-spinner" size={15} strokeWidth={2.25} aria-hidden="true" />
+              : <TriangleAlert size={17} strokeWidth={2.25} aria-hidden="true" />}
+            <span className="p2p-wallet-state-label">{networkAction.busy ? 'Switching…' : networkAction.label}</span>
+          </button></AppTooltip>
+        ) : connected ? (
+          <AppTooltip text={statusBusyLabel ? undefined : directPrivacyLabel}><button
+            type="button"
+            className={`p2p-wallet-privacy-direct p2p-wallet-privacy-${resolvedStatusTone}${statusBusyLabel ? ' is-state-busy' : ''}`}
+            onClick={onStatusAction}
+            disabled={!hasStatusAction || statusActionDisabled || Boolean(statusBusyLabel)}
+            aria-label={statusBusyLabel ?? directPrivacyLabel}
+            aria-busy={Boolean(statusBusyLabel) || (busy && hasStatusAction)}
+          >
+            {statusBusyLabel
+              ? <LoaderCircle className="p2p-wallet-primary-spinner" size={15} strokeWidth={2.25} aria-hidden="true" />
+              : <StatusActionIcon size={17} strokeWidth={2.25} aria-hidden="true" />}
+            {privacySegmentLabel ? <span className="p2p-wallet-state-label">{privacySegmentLabel}</span> : null}
+          </button></AppTooltip>
         ) : null}
         {action ? <div className="p2p-wallet-status-actions">{action}</div> : null}
       </div>
 
       <div className="p2p-wallet-menu-wrap">
-        <button
+        <AppTooltip text={menuOpen ? undefined : `Open ${menuLabel} menu`}><button
           ref={triggerRef}
           type="button"
           className={menuOpen ? 'p2p-wallet-menu-trigger active' : 'p2p-wallet-menu-trigger'}
@@ -214,17 +248,13 @@ export default function WalletHeaderPanel({
           aria-controls={menuOpen ? menuId : undefined}
           aria-label={menuOpen ? `Close ${menuLabel} menu` : `Open ${menuLabel} menu`}
         >
-          {connected ? (
-            <ChevronDown className="p2p-wallet-menu-icon" size={18} strokeWidth={2.25} aria-hidden="true" />
-          ) : (
-            <Wallet className="p2p-wallet-menu-icon" size={18} strokeWidth={2} aria-hidden="true" />
-          )}
+          <ChevronDown className="p2p-wallet-menu-icon" size={18} strokeWidth={2.25} aria-hidden="true" />
           <span className="p2p-wallet-menu-label">{connected ? 'More' : menuLabel}</span>
           {connected && menuBadgeCount > 0 ? (
             <span className="p2p-wallet-menu-badge" aria-hidden="true">{Math.min(menuBadgeCount, 99)}</span>
           ) : null}
           {connected && menuWarning ? <span className="p2p-wallet-menu-warning" aria-hidden="true" /> : null}
-        </button>
+        </button></AppTooltip>
         {statusMessage && !menuOpen ? (
           <div className="wallet-header-status-alert" role="alert">
             <p>{statusMessage}</p>
@@ -236,7 +266,25 @@ export default function WalletHeaderPanel({
           </div>
         ) : null}
         {menuOpen ? (
-          <div ref={menuRef} id={menuId} className="p2p-wallet-menu" role="menu" aria-label={menuLabel}>
+          <div
+            ref={menuRef}
+            id={menuId}
+            className="p2p-wallet-menu"
+            role="menu"
+            aria-label={menuLabel}
+            onKeyDown={(event) => {
+              // Tab leaves the menu: close it and put focus back on its button. Arrow keys stay in the menu and wrap.
+              if (event.key === 'Tab') {
+                event.preventDefault();
+                closeMenuToTrigger();
+                return;
+              }
+              moveFocusWithin(event, {
+                orientation: 'vertical',
+                selector: '[role="menuitem"]:not(:disabled), button:not(:disabled), a[href]'
+              });
+            }}
+          >
             {menu}
           </div>
         ) : null}

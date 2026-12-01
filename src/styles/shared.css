@@ -22,6 +22,54 @@
   letter-spacing: -0.02em;
 }
 
+/* The one shared hint tooltip of AppTooltip (CW-165). ui-sdk places it in the browser top layer next to the
+   element that the pointer or the keyboard focus is on. The look follows the DEX chart tooltip. */
+.app-tooltip {
+  max-width: min(320px, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px 9px;
+  overflow: visible;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.36);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+/* A trigger with no hint text keeps its place in the page; its empty tooltip does not show. */
+.app-tooltip:empty {
+  display: none;
+}
+
+/* Full-screen layer of AppDialog (CW-160). ui-sdk shows it in the browser top layer as a popover. These values
+   remove the browser popover defaults, so the layer class that follows (modal-backdrop, image-lightbox-backdrop)
+   gives the same look as before. Keep this rule before those classes. */
+.app-dialog-surface {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline-style: none;
+  touch-action: auto;
+  -webkit-tap-highlight-color: inherit;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  gap: normal;
+  flex-direction: row;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -268,7 +316,7 @@
   text-align: center;
   gap: 0;
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .app-shell-trades,
@@ -341,7 +389,7 @@
     min-width: 0;
     justify-content: center;
     padding: 8px 10px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -429,7 +477,7 @@
   background: rgba(139, 92, 246, 0.1);
   color: #eee9ff;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -576,7 +624,7 @@
   border: 1px solid var(--border);
   background: var(--bg-elev-1);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   text-align: left;
   width: 100%;
   cursor: pointer;
@@ -600,7 +648,7 @@
   color: var(--text);
   border-radius: 999px;
   padding: 2px 7px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -821,7 +869,7 @@
   color: var(--text);
   border-radius: 6px;
   padding: 4px 8px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -1076,7 +1124,7 @@
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
   padding: 6px 9px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -1098,7 +1146,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1109,7 +1157,7 @@
   background: transparent;
   color: var(--muted);
   padding: 6px 10px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.15;
 }
@@ -1223,7 +1271,7 @@
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -1237,8 +1285,8 @@
   border-radius: 4px;
   box-shadow: none;
 }
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-current-side-toggle button { height: 44px; padding: 0 12px; border-color: transparent; font-size: .78rem; font-weight: 700; }
-:root body .app-shell :is(.dex-v2-review-button, .landing-action-btn-primary,
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-current-side-toggle button { height: 44px; padding: 0 12px; border-color: transparent; font-size: 0.75rem; font-weight: 700; }
+:root body .app-shell :is(.dex-v2-review-button,
   .privacy-locked-notice > button):hover:not(:disabled) {
   background: #8859d5;
   border-color: #a17bdf;

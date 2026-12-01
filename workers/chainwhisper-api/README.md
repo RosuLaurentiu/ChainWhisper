@@ -28,6 +28,13 @@ signing to that API.
 
 Swap quotes are deliberately limited to one complete visible public ChainWhisper order. Private liquidity, unlisted orders, and direct orders stay local to an authorized signer. If the bounded pair scan or any required order read cannot prove complete coverage, the endpoint refuses the quote instead of claiming a best order. The deployed Worker limits this expensive route to 12 requests per minute per connecting address.
 
+Rate limiter bindings (`ratelimits` in `wrangler.jsonc`), both keyed by the connecting address:
+
+- `QUOTE_RATE_LIMITER` — `POST /api/v1/quote/swap`, 12 requests per minute.
+- `READ_RATE_LIMITER` — the GET routes that read an upstream service: `status`, `orders`, `orders/{contract}/{localId}`, `market-reference`, `testnet/registry-v2`, `testnet/private-liquidity/pair` and `testnet/private-liquidity/daily-prices`; 120 requests per minute. A refused request gets `429 rate_limited`. The binding is optional: without it (tests, local runs) these routes are not limited.
+
+The Worker keeps each successful response of these GET routes in memory for the `max-age` of its `cache-control` header (5 to 30 seconds), keyed by method and full URL, at most 200 entries per isolate. A response from this cache makes no upstream call and does not count against `READ_RATE_LIMITER`. Error responses are not kept.
+
 The machine-readable contract is generated from `src/openapi.ts` and served at `GET /api/v1/openapi.json`.
 
 The V2 registry and Private Liquidity V2 routes are present in discovery but

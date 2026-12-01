@@ -1,6 +1,6 @@
-import TransactionSteps, { type StepState, type StepsOutcome, type TransactionStepsModel } from './TransactionSteps';
+import { TransactionStepBar, type StepState, type StepsOutcome, type TransactionStepsModel } from './TransactionSteps';
 
-/** CW-140.08: the Limit create flow on the shared step track. Presentation only; the workspace owns every action. */
+/** CW-140.08: the Limit create flow as steps. CW-183: shown as the compact step bar of the swap panel. Presentation only; the workspace owns every action. */
 export type CurrentLimitStepInput = Readonly<{
   /** The candidate offers the separate exact-allowance step. */
   approvalStep: boolean;
@@ -29,5 +29,5 @@ export function currentLimitStepsModel({ approvalStep, live, approved, created, 
 }
 
 export default function CurrentLimitSteps(props: CurrentLimitStepInput) {
-  return <TransactionSteps label="Limit steps" className="current-limit-steps" model={currentLimitStepsModel(props)} />;
+  return TransactionStepBar({ label: 'Limit steps', model: currentLimitStepsModel(props) });
 }

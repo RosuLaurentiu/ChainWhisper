@@ -47,10 +47,10 @@ export default function CurrentLimitFills({session,candidateKey,selectedPair,pos
   const price=(row:Page['fills'][number])=>base&&quote?formatCurrentDexAveragePrice({baseAmount:(row.soldToken.toLowerCase()===base.address.toLowerCase()?row.sold:row.received)*10n**BigInt(quote.decimals),
     quoteAmount:(row.soldToken.toLowerCase()===quote.address.toLowerCase()?row.sold:row.received)*10n**BigInt(base.decimals),baseToken:base.label,quoteToken:quote.label}):'Unavailable';
   return <section className="dex-owner-list" aria-label="Selected order fills" aria-busy={busy}>
-    <h3>Order fills</h3><p>Filled amounts are added to order proceeds. Claim proceeds to receive them in your wallet.</p>
+    <h3>Order fills</h3>
     <button type="button" disabled={!visible||!connected||!scope.privacyReady||busy} onClick={()=>{void load();}}>Refresh fills</button>
     {!scope.privacyReady?<p>Unlock privacy to read order fills.</p>:busy?<p role="status">Loading order fills…</p>:null}
-    {current?.state==='error'?<p role="alert">Could not load fills. {current.page?'Saved rows are stale; history is incomplete.':'Fill history is unavailable.'} Use Refresh fills to try again.</p>:null}
+    {current?.state==='error'?<p role="alert">Could not load fills. {current.page?'Saved rows are stale; history is incomplete.':'Fill history is unavailable.'}</p>:null}
     {current?.page?.fills.map(row=><div className="dex-owner-item" key={`${row.engine}:${row.record}`}>
       <time dateTime={new Date(Number(row.timestamp)*1000).toISOString()}>{new Date(Number(row.timestamp)*1000).toLocaleString()}</time>
       <dl className="dex-v2-current-facts"><div><dt>Sold</dt><dd>{formatDexCandidateTokenAmount(candidate,row.soldToken,row.sold)} {tokens.find(token=>token.address.toLowerCase()===row.soldToken.toLowerCase())?.label}</dd></div>

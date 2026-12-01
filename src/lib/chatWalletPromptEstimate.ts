@@ -1,6 +1,6 @@
 import { TEXT_ENCODER } from './appShared';
 
-export const CHAT_GC_MAX_SINGLE_MESSAGE_CELLS = 64;
+const CHAT_GC_MAX_SINGLE_MESSAGE_CELLS = 64;
 const CHAT_GC_CHUNK_PLAINTEXT_BYTES = 16;
 
 export const splitUtf8SafeChunks = (value: string, maxBytes = CHAT_GC_CHUNK_PLAINTEXT_BYTES): string[] => {
@@ -37,8 +37,7 @@ export const splitUtf8SafeChunks = (value: string, maxBytes = CHAT_GC_CHUNK_PLAI
   return chunks.length > 0 ? chunks : [''];
 };
 
-export const METAMASK_SINGLE_SEND_MAX_ESTIMATED_CHUNKS = 4;
-export const ESTIMATED_BYTES_PER_ENCRYPTION_PROMPT = 8;
+const ESTIMATED_BYTES_PER_ENCRYPTION_PROMPT = 8;
 
 export type ChatWalletPromptEstimate = {
   plaintextBytes: number;

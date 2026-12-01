@@ -37,11 +37,14 @@ describe('one disclosure marker on DEX pages', () => {
 });
 
 describe('Limit entry and main button', () => {
-  it('puts amount and price in one box with a hairline, as the Swap amount box', () => {
-    expect(tokenRule('dex', '.dex-v2-limit-entry {')).toContain('border: 1px solid var(--border-default);');
-    expect(tokenRule('dex', '.dex-v2-limit-entry {')).toContain('border-radius: 6px;');
-    expect(tokenRule('dex', '.dex-v2-limit-entry > .dex-v2-limit-price-field {')).toContain('border-top: 1px solid var(--border-subtle);');
-    expect(tokenRule('dex', '.dex-v2-limit-entry input {')).toContain('font-size: 1.75rem;');
+  // Owner decision 2026-11-28 (CW-183): the Limit form uses the swap panel design.
+  it('puts amount and price in two filled tiles with no border, as the Swap amount tiles', () => {
+    expect(tokenRule('dex', '.dex-v2-limit-entry {')).toContain('border: 0;');
+    const tile = tokenRule('dex', '.dex-v2-limit-entry > :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) {');
+    expect(tile).toContain('background: var(--surface-base);');
+    expect(tile).toContain('border: 1px solid transparent;');
+    expect(tokenRule('dex', '.dex-v2-limit-entry > .dex-v2-limit-price-field {')).toContain('"note note"');
+    expect(tokenRule('dex', '.dex-v2-limit-entry input {')).toContain('font-size: 1.625rem;');
   });
 
   it('keeps the primary fill on the Limit main button: the secondary rule skips .dex-v2-review-button', () => {
@@ -109,15 +112,25 @@ describe('mobile refinement (owner decision 2026-11-18, audit items 1-5)', () =>
 
   it('is phone-only and leaves the bottom navigation unchanged', () => {
     expect(stylesheet('shell')).toContain('/* CW-097. Mobile refinement:');
-    mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change:not([data-price-state="last-known"]) .trading-market-change-detail {');
+    mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change > span {');
     mobileRule('shell', '.p2p-offers-list-head span');
     mobileRule('p2p', ':root body .app-shell .p2p-agent-composer {');
     mobileRule('p2p', 'details.p2p-offers-chart) { border-style: solid; }');
     mobileRule('dex', ':root body .app-shell-dex-v2 .dex-owner-detail:has(> .dex-owner-selection-empty) > :is(.dex-owner-heading, .dex-owner-selection-empty) {');
   });
 
-  it('keeps the market line in one row and keeps the Last Pool price detail', () => {
-    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change:not([data-price-state="last-known"]) .trading-market-change-detail {')).toContain('display: none;');
+  // CW-181: the label is "Pool price" or "Last Pool price" on every screen; no part of it hides on a phone.
+  it('keeps the market line in one row with its short Pool price label', () => {
+    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change > span {')).toContain('flex: 1 1 auto;');
+    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change[data-price-state="last-known"] > span {')).toContain('flex: 0 0 112px;');
+    expect(stylesheet('shell')).not.toContain('trading-market-change-detail');
+  });
+
+  // CW-168: a recent published price uses data-price-state="updating". It is not "last-known", so it has the layout
+  // of the live state, and its price keeps the live colour.
+  it('treats a recently published price as live in the one-row market line', () => {
+    expect(mobileRule('shell', ':root body .app-shell-dex-v2 .trading-market-change[data-price-state="last-known"] > span {')).not.toContain('updating');
+    expect(stylesheet('shell')).toContain(':root body .app-shell .trading-market-change:is([data-price-state="available"], [data-price-state="updating"]) strong { color: #55d6af; }');
   });
 
   it('sets the 12 px floor, keeps the Agent prompt in view and makes P2P frames solid', () => {

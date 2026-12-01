@@ -4,9 +4,11 @@ import EnhancedOwlSecurityBackground from '../../../assets/chainwhisper-owl-secu
 type ChatReadinessStateProps = {
   error?: string;
   onOpenHelp: () => void;
+  /** Starts the wallet connection. The button is not shown when the action is not available. */
+  onConnectWallet?: () => void;
 };
 
-export default function ChatReadinessState({ error = '', onOpenHelp }: ChatReadinessStateProps) {
+export default function ChatReadinessState({ error = '', onOpenHelp, onConnectWallet }: ChatReadinessStateProps) {
   return (
     <section className="chat-readiness-state" aria-labelledby="chat-readiness-title">
       <div className="chat-readiness-visual" aria-hidden="true">
@@ -23,12 +25,19 @@ export default function ChatReadinessState({ error = '', onOpenHelp }: ChatReadi
       </div>
       <div className="chat-readiness-copy">
         <h2 id="chat-readiness-title">Wallet needed</h2>
-        <p>Connect a wallet in the header, then unlock privacy.</p>
+        <p>{onConnectWallet ? 'Connect a wallet, then unlock privacy.' : 'Connect a wallet in the header, then unlock privacy.'}</p>
       </div>
       {error ? <p className="chat-readiness-error" role="alert">{error}</p> : null}
-      <button type="button" className="app-help-context-link chat-readiness-action" onClick={onOpenHelp}>
-        Get help
-      </button>
+      <div className="chat-readiness-actions">
+        {onConnectWallet ? (
+          <button type="button" className="chat-readiness-connect" onClick={onConnectWallet}>
+            Connect wallet
+          </button>
+        ) : null}
+        <button type="button" className="app-help-context-link chat-readiness-action" onClick={onOpenHelp}>
+          Get help
+        </button>
+      </div>
     </section>
   );
 }

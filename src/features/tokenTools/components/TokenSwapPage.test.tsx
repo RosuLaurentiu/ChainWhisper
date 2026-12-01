@@ -34,3 +34,42 @@ describe('official bridge on the Testnet App', () => {
     expect(html).toMatch(/disabled=""[^>]*>Unavailable on this network<\/button>/);
   });
 });
+
+describe('Privacy Portal panel (CW-199)', () => {
+  const onBridgeNetwork: TokenSwapPageProps = {
+    ...props,
+    selectedPair: { ...props.selectedPair, chainId: 7082400 } as unknown as TokenSwapPageProps['selectedPair']
+  };
+
+  it('names the selected pair and offers Connect wallet when no wallet is connected', () => {
+    const html = renderToStaticMarkup(<TokenSwapPage {...props} walletAddress="" onConnectWallet={() => {}} />);
+    const pair = `${props.selectedPair.publicToken.symbol} / ${props.selectedPair.privateToken.symbol}`;
+    expect(html).toContain(`<h2 id="privacy-connection-title">${pair}</h2>`);
+    expect(html).toContain('>Connect wallet</button>');
+    expect(html).toContain('Connect a wallet to view balances and convert.');
+    expect(renderToStaticMarkup(<TokenSwapPage {...props} walletAddress="" />))
+      .toContain('Connect a wallet in the header to view balances and convert.');
+  });
+
+  it('shows the lock message once and nothing when privacy is unlocked', () => {
+    const locked = renderToStaticMarkup(<TokenSwapPage {...onBridgeNetwork} hasAesReady={false} />);
+    expect(locked.match(/Privacy locked/g)).toHaveLength(1);
+    expect(locked).toContain('Unlock privacy to view private balances.');
+    const unlocked = renderToStaticMarkup(<TokenSwapPage {...onBridgeNetwork} />);
+    expect(unlocked).toContain('class="privacy-status-line" role="status" aria-live="polite"></div>');
+    expect(unlocked).not.toContain('Privacy unlocked');
+  });
+
+  it('shows the bridge state in the bridge row only', () => {
+    const html = renderToStaticMarkup(<TokenSwapPage {...onBridgeNetwork} />);
+    expect(html.match(/Official COTI bridge/g)).toHaveLength(1);
+    expect(html).toContain('<em>Unavailable</em>');
+    expect(html).not.toContain('privacy-readiness');
+  });
+
+  it('lists every pair without a search field', () => {
+    const html = renderToStaticMarkup(<TokenSwapPage {...props} />);
+    expect(html).not.toContain('type="search"');
+    for (const pair of props.pairs) expect(html).toContain(`${pair.publicToken.symbol} / ${pair.privateToken.symbol}`);
+  });
+});

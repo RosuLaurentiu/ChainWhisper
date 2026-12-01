@@ -27,7 +27,7 @@ const REACTIONS_INTERFACE = new Interface(CHAT_REACTIONS_V1_ABI);
 export type ChatReactionsV1CacheStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 declare const CHAT_REACTIONS_V1_CACHE_CANDIDATE_BRAND: unique symbol;
-export type ChatReactionsV1CacheCandidate = Readonly<{
+type ChatReactionsV1CacheCandidate = Readonly<{
   checkpointBlock: string;
   checkpointHash: string;
   readonly [CHAT_REACTIONS_V1_CACHE_CANDIDATE_BRAND]: true;

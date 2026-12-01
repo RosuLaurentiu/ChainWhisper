@@ -14,7 +14,7 @@ import type { TradeActionConfirmModel } from '../../../lib/tradeActionConfirm';
 import type { WalletSessionActions } from '../../../lib/walletSession';
 import { getProviderErrorMessage } from '../../../lib/appShared/core';
 
-export type PrivateLiquidityPositionActionStage =
+type PrivateLiquidityPositionActionStage =
   | 'idle'
   | 'reviewing'
   | 'unlocking-privacy'

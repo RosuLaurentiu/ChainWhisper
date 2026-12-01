@@ -1,3 +1,4 @@
+import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
 import {
   encodeGroupInviteCode,
   formatMessageTimestamp,
@@ -7,6 +8,7 @@ import {
 } from '../../../lib/appShared';
 import type { GroupInviteMenuView, GroupJoinCodeMode } from '../groupUiStore';
 import { closeDetailsOnEscape } from '../../../shared/components/a11y';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 type SharedGroupInviteToolProps = {
   processingGroupAction: boolean;
@@ -310,26 +312,19 @@ export function GroupInviteMenu({
       <div className="group-invite-menu-panel">
         {canManageActiveGroupJoinCodes ? (
           <>
-            <div className="group-invite-menu-switch" role="tablist" aria-label="Group invite options">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={groupInviteMenuView === 'invite'}
-                className={groupInviteMenuView === 'invite' ? 'group-invite-menu-switch-btn active' : 'group-invite-menu-switch-btn'}
-                onClick={() => onGroupInviteMenuViewChange('invite')}
-              >
+            <AppTabList
+              className="group-invite-menu-switch"
+              label="Group invite options"
+              value={groupInviteMenuView}
+              onChange={onGroupInviteMenuViewChange}
+            >
+              <AppTab value="invite" className="group-invite-menu-switch-btn">
                 Invite
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={groupInviteMenuView === 'code'}
-                className={groupInviteMenuView === 'code' ? 'group-invite-menu-switch-btn active' : 'group-invite-menu-switch-btn'}
-                onClick={() => onGroupInviteMenuViewChange('code')}
-              >
+              </AppTab>
+              <AppTab value="code" className="group-invite-menu-switch-btn">
                 Invite code
-              </button>
-            </div>
+              </AppTab>
+            </AppTabList>
             {groupInviteMenuView === 'invite' ? (
               <GroupInviteMembersPanel
                 canInviteToActiveGroup={canInviteToActiveGroup}
@@ -426,9 +421,11 @@ export function ActiveJoinCodeList({
             return (
               <li key={`active-join-code:${entry.groupId}:${entry.codeHash}`} className="group-active-code-item">
                 <div className="group-active-code-row">
-                  <div className="group-active-code-value" title={copyValue}>
-                    {copyValue}
-                  </div>
+                  <AppTooltip text={copyValue}>
+                    <div className="group-active-code-value">
+                      {copyValue}
+                    </div>
+                  </AppTooltip>
                   <button
                     type="button"
                     className={lastCopiedKey === copyKey ? 'contact group-generated-code-copy copied' : 'contact group-generated-code-copy'}

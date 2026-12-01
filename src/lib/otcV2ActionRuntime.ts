@@ -49,7 +49,7 @@ import { readLinkTradeV2OwnerOrder, executeLinkTradeV2OwnerOrderAction, cleanupL
   reconcileLinkTradeV2OwnerAction, retryLinkTradeV2OwnerAction } from './linkTradeV2OwnerActions';
 import { assertAttestedTradeHistoryV2Deployment, attestTradeHistoryV2Deployment, attestTradeHistoryV2Deployments, TRADE_HISTORY_V2_MAX_LOG_RANGE_BLOCKS, type AttestedTradeHistoryV2Deployment, type TradeHistoryV2ReadCapability } from './tradeHistoryV2Chain';
 import type { TradeHistoryV2OrderRef } from './tradeHistoryV2Ledger';
-import { isPrivateBookV2RuntimeHash, executePrivateBookV2Action, reconcilePrivateBookV2Action, readPrivateBookV2PreparedAction, cleanupPrivateBookV2Preparation, readPrivateBookV2OrderIds, readPrivateBookV2OrderView, readPrivateBookV2AccountSnapshot, type PrivateBookV2Action, type PrivateBookV2OrderView, type PrivateBookV2AccountSnapshot, type PrivateBookV2OrderIdPage, type ConfirmedPrivateBookV2Action } from './privateBookV2Actions';
+import { P2P_BOOK_HOLD_MESSAGE, isPrivateBookV2RuntimeHash, executePrivateBookV2Action, reconcilePrivateBookV2Action, readPrivateBookV2PreparedAction, cleanupPrivateBookV2Preparation, readPrivateBookV2OrderIds, readPrivateBookV2OrderView, readPrivateBookV2AccountSnapshot, type PrivateBookV2Action, type PrivateBookV2OrderView, type PrivateBookV2AccountSnapshot, type PrivateBookV2OrderIdPage, type ConfirmedPrivateBookV2Action } from './privateBookV2Actions';
 
 declare const OTC_V2_ACTION_RUNTIME_BRAND: unique symbol;
 export type LinkTradeV2CreationStatus = Readonly<{
@@ -523,7 +523,7 @@ export const createOtcV2ActionRuntime = ({
           const intent = captureWalletActionIntent(action);
           return exclusive(action.kind === 'fill' || action.kind === 'budget-visibility' && action.visible || ((action.kind === 'create' || action.kind === 'replace') && action.offerAsset.assetType === 'private-erc20'), async capability => {
             const journal = getBookJournal(capability), pending = await journal.read(), last = pending?.records[pending.records.length - 1];
-            if (pending?.active && (pending.cleanupOnly || !last || last.state !== 'confirmed' || last.step === pending.book.kind)) throw new Error('A Book transaction is pending. Reconcile it before another send.');
+            if (pending?.active && (pending.cleanupOnly || !last || last.state !== 'confirmed' || last.step === pending.book.kind)) throw new Error(P2P_BOOK_HOLD_MESSAGE);
             return executePrivateBookV2Action({ capability, deployment: deployments['private-v2'], journal, action: readWalletActionIntent(intent) });
           });
         },

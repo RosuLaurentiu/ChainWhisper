@@ -31,13 +31,13 @@ export const currentDexDailyPricePairOrientation = (symbols: readonly [string, s
     symbols[0] === pair[1] && symbols[1] === pair[0] ? -1 : 0;
 // Native producer and recorder admission is open. No invented deployment address.
 export const CURRENT_DEX_DAILY_PRICE_CONFIG: CurrentDexDailyPriceConfig = Object.freeze({ status: 'inactive' });
-export type CurrentDexDailyPricePoint = Readonly<{
+type CurrentDexDailyPricePoint = Readonly<{
   day: string; priceE18: string; sampledAt: string; sampledBlock: string; sourceRevision: string;
   sourceState: string; registryRevision: string; marketRevision: string;
   recordedAt: string; recordedBlock: string; sourceBlockHash: string; recordBlockHash: string;
 }>;
-export type CurrentDexDailyPriceSlot = Readonly<{ day: string; point: CurrentDexDailyPricePoint | null }>;
-export type CurrentDexCompletedDayPrice = Readonly<{ day: string; priceE18: string; sampledAt: string; sampledBlock: string }>;
+type CurrentDexDailyPriceSlot = Readonly<{ day: string; point: CurrentDexDailyPricePoint | null }>;
+type CurrentDexCompletedDayPrice = Readonly<{ day: string; priceE18: string; sampledAt: string; sampledBlock: string }>;
 declare const VERIFIED_DAILY_PRICE: unique symbol;
 export type CurrentDexDailyPriceSnapshot = Readonly<{
   readonly [VERIFIED_DAILY_PRICE]: true; manifest: CurrentDexDailyPriceManifest;

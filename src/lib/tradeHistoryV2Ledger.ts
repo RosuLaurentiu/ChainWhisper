@@ -35,7 +35,7 @@ export type TradeHistoryV2Amounts = {
   quoteAmount?: string;
 };
 
-export type TradeHistoryV2PostState = {
+type TradeHistoryV2PostState = {
   remainingOfferAmount?: string;
   remainingRequestAmount?: string;
   baseInventory?: string;
@@ -120,7 +120,7 @@ const normalizeIndex = (value: number, label: string): number => {
   return value;
 };
 
-export const normalizeTradeHistoryV2OrderRef = (
+const normalizeTradeHistoryV2OrderRef = (
   order: TradeHistoryV2OrderRef
 ): TradeHistoryV2OrderRef => {
   const chainId = parseDecimal(order.chainId, 'Trade-history chain ID');
@@ -142,7 +142,7 @@ export const buildTradeHistoryV2OrderKey = (order: TradeHistoryV2OrderRef): stri
   return `${buildTradeHistoryV2ScopeKey(normalized)}:${normalized.orderId}`;
 };
 
-export const buildTradeHistoryV2PhysicalKey = ({
+const buildTradeHistoryV2PhysicalKey = ({
   order,
   log
 }: Pick<TradeHistoryV2Observation, 'order' | 'log'>): string => {

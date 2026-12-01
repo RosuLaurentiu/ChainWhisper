@@ -9,6 +9,7 @@ import {
 import { getOnChainFailureMessage } from '../../../lib/appHelpers';
 import {
   getP2PActionFailureStatus,
+  getP2PUnconfirmedSend,
   type P2PActionNoticeInput
 } from '../../../lib/p2pActionNotice';
 import {
@@ -27,7 +28,7 @@ import {
 } from '../../../lib/otcV2Confirmation';
 
 type TradeSigner = JsonRpcSigner;
-export type CounterAcceptMode = 'close-related' | 'fill';
+type CounterAcceptMode = 'close-related' | 'fill';
 
 type UseP2PTradeActionsArgs = {
   ensureTradeFunding?: (input: TradeFundingPreflightInput) => Promise<void>;
@@ -195,9 +196,17 @@ export default function useP2PTradeActions({
       }
       const fallback = action === 'budget-visibility' ? 'Failed to change budget visibility.'
         : action === 'decline' ? 'Failed to refuse trade.' : `Failed to ${action} trade.`;
-      const message = getOnChainFailureMessage(error, fallback);
+      // A transaction that the wallet sent is never shown as a plain failure (CW-201).
+      const unconfirmed = getP2PUnconfirmedSend(error);
+      const message = unconfirmed?.message ?? getOnChainFailureMessage(error, fallback);
       setTradeActionError(message);
-      notify({ action, message, status: getP2PActionFailureStatus(message), tradeKey });
+      notify({
+        action,
+        message,
+        status: unconfirmed ? 'uncertain' : getP2PActionFailureStatus(message),
+        tradeKey,
+        txHash: unconfirmed?.txHash
+      });
       return undefined;
     } finally {
       setProcessingTradeActionId('');

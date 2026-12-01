@@ -16,7 +16,7 @@ import {
 } from './privateLiquidityReceipt';
 import { normalizePrivateLiquidityAddress } from './privateLiquidity';
 
-export type PrivateLiquidityHistoryCoverage = Readonly<{
+type PrivateLiquidityHistoryCoverage = Readonly<{
   fromBlock: string;
   toBlock: string;
   safeHead: string;

@@ -69,9 +69,7 @@ export const DIRECT_CHAT_V2_ROTATE_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFuncti
 export const DIRECT_CHAT_V2_WITHDRAW_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('withdrawNativeCredit')?.selector ?? '';
 export const DIRECT_CHAT_V2_CONVERSATION_CREATED_TOPIC = DIRECT_CHAT_V2_INTERFACE.getEvent('ConversationCreated')?.topicHash ?? '';
 export const DIRECT_CHAT_V2_MESSAGE_POSTED_TOPIC = DIRECT_CHAT_V2_INTERFACE.getEvent('MessagePosted')?.topicHash ?? '';
-export const DIRECT_CHAT_V2_NICKNAME_SET_TOPIC = DIRECT_CHAT_V2_INTERFACE.getEvent('NicknameSet')?.topicHash ?? '';
-export const DIRECT_CHAT_V2_SET_NICKNAME_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('setMyNickname')?.selector ?? '';
-export const DIRECT_CHAT_V2_SET_CONTACT_SETTINGS_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('setMyContactSettings')?.selector ?? '';
+const DIRECT_CHAT_V2_SET_CONTACT_SETTINGS_SELECTOR = DIRECT_CHAT_V2_INTERFACE.getFunction('setMyContactSettings')?.selector ?? '';
 export const DIRECT_CHAT_V2_MAX_LOG_BLOCK_SPAN = 2_048n;
 
 export const DIRECT_CHAT_V2_REQUIRED_FEATURES = [
@@ -92,8 +90,8 @@ export const DIRECT_CHAT_V2_PROFILE_SYNC_FEATURES = [
 ] as const;
 
 export const DIRECT_CHAT_V2_NICKNAME_MAX_BYTES = 32;
-export const DIRECT_CHAT_V2_MAX_CONVERSATION_PAGE_SIZE = 50;
-export const DIRECT_CHAT_V2_MAX_CONTACT_SETTINGS_CELLS = 5;
+const DIRECT_CHAT_V2_MAX_CONVERSATION_PAGE_SIZE = 50;
+const DIRECT_CHAT_V2_MAX_CONTACT_SETTINGS_CELLS = 5;
 
 const UINT64_MAX = (1n << 64n) - 1n;
 const UINT128_MAX = (1n << 128n) - 1n;

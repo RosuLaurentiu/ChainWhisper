@@ -15,7 +15,7 @@ import {
 } from './appShared';
 import { formatTradeRatioLabel, isZeroTradeTakerAddress } from './tradePerspective';
 
-export const WALLET_STATUS_STORAGE_KEY = 'coti-trade-last-wallet-id';
+const WALLET_STATUS_STORAGE_KEY = 'coti-trade-last-wallet-id';
 const TRADE_ACCESS_SECRET_STORAGE_KEY = 'coti-trade-access-secrets-v1';
 const PRIVATE_TRADE_LIQUIDITY_STORAGE_KEY = 'coti-private-trade-liquidity-v1';
 const PRIVATE_LIQUIDITY_LABEL = 'Private tokens';
@@ -99,7 +99,7 @@ export const buildOfferFromSnapshot = (snapshot: TradeSnapshot): TradeOfferMessa
   hiddenLiquidity: getTradeTermsVisibility(snapshot) === 'hidden-liquidity'
 });
 
-export const isDirectWalletTrade = (trade: Pick<TradeSnapshot, 'taker'>): boolean =>
+const isDirectWalletTrade = (trade: Pick<TradeSnapshot, 'taker'>): boolean =>
   !isZeroTradeTakerAddress(trade.taker);
 
 export type TradeTermsVisibility = 'public' | 'direct-private-terms' | 'hidden-liquidity';
@@ -206,7 +206,7 @@ export const shouldBlockFillAboveVisibleLiquidity = (trade: TradeSnapshot, reque
   return requestAmount > getRemainingRequestAmount(trade);
 };
 
-export const hasAnyTradeFill = (trade: TradeSnapshot): boolean => {
+const hasAnyTradeFill = (trade: TradeSnapshot): boolean => {
   if (isHiddenLiquidityTrade(trade)) {
     const privateFilledOffer = trade.makerPrivateProgress?.filledOfferAmount;
     if (privateFilledOffer === undefined) return false;
@@ -580,32 +580,6 @@ export const buildTradeAssetExplorerUrl = (asset: TradeAssetPayload): string => 
 export const buildTransactionExplorerUrl = (txHash?: string): string =>
   txHash ? `${COTI_NETWORK.blockExplorerUrl}/tx/${txHash}` : '';
 
-export const getTradeHistoryKindLabel = (trade: TradeSnapshot): string => {
-  if (trade.recurringOrder) {
-    return 'Recurring P2P order';
-  }
-  if (getTradeTermsVisibility(trade) === 'hidden-liquidity') {
-    return getTradeLiquidityLabel(trade.offer, trade.request);
-  }
-  if (trade.counterParentTradeId) {
-    return `Counter to #${trade.counterParentTradeId}`;
-  }
-  if (trade.replacesTradeId) {
-    return `Edited from #${trade.replacesTradeId}`;
-  }
-  if (trade.replacementTradeId) {
-    return `Replaced by #${trade.replacementTradeId}`;
-  }
-  return getTradeLiquidityLabel(trade.offer, trade.request);
-};
-
-export const getTradeHistoryOutcomeLabel = (trade: TradeSnapshot, statusLabel: string): string => {
-  if (trade.status === 'accepted') {
-    return trade.acceptedTxHash ? 'Accepted on-chain' : 'Accepted';
-  }
-  return statusLabel;
-};
-
 export const matchesTradeSearch = (trade: TradeSnapshot, query: string): boolean => {
   const normalizedQuery = query.trim().toLowerCase();
   if (!normalizedQuery) {
@@ -658,7 +632,7 @@ export type TradeDeskFilterOptions = {
   sort?: TradeDeskSortMode;
 };
 
-export const getTradePairSymbols = (trade: TradeSnapshot): { base: string; quote: string } => {
+const getTradePairSymbols = (trade: TradeSnapshot): { base: string; quote: string } => {
   if (trade.recurringOrder) {
     return {
       base: trade.recurringOrder.baseAsset.symbol,
@@ -671,7 +645,7 @@ export const getTradePairSymbols = (trade: TradeSnapshot): { base: string; quote
   };
 };
 
-export const getTradePairFilterKey = (trade: TradeSnapshot): string => {
+const getTradePairFilterKey = (trade: TradeSnapshot): string => {
   const pair = getTradePairSymbols(trade);
   return [pair.base, pair.quote]
     .map((symbol) => symbol.trim().toUpperCase())

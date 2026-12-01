@@ -72,7 +72,7 @@ export const readChatComposerText = (element: HTMLElement): string => {
   return text.replace(/\r/g, '');
 };
 
-export const placeChatComposerCaretAtEnd = (element: HTMLElement) => {
+const placeChatComposerCaretAtEnd = (element: HTMLElement) => {
   const selection = element.ownerDocument.getSelection();
   if (!selection) {
     return;

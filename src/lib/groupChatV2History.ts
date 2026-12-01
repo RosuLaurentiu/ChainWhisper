@@ -13,9 +13,9 @@ import {
 } from './groupChatV2Chain';
 import { decodeGroupChatV2Payload, type GroupChatV2Payload } from './groupChatV2Payload';
 
-export const GROUP_CHAT_V2_UNAVAILABLE_MESSAGE_TEXT = '(Encrypted group message unavailable)';
+const GROUP_CHAT_V2_UNAVAILABLE_MESSAGE_TEXT = '(Encrypted group message unavailable)';
 
-export type GroupChatV2EpochKeyReference = Readonly<{
+type GroupChatV2EpochKeyReference = Readonly<{
   chainId: bigint;
   contractAddress: string;
   groupId: bigint;

@@ -14,7 +14,7 @@ import type { RecurringTradeV2OrderView } from './recurringTradeV2Actions';
 
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type RecurringTradeV2TokenMetadata = Readonly<{
+type RecurringTradeV2TokenMetadata = Readonly<{
   symbol: string;
   decimals: number;
   custom?: boolean;

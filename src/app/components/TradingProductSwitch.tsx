@@ -2,9 +2,12 @@ import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 import type { P2PTradingHeaderContext } from '../../features/trading/components/P2PTradingPage.helpers';
 import { CURRENT_DEX_DISPLAY_PAIR, CURRENT_DEX_DISPLAY_TOKENS, readCurrentDexDisplay } from '../../lib/currentDexDisplay';
 import type { CurrentCheapDexIdentity } from '../../lib/dexV2Deployment';
-import type { CurrentDexMarketReference } from '../../lib/currentDexMarketReference';
+import { RECENT_POOL_PRICE_MAX_AGE_S, type CurrentDexMarketReference } from '../../lib/currentDexMarketReference';
+import { AppTooltip } from '../../shared/ui/AppTooltip';
 
 export type TradingPair = readonly [string, string];
+// CW-168 limit for a recent Pool price. It is defined with the reference type so that the P2P page uses the same value.
+export { RECENT_POOL_PRICE_MAX_AGE_S };
 export const SUCCESSOR_TESTNET_PAIRS: readonly TradingPair[] = Object.freeze([
   Object.freeze(['BCN', 'HBR'] as const),
   Object.freeze(['BCN', 'EMBR'] as const),
@@ -66,9 +69,14 @@ export default function TradingProductSwitch(props: TradingProductSwitchProps) {
   const marketPrice = hasPrice ? rateInverted ? 1/marketReference.price : marketReference.price : null;
   const marketLabel = marketPrice !== null ? `${marketPrice.toLocaleString('en',{maximumSignificantDigits:6})} ${rateQuoteSymbol}/${rateBaseSymbol}` :
     marketReference?.status === 'loading' ? 'Checking price' : marketReference?.status === 'stale' ? 'Price stale' : 'Price unavailable';
-  const lastKnown = marketReference?.status === 'last-known';
   const sampleAge = hasPrice
     ? Math.max(0, Math.floor(Date.now() / 1000) - Number(marketReference.status==='available'?marketReference.checkedAt??marketReference.sampledAt:marketReference.sampledAt)) : null;
+  // The age of a last Pool price counts from the later of its publish time and the last read that found it current.
+  const confirmedAge = marketReference?.status === 'last-known'
+    ? Math.max(0, Math.floor(Date.now() / 1000) - Math.max(Number(marketReference.sampledAt), Number(marketReference.checkedAt ?? 0))) : null;
+  const updating = confirmedAge !== null && confirmedAge < RECENT_POOL_PRICE_MAX_AGE_S;
+  const lastKnown = marketReference?.status === 'last-known' && !updating;
+  const updatingAge = updating ? confirmedAge < 60 ? `${confirmedAge}s ago` : `${Math.floor(confirmedAge / 60)}m ago` : null;
   const lastSampleTime = lastKnown ? new Date(Number(marketReference.sampledAt)*1000).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}) : null;
   // A recent record shows its age, like the live state. An older record shows its date and time.
   const lastSampleLabel = !lastKnown || sampleAge === null ? null : sampleAge < 60 ? `${sampleAge}s ago` : sampleAge < 3600 ? `${Math.floor(sampleAge / 60)}m ago` : lastSampleTime;
@@ -130,12 +138,11 @@ export default function TradingProductSwitch(props: TradingProductSwitchProps) {
         <div className="trading-market-ratio">
           {activeProduct === 'p2p' ? <span>Price ratio</span> : null}
           <div>
-            <button
+            <AppTooltip text="Reverse price display"><button
               type="button"
               className="trading-ratio-trigger"
               onClick={() => onPriceDisplayInvertedChange(!priceDisplayInverted)}
               aria-label={`Reverse price display to 1 ${rateQuoteSymbol} priced in ${rateBaseSymbol}`}
-              title="Reverse price display"
             >
               <strong
                 key={rateInverted ? 'ratio-inverted' : 'ratio-forward'}
@@ -146,14 +153,20 @@ export default function TradingProductSwitch(props: TradingProductSwitchProps) {
                 {rateQuoteSymbol}/{rateBaseSymbol}
               </strong>
               <ArrowLeftRight size={15} strokeWidth={2.1} aria-hidden="true" />
-            </button>
+            </button></AppTooltip>
           </div>
         </div>
-        <div className="trading-market-change" data-price-state={activeProduct === 'dex' ? marketReference?.status ?? 'unavailable' : p2pMarket?.reference ? 'available' : 'unavailable'}>
-          {/* Owner decision 2026-11-18: on phones the live detail hides so the line fits one row; "Last Pool price" stays. */}
-          <span>{activeProduct === 'dex' ? <>COTI Testnet<span className="trading-market-change-detail">{lastKnown ? ' · Last Pool price' : ' · Live Pool reference'}</span></> : 'Market reference'}</span>
-          <strong title={activeProduct === 'dex' ? 'Rounded Pool reference · excludes Limits' : p2pMarket?.reference?.title}>{activeProduct === 'dex' ? marketLabel : p2pMarket?.reference?.label ?? 'Price unavailable'}</strong>
-          {activeProduct === 'dex' && lastSampleTime ? <small title={`${lastSampleTime} · Last recorded public Pool price. Current market price is not verified.`}>{`Recorded ${lastSampleLabel}`}</small> : activeProduct === 'dex' && sampleAge !== null ? <small aria-label={marketReference?.status==='available'&&marketReference.checkedAt?'Market check age':'Market sample age'} title={marketReference?.status==='available'&&marketReference.checkedAt?'Valid for 120s after the last check':'Expires after 120s'}>{sampleAge}s ago</small> : null}
+        <div className="trading-market-change" data-price-state={activeProduct === 'dex' ? updating ? 'updating' : marketReference?.status ?? 'unavailable' : p2pMarket?.reference ? 'available' : 'unavailable'}>
+          {/* CW-181: one short label on every network. The wallet control shows the network. The age of the live price
+              is a ring that empties over the 120 s that the price stays valid; its tooltip and name hold the seconds. */}
+          <span>{activeProduct === 'dex' ? lastKnown ? 'Last Pool price' : 'Pool price' : 'Market reference'}</span>
+          <AppTooltip text={activeProduct === 'dex' ? 'Rounded Pool reference · excludes Limits' : p2pMarket?.reference?.title}>
+            <strong>{activeProduct === 'dex' ? marketLabel : p2pMarket?.reference?.label ?? 'Price unavailable'}</strong>
+          </AppTooltip>
+          {activeProduct === 'dex' && updating ? <AppTooltip text={`Pool price confirmed ${updatingAge}. Pools are changing; the price service publishes a new price at most every 5 minutes.`}><small aria-label="Pool price updating">{`Updating · ${updatingAge}`}</small></AppTooltip> : activeProduct === 'dex' && lastSampleTime ? <AppTooltip text={`${lastSampleTime} · Last recorded public Pool price. Current market price is not verified.`}><small>{`Recorded ${lastSampleLabel}`}</small></AppTooltip> : activeProduct === 'dex' && sampleAge !== null ? <AppTooltip text={`${sampleAge}s ago · ${marketReference?.status==='available'&&marketReference.checkedAt?'valid for 120s after the last check':'expires after 120s'}`}><small className="trading-price-age" role="img" data-age={sampleAge >= 90 ? 'old' : undefined}
+            aria-label={`${marketReference?.status==='available'&&marketReference.checkedAt?'Market check age':'Market sample age'}: ${sampleAge}s`}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><circle cx="10" cy="10" r="7.5" pathLength={100} strokeDasharray="100" strokeDashoffset={Math.min(100, Math.round(sampleAge / 120 * 100))} /></svg>
+          </small></AppTooltip> : null}
         </div>
         <div className="trading-product-switch">
           <button

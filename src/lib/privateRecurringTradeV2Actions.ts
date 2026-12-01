@@ -9,7 +9,9 @@ import {
 } from './tradeHistoryV2Chain';
 import {
   assertOwnerTradeV2CapabilityCurrent,
+  afterOwnerTradeV2Send,
   assertOwnerTradeV2CapabilitySnapshotCurrent,
+  sendOwnerTradeV2Transaction,
   getOwnerTradeV2CapabilityBinding,
   getOwnerTradeV2ReadRunner,
   waitForOwnerTradeV2Receipt,
@@ -47,7 +49,7 @@ const BASE_REMOVE_FLAG = 1n << 255n;
 const QUOTE_REMOVE_FLAG = 1n << 127n;
 const ZERO_ADDRESS = `0x${'00'.repeat(20)}`;
 
-export type PrivateRecurringTradeV2SideTerms = Readonly<{
+type PrivateRecurringTradeV2SideTerms = Readonly<{
   baseAmount: bigint | number | string;
   quoteAmount: bigint | number | string;
 }>;
@@ -630,15 +632,18 @@ export const submitPrivateRecurringTradeV2Action = async ({ capability, deployme
   ) as unknown as Record<string, unknown>;
   const write = contract[intent.functionName];
   if (typeof write !== 'function') throw new Error('Private Recurring OTC V2 action is unavailable.');
-  const raw = await (write as (...args: unknown[]) => Promise<unknown>)(...intent.args);
-  await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
-  const transaction = normalizeTransaction(raw, {
-    chainId: binding.chainId,
-    from: binding.ownerAddress,
-    to: deployment.contractAddress,
-    data,
-    value: 0n
-  }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  const raw = await sendOwnerTradeV2Transaction(() => (write as (...args: unknown[]) => Promise<unknown>)(...intent.args));
+  // The wallet has sent the transaction. A failure from here on is an unconfirmed send, not a failed action.
+  const transaction = await afterOwnerTradeV2Send(raw, async () => {
+    await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
+    return normalizeTransaction(raw, {
+      chainId: binding.chainId,
+      from: binding.ownerAddress,
+      to: deployment.contractAddress,
+      data,
+      value: 0n
+    }, binding.readProvider ? (hash) => waitForOwnerTradeV2Receipt(binding, hash) : undefined);
+  });
   const submission = Object.freeze({
     action: action.kind,
     submittedTransactionHash: transaction.hash,

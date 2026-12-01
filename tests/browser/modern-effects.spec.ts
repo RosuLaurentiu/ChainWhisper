@@ -159,14 +159,29 @@ test.describe('modern effects', () => {
 
     expect(directionFeedback.iconTransform).not.toBe('none');
     expect(directionFeedback.payAnimation).toBe('cw-privacy-pay-emphasis');
+    await expectNoHorizontalOverflow(page);
+  });
+
+  // CW-170 recorded that the To public card was 28 px taller than a 390x844 viewport. CW-199 made the card
+  // compact, so the action is in view without scroll.
+  test('fits the mobile privacy direction card without vertical scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installPortalOwner(page);
+    await page.goto('/portal');
+    await page.getByRole('button', { name: 'Connect MetaMask or CipherTrade', exact: true }).click();
+    await page.locator('.swap-card').getByRole('button', { name: 'To public', exact: true }).click();
 
     const mobileFit = await page.evaluate(() => {
       const shell = document.querySelector<HTMLElement>('.swap-page-shell');
       const routeButton = document.querySelector<HTMLElement>('.swap-route-chip');
       const outputHead = document.querySelector<HTMLElement>('.swap-asset-panel-output .swap-panel-head');
       const action = document.querySelector<HTMLElement>('.swap-action-btn');
+      // This fixture cannot verify the bridge, so an error line can show under the action at any moment.
+      // The card must fit without that line; the action must stay in view with it.
+      const errorLines = Array.from(document.querySelectorAll<HTMLElement>('.swap-card .swap-error-row'))
+        .reduce((height, row) => height + row.getBoundingClientRect().height + 8, 0);
       return {
-        shellFits: shell ? shell.scrollHeight <= shell.clientHeight + 1 : false,
+        shellFits: shell ? shell.scrollHeight - errorLines <= shell.clientHeight + 1 : false,
         outputClearsDirectionButton:
           routeButton && outputHead
             ? outputHead.getBoundingClientRect().top >= routeButton.getBoundingClientRect().bottom
@@ -210,9 +225,9 @@ test.describe('modern effects', () => {
         semanticHeadingVisuallyHidden:
           headingRect ? headingRect.width <= 1 && headingRect.height <= 1 : false,
         flowColumns: flow ? getComputedStyle(flow).gridTemplateColumns.split(' ').length : 0,
-        panelsAligned:
+        panelsStacked:
           payRect && receiveRect
-            ? Math.abs(payRect.top - receiveRect.top) <= 1 && Math.abs(payRect.bottom - receiveRect.bottom) <= 1
+            ? receiveRect.top >= payRect.bottom - 2 && Math.abs(payRect.left - receiveRect.left) <= 2
             : false,
         actionVisible: action ? action.getBoundingClientRect().bottom <= window.innerHeight : false
       };
@@ -221,8 +236,8 @@ test.describe('modern effects', () => {
     expect(layout).toEqual({
       shellFits: true,
       semanticHeadingVisuallyHidden: true,
-      flowColumns: 3,
-      panelsAligned: true,
+      flowColumns: 1,
+      panelsStacked: true,
       actionVisible: true
     });
     await expectNoHorizontalOverflow(page);

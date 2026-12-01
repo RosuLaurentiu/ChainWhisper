@@ -5,7 +5,7 @@ import {
 } from './directChatV2Crypto';
 import { normalizeChatReplySourceAnchor } from './chatReplySourceAnchor';
 
-export const DIRECT_CHAT_V2_PAYLOAD_VERSION = 1 as const;
+const DIRECT_CHAT_V2_PAYLOAD_VERSION = 1 as const;
 export const DIRECT_CHAT_V2_MAX_PLAINTEXT_BYTES =
   DIRECT_CHAT_V2_MAX_CIPHERTEXT_BYTES - DIRECT_CHAT_V2_MIN_CIPHERTEXT_BYTES;
 

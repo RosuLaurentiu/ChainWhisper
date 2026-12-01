@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ArrowUpRight, Landmark, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Landmark, MessageCircle, ShieldCheck } from 'lucide-react';
 import AppFavicon from '../../assets/favicon.png';
 import HomeFooter from './HomeFooter';
 
@@ -36,26 +36,22 @@ export default function HomePage({
               Private chat, trading and token tools on COTI.
             </p>
 
-            <div className="landing-hero-actions">
-              <button
-                type="button"
-                className="landing-action-btn landing-action-btn-primary landing-action-btn-main"
-                onClick={onLaunchChat}
-                onFocus={onPrefetchChat}
-                onPointerEnter={onPrefetchChat}
-              >
-                Open Chat
-              </button>
-              <button
-                type="button"
-                className="landing-action-btn landing-action-btn-secondary"
-                onClick={onOpenTrades}
-                onFocus={onPrefetchTrades}
-                onPointerEnter={onPrefetchTrades}
-              >
-                Open Trading
-              </button>
-            </div>
+            {/* CW-178: the steps stay correct at full release. Text only: Home shows no wallet prompt. */}
+            <h2 className="landing-steps-title" id="landing-steps-title">How it works</h2>
+            <ol className="landing-steps" role="list" aria-labelledby="landing-steps-title">
+              <li>
+                <strong>Connect a wallet</strong>
+                <span>Use MetaMask or CipherTrade.</span>
+              </li>
+              <li>
+                <strong>Unlock privacy</strong>
+                <span>Your wallet opens the key for your private balances and messages.</span>
+              </li>
+              <li>
+                <strong>Open an app</strong>
+                <span>Private TVL needs no wallet.</span>
+              </li>
+            </ol>
           </div>
 
           <aside className="landing-hero-aside landing-brand-panel" aria-hidden="true">
@@ -74,33 +70,12 @@ export default function HomePage({
         <section className="landing-section landing-section-secondary">
           <div className="landing-section-heading">
             <div>
-              <h2 className="landing-section-title">Your apps</h2>
+              <h2 className="landing-section-title">Apps</h2>
             </div>
           </div>
 
           <div className="landing-module-grid">
             <article className="landing-module-card landing-module-card-primary">
-              <div className="landing-module-card-header">
-                <span className="landing-module-icon" aria-hidden="true">
-                  <MessageCircle />
-                </span>
-                <span className="landing-module-kicker">Messaging</span>
-              </div>
-              <h3>Encrypted Chat</h3>
-              <p>Direct and group chats with replies, reactions, tips and invitations.</p>
-              <button
-                type="button"
-                className="landing-module-cta"
-                onClick={onLaunchChat}
-                onFocus={onPrefetchChat}
-                onPointerEnter={onPrefetchChat}
-              >
-                Open Chat
-                <ArrowUpRight aria-hidden="true" />
-              </button>
-            </article>
-
-            <article className="landing-module-card">
               <div className="landing-module-card-header">
                 <span className="landing-module-icon" aria-hidden="true">
                   <ArrowRightLeft />
@@ -117,7 +92,28 @@ export default function HomePage({
                 onPointerEnter={onPrefetchTrades}
               >
                 Open Trading
-                <ArrowUpRight aria-hidden="true" />
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </article>
+
+            <article className="landing-module-card">
+              <div className="landing-module-card-header">
+                <span className="landing-module-icon" aria-hidden="true">
+                  <MessageCircle />
+                </span>
+                <span className="landing-module-kicker">Messaging</span>
+              </div>
+              <h3>Encrypted Chat</h3>
+              <p>Direct and group chats with replies, reactions, tips and invitations.</p>
+              <button
+                type="button"
+                className="landing-module-cta"
+                onClick={onLaunchChat}
+                onFocus={onPrefetchChat}
+                onPointerEnter={onPrefetchChat}
+              >
+                Open Chat
+                <ArrowRight aria-hidden="true" />
               </button>
             </article>
 
@@ -138,7 +134,7 @@ export default function HomePage({
                 onPointerEnter={onPrefetchSwap}
               >
                 Open Privacy Portal
-                <ArrowUpRight aria-hidden="true" />
+                <ArrowRight aria-hidden="true" />
               </button>
             </article>
 
@@ -159,7 +155,7 @@ export default function HomePage({
                 onPointerEnter={onPrefetchPrivateTvl}
               >
                 Open Private TVL
-                <ArrowUpRight aria-hidden="true" />
+                <ArrowRight aria-hidden="true" />
               </button>
             </article>
           </div>

@@ -49,7 +49,7 @@ const registerMaterializationState = (
   return frozen;
 };
 
-export const assertTradeHistoryV2MaterializationState = (
+const assertTradeHistoryV2MaterializationState = (
   state: TradeHistoryV2MaterializationState
 ): void => {
   if (!state || !MATERIALIZATION_STATES.has(state)) {

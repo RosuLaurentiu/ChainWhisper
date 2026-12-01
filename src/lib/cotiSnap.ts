@@ -146,7 +146,7 @@ const ADDRESS_LOOKUP_VERSION_PARTS = parseSnapVersion(COTI_SNAP_ADDRESS_LOOKUP_V
 
 // COTI version suffixes are build hashes, not ordered pre-release labels, so
 // compare only the numeric release part.
-export const cotiSnapSupportsAddressLookup = (version: unknown): boolean => {
+const cotiSnapSupportsAddressLookup = (version: unknown): boolean => {
   const parts = parseSnapVersion(version);
   if (!parts) {
     return false;

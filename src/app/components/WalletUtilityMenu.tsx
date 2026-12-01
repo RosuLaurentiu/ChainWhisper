@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, CircleHelp, Globe2, ShieldCheck, Volume2 } from 'lucide-react';
+import { ArrowLeftRight, Bell, ChevronDown, ChevronRight, CircleHelp, Globe2, ShieldCheck, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   CHAINWHISPER_NETWORK_OPTIONS,
@@ -22,6 +22,8 @@ type WalletUtilityMenuProps = {
   onClearNotifications: () => void;
   onOpenHelp: () => void;
   onOpenApprovals?: () => void;
+  /** Asks the wallet to use the App network. Shown while the wallet uses another network (CW-179). */
+  onSwitchWalletNetwork?: () => void;
 };
 
 const shortAddress = (address: string): string => `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -40,49 +42,68 @@ export default function WalletUtilityMenu({
   onMarkAllRead,
   onClearNotifications,
   onOpenHelp,
-  onOpenApprovals
+  onOpenApprovals,
+  onSwitchWalletNetwork
 }: WalletUtilityMenuProps) {
   const [networkOpen, setNetworkOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const activeNetwork = getChainWhisperCotiNetwork(activeNetworkId);
   const walletMismatch = walletChainId !== null && walletChainId !== activeNetwork.chainIdDecimal;
+  // The list holds only networks that the user can select. With no choice, the row shows the network and does not open.
+  const selectableNetworks = CHAINWHISPER_NETWORK_OPTIONS.filter((option) => option.status === 'available');
+  const canChooseNetwork = !networkSelectionLocked && selectableNetworks.length > 1;
+  const networkRow = (
+    <>
+      <Globe2 size={17} aria-hidden="true" />
+      <span><strong>Network</strong><small>{walletMismatch ? 'Switch required' : 'Connected'}</small></span>
+      <span className={walletMismatch ? 'wallet-utility-value warning' : 'wallet-utility-value'}>
+        <i aria-hidden="true" />{networkSwitching ? 'Switching…' : activeNetwork.shortName}
+      </span>
+    </>
+  );
 
   return (
     <div className="wallet-utility-menu">
-      <header className="wallet-utility-heading">
-        <strong>Wallet utilities</strong>
-        <span><i aria-hidden="true" />Connected</span>
-      </header>
-
       <section className="wallet-utility-section">
-        <button
-          type="button"
-          className="wallet-utility-row"
-          onClick={() => setNetworkOpen((open) => !open)}
-          aria-expanded={networkOpen}
-          role="menuitem"
-        >
-          <Globe2 size={17} aria-hidden="true" />
-          <span><strong>Network</strong><small>{walletMismatch ? 'Switch required' : 'Connected'}</small></span>
-          <span className={walletMismatch ? 'wallet-utility-value warning' : 'wallet-utility-value'}>
-            <i aria-hidden="true" />{networkSwitching ? 'Switching…' : activeNetwork.shortName}
-          </span>
-          <ChevronRight className={networkOpen ? 'open' : undefined} size={16} aria-hidden="true" />
-        </button>
-        {networkOpen ? (
+        {canChooseNetwork ? (
+          <button
+            type="button"
+            className="wallet-utility-row"
+            onClick={() => setNetworkOpen((open) => !open)}
+            aria-expanded={networkOpen}
+            role="menuitem"
+          >
+            {networkRow}
+            <ChevronDown className={networkOpen ? 'wallet-utility-expand open' : 'wallet-utility-expand'} size={16} aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="wallet-utility-row wallet-utility-static-row">{networkRow}</div>
+        )}
+        {walletMismatch && onSwitchWalletNetwork ? (
+          <button
+            type="button"
+            className="wallet-utility-row wallet-utility-plain-row wallet-utility-warning-row"
+            onClick={onSwitchWalletNetwork}
+            disabled={networkSwitching}
+            role="menuitem"
+          >
+            <ArrowLeftRight size={17} aria-hidden="true" />
+            <span><strong>Switch wallet network</strong><small>The App asks your wallet to use {activeNetwork.shortName}.</small></span>
+          </button>
+        ) : null}
+        {canChooseNetwork && networkOpen ? (
           <div className="wallet-utility-submenu" aria-label="ChainWhisper networks">
-            {CHAINWHISPER_NETWORK_OPTIONS.map((option) => {
+            {selectableNetworks.map((option) => {
               const active = option.id === activeNetworkId;
-              const available = option.status === 'available';
               return (
                 <button
                   key={option.id}
                   type="button"
                   className={active ? 'active' : undefined}
-                  disabled={!available || networkSwitching || active || networkSelectionLocked}
+                  disabled={networkSwitching || active}
                   onClick={() => onSelectNetwork(option.id as ChainWhisperActiveNetworkId)}
                 >
-                  <span><strong>{option.shortName}</strong><small>{active ? 'Selected' : available ? 'Available' : 'Coming soon'}</small></span>
+                  <span><strong>{option.name}</strong></span>
                   {active ? <b>Current</b> : null}
                 </button>
               );

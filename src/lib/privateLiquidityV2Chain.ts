@@ -68,7 +68,7 @@ export type PrivateLiquidityV2ReadCapability = Readonly<{
   readonly [PRIVATE_LIQUIDITY_V2_READ_CAPABILITY_BRAND]: true;
 }>;
 
-export type PrivateLiquidityV2CanonicalBlock = Readonly<{ number: string; hash: string }>;
+type PrivateLiquidityV2CanonicalBlock = Readonly<{ number: string; hash: string }>;
 
 declare const ATTESTED_PRIVATE_LIQUIDITY_V2_DEPLOYMENT_BRAND: unique symbol;
 export type AttestedPrivateLiquidityV2Deployment = Readonly<{

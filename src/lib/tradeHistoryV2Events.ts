@@ -136,7 +136,7 @@ export type ParsedTradeHistoryV2PrivateReceipt = Readonly<{
   log: TradeHistoryV2LogRef;
 }>;
 
-export type ParsedTradeHistoryV2EncryptedUint256 = Readonly<{
+type ParsedTradeHistoryV2EncryptedUint256 = Readonly<{
   ciphertextHigh: string;
   ciphertextLow: string;
   userCiphertextHigh: string;

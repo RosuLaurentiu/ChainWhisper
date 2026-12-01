@@ -17,7 +17,7 @@ const OWNER_EVENTS = ['LinkOpened', 'LinkFilled', 'PrivateLinkReceipt'];
 const ORDER_EVENTS = ['LinkFilled', 'LinkClosed', 'LinkCredentialChanged', 'CounterParentSettled'];
 type Meta = Readonly<{ maker: string; offerToken: string; requestToken: string; privatePair: boolean; expiresAt: string }>;
 export type LinkTradeV2ActivityOrder = Meta & Readonly<{ reference: LinkTradeV2Reference; status: 'Open' | 'Cancelled' | 'Expired'; enabled: boolean }>;
-export type LinkTradeV2ActivityRow = Meta & Readonly<{ key: string; chainId: string; escrow: string; orderId: string; transactionHash: string; blockNumber: string;
+type LinkTradeV2ActivityRow = Meta & Readonly<{ key: string; chainId: string; escrow: string; orderId: string; transactionHash: string; blockNumber: string;
   kind: 'created' | 'filled' | 'cancelled' | 'expired' | 'link-updated' | 'counter-settled'; role: 'maker' | 'filler';
   offer?: string; payment?: string; refund?: string }>;
 export type LinkTradeV2ActivitySnapshot = Readonly<{ orders: readonly LinkTradeV2ActivityOrder[]; history: readonly LinkTradeV2ActivityRow[];

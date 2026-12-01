@@ -3,11 +3,10 @@ import {
   useId,
   useRef,
   useState,
-  type KeyboardEventHandler,
   type ReactNode
 } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Info } from 'lucide-react';
 import {
   COTI_NETWORK,
   isWalletAddress,
@@ -17,7 +16,9 @@ import {
 import { CURRENT_P2P_BINDING } from '../../../lib/currentP2PBinding';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
 import type { TradePricingField } from '../../../lib/tradePricing';
-import { moveFocusWithin } from '../../../shared/components/a11y';
+import { describedByIds } from '../../../shared/components/a11y';
+import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 export type TradeComposerTokenOption = {
   value: string;
@@ -116,6 +117,10 @@ type TradeComposerPanelProps = {
   sendTitle?: string;
   submissionBlocked?: boolean;
   actionNotice?: ReactNode;
+  /** CW-187: the recovery row of a saved Book request. It shows above the main action while that request holds new sends. */
+  holdRow?: ReactNode;
+  /** CW-188: the user changed a field. The page then removes the link of an earlier created trade. */
+  onUserEdit?: () => void;
   settingsSlot?: ReactNode;
   showHeader?: boolean;
   onSendTradeOffer: () => void;
@@ -282,6 +287,7 @@ export function TradeTokenSelect({
   excludedValues = [],
   disabled,
   invalid,
+  describedBy,
   balanceLabel,
   verifyUrl
 }: {
@@ -291,6 +297,8 @@ export function TradeTokenSelect({
   excludedValues?: string[];
   disabled?: boolean;
   invalid?: boolean;
+  /** Id of the shown error for this field. */
+  describedBy?: string;
   balanceLabel?: string;
   verifyUrl?: string;
 }) {
@@ -319,23 +327,6 @@ export function TradeTokenSelect({
       setActiveScope(resolveTokenOptionScope(option));
     });
     onChange(option.value);
-  };
-  const handleScopeKeyDown: KeyboardEventHandler<HTMLDivElement> = (event) => {
-    if (
-      !moveFocusWithin(event, {
-        orientation: 'horizontal',
-        selector: '[role="tab"]:not(:disabled)'
-      })
-    ) {
-      return;
-    }
-
-    const nextScope = (
-      event.currentTarget.ownerDocument.activeElement as HTMLElement | null
-    )?.dataset.tokenScope as TradeTokenScope | undefined;
-    if (nextScope && nextScope !== activeScope) {
-      setActiveScope(nextScope);
-    }
   };
 
   useEffect(() => {
@@ -373,6 +364,7 @@ export function TradeTokenSelect({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-describedby={describedBy}
       >
         <span className="trade-token-select-trigger-copy">
           <strong>{selectedDisplay.symbol}</strong>
@@ -387,9 +379,11 @@ export function TradeTokenSelect({
       >
         <span>{selectedVerificationLabel}</span>
         {verifyUrl ? (
-          <a href={verifyUrl} target="_blank" rel="noreferrer" title={explorerLabel}>
-            {selectedAddressLabel}
-          </a>
+          <AppTooltip text={explorerLabel}>
+            <a href={verifyUrl} target="_blank" rel="noreferrer">
+              {selectedAddressLabel}
+            </a>
+          </AppTooltip>
         ) : (
           <small>{selectedAddressLabel}</small>
         )}
@@ -404,35 +398,14 @@ export function TradeTokenSelect({
               placeholder={`Search ${activeScope} tokens`}
               aria-label="Search trade tokens"
             />
-            <div
-              className="trade-token-select-tabs"
-              role="tablist"
-              aria-label="Token type"
-              onKeyDown={handleScopeKeyDown}
-            >
-              <button
-                type="button"
-                className={activeScope === 'public' ? 'active' : undefined}
-                onClick={() => setActiveScope('public')}
-                role="tab"
-                aria-selected={activeScope === 'public'}
-                tabIndex={activeScope === 'public' ? 0 : -1}
-                data-token-scope="public"
-              >
+            <AppTabList className="trade-token-select-tabs" label="Token type" value={activeScope} onChange={setActiveScope}>
+              <AppTab value="public" data-token-scope="public">
                 Public <span>{publicCount}</span>
-              </button>
-              <button
-                type="button"
-                className={activeScope === 'private' ? 'active' : undefined}
-                onClick={() => setActiveScope('private')}
-                role="tab"
-                aria-selected={activeScope === 'private'}
-                tabIndex={activeScope === 'private' ? 0 : -1}
-                data-token-scope="private"
-              >
+              </AppTab>
+              <AppTab value="private" data-token-scope="private">
                 Private <span>{privateCount}</span>
-              </button>
-            </div>
+              </AppTab>
+            </AppTabList>
           </div>
           <ul className="trade-token-select-list" role="listbox">
             {filteredOptions.length > 0 ? (
@@ -598,6 +571,8 @@ export default function TradeComposerPanel({
   sendTitle = 'Create the escrow trade and send the encrypted offer to this chat.',
   submissionBlocked = false,
   actionNotice,
+  holdRow,
+  onUserEdit,
   settingsSlot,
   showHeader = true,
   onSendTradeOffer,
@@ -606,6 +581,7 @@ export default function TradeComposerPanel({
 }: TradeComposerPanelProps) {
   const priceInputId = useId();
   const termsHelpId = `${priceInputId}-terms-help`;
+  const errorId = (field: string) => `${priceInputId}-${field}-error`;
   const showOfferCustomToken = offerTokenSelection.startsWith('custom');
   const showRequestCustomToken = requestTokenSelection.startsWith('custom');
   const selectedOfferDisplay = parseTokenLabel(offerTokenOptions.find((option) => option.value === offerTokenSelection));
@@ -659,23 +635,17 @@ export default function TradeComposerPanel({
     : tradeVisibility !== 'public' && (privateTokenAmounts || canHidePrivateLiquidity)
     ? 'Offer terms are encrypted on-chain. Public-token transfers can reveal amounts. Review the agreed terms before signing. Share the escrow balance after creation in Manage offer.'
     : privateTokenAmounts || hidePrivateLiquidity
-    ? 'Public views show the price ratio; private-token order size and fill amounts stay hidden. Publish the original budget after creation in Manage offer.'
+    ? 'Public views show the price ratio only. Publish the budget after creation in Manage offer.'
     : canHidePrivateLiquidity
-      ? 'Public views can show the entered order size; private-token transfers and receipts still use COTI privacy.'
+      ? 'Public views can show the order size; private-token transfers keep COTI privacy.'
       : hiddenLiquidityUnavailableMessage || 'Budget privacy requires the token you sell to be private.';
-  const privateLiquidityPanelClassName = [
-    'trade-compose-privacy-panel',
-    privateTokenAmounts || hidePrivateLiquidity ? 'is-private trade-compose-privacy-panel-active' : '',
-    !privateTokenAmounts && !canHidePrivateLiquidity && !hidePrivateLiquidity ? 'trade-compose-privacy-panel-disabled' : ''
-  ]
-    .filter(Boolean)
-    .join(' ');
   const showPriceInput = Boolean(onPriceInputChange);
   const validationAfterInteraction = validationDisplayMode === 'after-interaction';
   const markTouched = (field: TradeComposerValidationField) => {
     if (!validationAfterInteraction) return;
     setTouchedFields((previous) => (previous[field] ? previous : { ...previous, [field]: true }));
   };
+  const edited = (field: TradeComposerValidationField) => { markTouched(field); onUserEdit?.(); };
   const shouldShowError = (field: TradeComposerValidationField, error?: string) =>
     Boolean(error) && (!validationAfterInteraction || submitAttempted || touchedFields[field]);
   const showOfferAssetError = shouldShowError('offerAsset', offerAssetError);
@@ -760,19 +730,22 @@ export default function TradeComposerPanel({
   };
   const renderPriceReference = () =>
     displayedPriceReference && canTogglePriceDisplay ? (
-      <button
-        type="button"
-        className="p2p-carbon-price-reference"
-        onClick={() => setPriceOrientation(!showReversePriceDisplay)}
-        aria-pressed={showReversePriceDisplay}
-        title={displayedPriceReference.title}
-      >
-        {displayedPriceReference.label}
-      </button>
+      <AppTooltip text={displayedPriceReference.title}>
+        <button
+          type="button"
+          className="p2p-carbon-price-reference"
+          onClick={() => setPriceOrientation(!showReversePriceDisplay)}
+          aria-pressed={showReversePriceDisplay}
+        >
+          {displayedPriceReference.label}
+        </button>
+      </AppTooltip>
     ) : displayedPriceReference ? (
-      <p className="p2p-carbon-price-reference" title={displayedPriceReference.title}>
-        {displayedPriceReference.label}
-      </p>
+      <AppTooltip text={displayedPriceReference.title}>
+        <p className="p2p-carbon-price-reference">
+          {displayedPriceReference.label}
+        </p>
+      </AppTooltip>
     ) : null;
   const priceField = showPriceInput ? (
     <div className={resolvePricingFieldClassName('trade-compose-field trade-compose-price-field', 'price')}>
@@ -794,7 +767,7 @@ export default function TradeComposerPanel({
         inputMode="decimal"
         value={displayedPriceInput}
         aria-invalid={priceError ? 'true' : 'false'}
-        aria-describedby={pairTokensLocked ? termsHelpId : undefined}
+        aria-describedby={describedByIds(pairTokensLocked && termsHelpId, priceError && errorId('price'))}
         onChange={(event) => {
           if (showInvertedPriceDisplay && onPriceReverseInputChange) {
             onPriceReverseInputChange(event.target.value);
@@ -805,7 +778,7 @@ export default function TradeComposerPanel({
         placeholder={pricePlaceholder}
         disabled={sending}
       />
-      {priceError ? <p className="trade-compose-field-error" role="alert">{priceError}</p> : null}
+      {priceError ? <p id={errorId('price')} className="trade-compose-field-error" role="alert">{priceError}</p> : null}
     </div>
   ) : null;
 
@@ -821,16 +794,17 @@ export default function TradeComposerPanel({
     <div className={className} aria-live="polite">
       {tradePreviewLabel && !visibleTradeRateLabel ? <strong>{tradePreviewLabel}</strong> : null}
       {visibleTradeRateLabel ? (
-        <button
-          type="button"
-          className="trade-compose-rate-toggle"
-          onClick={() => setPriceOrientation(!showReverseRate)}
-          title="Flip rate"
-          aria-label="Flip displayed trade rate"
-        >
-          <span>Price ratio</span>
-          <strong>{visibleTradeRateLabel}</strong>
-        </button>
+        <AppTooltip text="Flip rate">
+          <button
+            type="button"
+            className="trade-compose-rate-toggle"
+            onClick={() => setPriceOrientation(!showReverseRate)}
+            aria-label="Flip displayed trade rate"
+          >
+            <span>Price ratio</span>
+            <strong>{visibleTradeRateLabel}</strong>
+          </button>
+        </AppTooltip>
       ) : showPriceRatioPreview ? (
         <div className="trade-compose-rate-toggle trade-compose-rate-toggle-static">
           <span>Price ratio</span>
@@ -846,15 +820,16 @@ export default function TradeComposerPanel({
         <strong>{title}</strong>
         <div className="trade-compose-header-meta">
           <span>{metaLabel}</span>
-          <a
-            className="trade-compose-header-link"
-            href={escrowContractUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={`Open ${escrowContractTitleLabel}`}
-          >
-            {escrowContractLabel}
-          </a>
+          <AppTooltip text={`Open ${escrowContractTitleLabel}`}>
+            <a
+              className="trade-compose-header-link"
+              href={escrowContractUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {escrowContractLabel}
+            </a>
+          </AppTooltip>
         </div>
       </div> : null}
 
@@ -869,23 +844,17 @@ export default function TradeComposerPanel({
       {showDirectionControl ? (
         <div className="trade-compose-direction-control">
           <span>Trade direction</span>
-          <div role="tablist" aria-label={`Buy or sell ${displayedTradeBaseSymbol}`}>
+          <AppTabList
+            label={`Buy or sell ${displayedTradeBaseSymbol}`}
+            value={displayedTradeSide}
+            onChange={() => onSwapSides?.()}
+          >
             {(['buy', 'sell'] as const).map((side) => (
-              <button
-                key={side}
-                type="button"
-                role="tab"
-                aria-selected={displayedTradeSide === side}
-                className={displayedTradeSide === side ? `active ${side}` : side}
-                disabled={swapDisabled}
-                onClick={() => {
-                  if (displayedTradeSide !== side) onSwapSides?.();
-                }}
-              >
+              <AppTab key={side} value={side} className={side} activeClassName="active" disabled={swapDisabled}>
                 {side === 'buy' ? 'Buy' : 'Sell'} {displayedTradeBaseSymbol}
-              </button>
+              </AppTab>
             ))}
-          </div>
+          </AppTabList>
         </div>
       ) : null}
 
@@ -924,12 +893,13 @@ export default function TradeComposerPanel({
               options={offerTokenOptions}
               value={offerTokenSelection}
               onChange={(value) => {
-                markTouched('offerAsset');
+                edited('offerAsset');
                 onOfferTokenSelectionChange(value);
               }}
               excludedValues={[requestTokenSelection]}
               disabled={sending}
               invalid={showOfferAssetError}
+              describedBy={showOfferAssetError ? errorId('offer-asset') : undefined}
               balanceLabel={offerBalanceSummaryLabel}
               verifyUrl={!showOfferCustomToken ? offerVerifyUrl : undefined}
             />
@@ -943,33 +913,35 @@ export default function TradeComposerPanel({
                   type="text"
                   value={offerCustomAddress}
                   onChange={(event) => {
-                    markTouched('offerAsset');
+                    edited('offerAsset');
                     onOfferCustomAddressChange(event.target.value);
                   }}
                   onBlur={() => markTouched('offerAsset')}
                   placeholder="Custom token contract address"
                   disabled={sending}
                   aria-invalid={showOfferAssetError ? 'true' : 'false'}
+                  aria-describedby={showOfferAssetError ? errorId('offer-asset') : undefined}
                 />
               </label>
               <div className="trade-compose-token-meta">
                 <span>{offerCustomMetaLabel}</span>
                 {offerVerifyUrl ? (
-                  <a
-                    className="trade-compose-icon-link"
-                    href={offerVerifyUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={explorerLabel}
-                    title={explorerLabel}
-                  >
-                    Explorer
-                  </a>
+                  <AppTooltip text={explorerLabel}>
+                    <a
+                      className="trade-compose-icon-link"
+                      href={offerVerifyUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={explorerLabel}
+                    >
+                      Explorer
+                    </a>
+                  </AppTooltip>
                 ) : null}
               </div>
             </>
           ) : null}
-          {showOfferAssetError ? <p className="trade-compose-field-error">{offerAssetError}</p> : null}
+          {showOfferAssetError ? <p id={errorId('offer-asset')} className="trade-compose-field-error">{offerAssetError}</p> : null}
           <label className={resolvePricingFieldClassName('trade-compose-field trade-compose-amount-field', 'baseAmount')}>
               <span className="trade-compose-field-head">
                 <span className="trade-compose-field-label">{offerAmountLabel}</span>
@@ -985,9 +957,9 @@ export default function TradeComposerPanel({
                 inputMode="decimal"
                 value={offerAmountInput}
                 aria-label={`${offerAmountLabel} ${selectedOfferDisplay.symbol}`}
-                aria-describedby={pairTokensLocked ? termsHelpId : undefined}
+                aria-describedby={describedByIds(pairTokensLocked && termsHelpId, showOfferAmountError && errorId('offer-amount'))}
                 onChange={(event) => {
-                  markTouched('offerAmount');
+                  edited('offerAmount');
                   onOfferAmountInputChange(event.target.value);
                 }}
                 onBlur={() => markTouched('offerAmount')}
@@ -998,7 +970,7 @@ export default function TradeComposerPanel({
               {pairTokensLocked ? <span className="trade-compose-fixed-token"><strong>{selectedOfferDisplay.symbol}</strong>{shownKindLabel(selectedOfferDisplay.kindLabel) ? <small>{selectedOfferDisplay.kindLabel}</small> : null}</span> : null}
             </div>
           </label>
-          {showOfferAmountError ? <p className="trade-compose-field-error">{offerAmountError}</p> : null}
+          {showOfferAmountError ? <p id={errorId('offer-amount')} className="trade-compose-field-error">{offerAmountError}</p> : null}
           {pricePlacement === 'sell-side' ? (
             <div className="trade-compose-inline-price">
               {priceField}
@@ -1008,16 +980,15 @@ export default function TradeComposerPanel({
           ) : null}
         </section>
 
-        {pairTokensLocked || showDirectionControl ? null : <button
+        {pairTokensLocked || showDirectionControl ? null : <AppTooltip text="Swap trade sides"><button
           type="button"
           className="trade-compose-swap-indicator"
           onClick={() => onSwapSides?.()}
           disabled={swapDisabled}
           aria-label="Swap sell and buy sides"
-          title="Swap trade sides"
         >
           <TradeSwapIcon />
-        </button>}
+        </button></AppTooltip>}
 
         <section className="trade-compose-section trade-compose-section-buy" aria-label="Asset you buy">
           <div className="trade-compose-section-header">
@@ -1035,12 +1006,13 @@ export default function TradeComposerPanel({
               options={requestTokenOptions}
               value={requestTokenSelection}
               onChange={(value) => {
-                markTouched('requestAsset');
+                edited('requestAsset');
                 onRequestTokenSelectionChange(value);
               }}
               excludedValues={[offerTokenSelection]}
               disabled={sending}
               invalid={showRequestAssetError}
+              describedBy={showRequestAssetError ? errorId('request-asset') : undefined}
               balanceLabel={requestBalanceSummaryLabel}
               verifyUrl={!showRequestCustomToken ? requestVerifyUrl : undefined}
             />
@@ -1054,33 +1026,35 @@ export default function TradeComposerPanel({
                   type="text"
                   value={requestCustomAddress}
                   onChange={(event) => {
-                    markTouched('requestAsset');
+                    edited('requestAsset');
                     onRequestCustomAddressChange(event.target.value);
                   }}
                   onBlur={() => markTouched('requestAsset')}
                   placeholder="Custom token contract address"
                   disabled={sending}
                   aria-invalid={showRequestAssetError ? 'true' : 'false'}
+                  aria-describedby={showRequestAssetError ? errorId('request-asset') : undefined}
                 />
               </label>
               <div className="trade-compose-token-meta">
                 <span>{requestCustomMetaLabel}</span>
                 {requestVerifyUrl ? (
-                  <a
-                    className="trade-compose-icon-link"
-                    href={requestVerifyUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={explorerLabel}
-                    title={explorerLabel}
-                  >
-                    Explorer
-                  </a>
+                  <AppTooltip text={explorerLabel}>
+                    <a
+                      className="trade-compose-icon-link"
+                      href={requestVerifyUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={explorerLabel}
+                    >
+                      Explorer
+                    </a>
+                  </AppTooltip>
                 ) : null}
               </div>
             </>
           ) : null}
-          {showRequestAssetError ? <p className="trade-compose-field-error">{requestAssetError}</p> : null}
+          {showRequestAssetError ? <p id={errorId('request-asset')} className="trade-compose-field-error">{requestAssetError}</p> : null}
           <label className={resolvePricingFieldClassName('trade-compose-field trade-compose-amount-field', 'quoteAmount')}>
             <span className="trade-compose-field-head">
               <span className="trade-compose-field-label">{requestAmountLabel}</span>
@@ -1096,9 +1070,9 @@ export default function TradeComposerPanel({
                 inputMode="decimal"
                 value={requestAmountInput}
                 aria-label={`${requestAmountLabel} ${selectedRequestDisplay.symbol}`}
-                aria-describedby={pairTokensLocked ? termsHelpId : undefined}
+                aria-describedby={describedByIds(pairTokensLocked && termsHelpId, showRequestAmountError && errorId('request-amount'))}
                 onChange={(event) => {
-                  markTouched('requestAmount');
+                  edited('requestAmount');
                   onRequestAmountInputChange(event.target.value);
                 }}
                 onBlur={() => markTouched('requestAmount')}
@@ -1109,41 +1083,87 @@ export default function TradeComposerPanel({
               {pairTokensLocked ? <span className="trade-compose-fixed-token"><strong>{selectedRequestDisplay.symbol}</strong>{shownKindLabel(selectedRequestDisplay.kindLabel) ? <small>{selectedRequestDisplay.kindLabel}</small> : null}</span> : null}
             </div>
           </label>
-          {showRequestAmountError ? <p className="trade-compose-field-error">{requestAmountError}</p> : null}
+          {showRequestAmountError ? <p id={errorId('request-amount')} className="trade-compose-field-error">{requestAmountError}</p> : null}
           {previewInReceivePanel ? renderTradePreview('trade-compose-preview trade-compose-inline-preview') : null}
         </section>
       </div>
       </section>
 
-      <details className="trade-compose-advanced-options">
-        <summary>
-          <SlidersHorizontal size={15} aria-hidden="true" />
-          <span>Advanced options</span>
-          <small>
-            {showHiddenLiquidityToggle || privateTokenAmounts ? privateLiquidityStateLabel : 'Visible amounts'} ·{' '}
-            {expiresNever ? 'Permanent' : `${expiresHoursInput || '—'}h`}
-          </small>
-          <ChevronDown size={15} aria-hidden="true" />
-        </summary>
-        <div className="trade-compose-advanced-body">
-          {showHiddenLiquidityToggle || privateTokenAmounts ? (
-            <div className={privateLiquidityPanelClassName}>
-              <div className="trade-compose-privacy-copy">
-                <span>Order privacy</span>
-                <strong>{privateLiquidityStateLabel}</strong>
-              </div>
-              <p className="trade-compose-privacy-help">{privateLiquidityHelpText}</p>
-              {showHiddenLiquidityToggle && (!privateTokenAmounts || canHidePrivateLiquidity && !hidePrivateLiquidity) ? <div className="trade-compose-privacy-toggle" role="group" aria-label="Trade budget">
+      {/* CW-194 (owner, 2026-11-29): no Advanced options disclosure. The one option, the duration, is a row of the
+          form. The privacy state shows beside it; its explanation and the signing note open from one information
+          button (a click-open tip, so it also works on touch). A budget choice shows as its own row. */}
+      <div className="trade-compose-options">
+        <div className="trade-compose-options-row">
+          <div className="trade-compose-expiry" role="group" aria-label="Trade expiration">
+            <label htmlFor="trade-compose-expiry-hours">Duration</label>
+            <div
+              className={
+                onExpiresNeverChange
+                  ? 'trade-compose-expiry-controls'
+                  : 'trade-compose-expiry-controls trade-compose-expiry-controls-single'
+              }
+            >
+              <input
+                id="trade-compose-expiry-hours"
+                className="trade-compose-input"
+                type="text"
+                inputMode="numeric"
+                value={expiresNever ? '' : expiresHoursInput}
+                onChange={(event) => {
+                  edited('expiry');
+                  onExpiresHoursInputChange(event.target.value);
+                }}
+                onBlur={() => markTouched('expiry')}
+                placeholder={expiresNever ? 'Open' : 'Hours'}
+                disabled={sending || expiresNever}
+                aria-invalid={showExpiryError ? 'true' : 'false'}
+                aria-describedby={showExpiryError ? errorId('expiry') : undefined}
+                aria-label="Expiry in hours"
+              />
+              {onExpiresNeverChange ? (
                 <button
                   type="button"
-                  className={hidePrivateLiquidity ? 'active' : undefined}
-                  onClick={() => onHidePrivateLiquidityChange?.(true)}
-                  aria-pressed={hidePrivateLiquidity}
-                  disabled={sending || (!canHidePrivateLiquidity && !hidePrivateLiquidity)}
-                  title={canHidePrivateLiquidity ? (tradeVisibility === 'public' ? 'Publish only the ratio; keep amounts and fills private' : 'Keep the trade budget private') : hiddenLiquidityUnavailableMessage}
+                  className={
+                    expiresNever
+                      ? 'trade-compose-expiry-toggle trade-compose-expiry-never active'
+                      : 'trade-compose-expiry-toggle trade-compose-expiry-never'
+                  }
+                  onClick={() => {
+                    markTouched('expiry');
+                    onExpiresNeverChange(!expiresNever);
+                  }}
+                  disabled={sending}
+                  aria-pressed={expiresNever}
                 >
-                  Hide budget
+                  Permanent
                 </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="trade-compose-option-privacy">
+            <span className="trade-compose-option-state"><span className="p2p-sr-only">Order privacy: </span>
+              {showHiddenLiquidityToggle || privateTokenAmounts ? privateLiquidityStateLabel : 'Visible amounts'}</span>
+            <details className="trade-compose-option-tip">
+              <summary aria-label="About order privacy and signing"><Info size={15} aria-hidden="true" /></summary>
+              <div>
+                {showHiddenLiquidityToggle || privateTokenAmounts ? <p className="trade-compose-privacy-help">{privateLiquidityHelpText}</p> : null}
+                <p>Verify tokens, amounts, price and expiry. Escrow does not check the counterparty.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+        {showHiddenLiquidityToggle && (!privateTokenAmounts || canHidePrivateLiquidity && !hidePrivateLiquidity) ? <div className="trade-compose-privacy-toggle" role="group" aria-label="Trade budget">
+                <AppTooltip text={canHidePrivateLiquidity ? (tradeVisibility === 'public' ? 'Publish only the ratio; keep amounts and fills private' : 'Keep the trade budget private') : hiddenLiquidityUnavailableMessage}>
+                  <button
+                    type="button"
+                    className={hidePrivateLiquidity ? 'active' : undefined}
+                    onClick={() => onHidePrivateLiquidityChange?.(true)}
+                    aria-pressed={hidePrivateLiquidity}
+                    disabled={sending || (!canHidePrivateLiquidity && !hidePrivateLiquidity)}
+                  >
+                    Hide budget
+                  </button>
+                </AppTooltip>
                 {!privateTokenAmounts ? <button
                   type="button"
                   className={!hidePrivateLiquidity ? 'active' : undefined}
@@ -1154,82 +1174,26 @@ export default function TradeComposerPanel({
                   Visible amounts
                 </button> : null}
               </div> : null}
-            </div>
-          ) : null}
-          <div className="trade-compose-advanced-settings">
-            <div className="trade-compose-fee-row trade-compose-fee-row-inline">
-              <div className="trade-compose-fee-copy">
-                <span className="trade-compose-field-label">Offer fee</span>
-                <strong className="trade-compose-fee-value">{compactFeeSummaryLabel || feeSummaryLabel}</strong>
-                <span className="trade-compose-fee-note">{FEE_VARIANCE_NOTE}</span>
-              </div>
-              <div className="trade-compose-fee-segmented" role="group" aria-label="Trade fee">
-                <button
-                  type="button"
-                  className={feeMode === 'coti' ? 'trade-compose-fee-toggle active' : 'trade-compose-fee-toggle'}
-                  onClick={() => onFeeModeChange('coti')}
-                  disabled={sending}
-                  aria-pressed={feeMode === 'coti'}
-                >
-                  COTI
-                </button>
-              </div>
-              {feeError ? <p className="trade-compose-field-error trade-compose-fee-error">{feeError}</p> : null}
-            </div>
-            <div className="trade-compose-expiry" role="group" aria-label="Trade expiration">
-              <label htmlFor="trade-compose-expiry-hours">Duration</label>
-              <div
-                className={
-                  onExpiresNeverChange
-                    ? 'trade-compose-expiry-controls'
-                    : 'trade-compose-expiry-controls trade-compose-expiry-controls-single'
-                }
-              >
-                <input
-                  id="trade-compose-expiry-hours"
-                  className="trade-compose-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={expiresNever ? '' : expiresHoursInput}
-                  onChange={(event) => {
-                    markTouched('expiry');
-                    onExpiresHoursInputChange(event.target.value);
-                  }}
-                  onBlur={() => markTouched('expiry')}
-                  placeholder={expiresNever ? 'Open' : 'Hours'}
-                  disabled={sending || expiresNever}
-                  aria-invalid={showExpiryError ? 'true' : 'false'}
-                  aria-label="Expiry in hours"
-                />
-                {onExpiresNeverChange ? (
-                  <button
-                    type="button"
-                    className={
-                      expiresNever
-                        ? 'trade-compose-expiry-toggle trade-compose-expiry-never active'
-                        : 'trade-compose-expiry-toggle trade-compose-expiry-never'
-                    }
-                    onClick={() => {
-                      markTouched('expiry');
-                      onExpiresNeverChange(!expiresNever);
-                    }}
-                    disabled={sending}
-                    aria-pressed={expiresNever}
-                  >
-                    Permanent
-                  </button>
-                ) : null}
-              </div>
-            </div>
+        <div className="trade-compose-fee-row trade-compose-fee-row-inline">
+          <div className="trade-compose-fee-copy">
+            <span className="trade-compose-field-label">Offer fee</span>
+            <strong className="trade-compose-fee-value">{compactFeeSummaryLabel || feeSummaryLabel}</strong>
+            <span className="trade-compose-fee-note">{FEE_VARIANCE_NOTE}</span>
           </div>
-          <div className="trade-compose-warning" role="note">
-            <p>
-              <strong>Before signing:</strong> Verify token contracts, amounts, price, and expiry. Escrow settles the
-              approved terms; it does not verify counterparty reputation.
-            </p>
+          <div className="trade-compose-fee-segmented" role="group" aria-label="Trade fee">
+            <button
+              type="button"
+              className={feeMode === 'coti' ? 'trade-compose-fee-toggle active' : 'trade-compose-fee-toggle'}
+              onClick={() => onFeeModeChange('coti')}
+              disabled={sending}
+              aria-pressed={feeMode === 'coti'}
+            >
+              COTI
+            </button>
           </div>
+          {feeError ? <p className="trade-compose-field-error trade-compose-fee-error">{feeError}</p> : null}
         </div>
-      </details>
+      </div>
 
       <div className="trade-compose-quote-dock">
         {showPriceInput && pricePlacement === 'bottom' ? (
@@ -1248,6 +1212,7 @@ export default function TradeComposerPanel({
               <span>Offer fee <strong>{compactFeeSummaryLabel || feeSummaryLabel}</strong> · Network gas is separate</span>
               <span>Duration <strong>{expiresNever ? 'Permanent' : `${expiresHoursInput || '—'}h`}</strong></span>
             </div>
+            {holdRow}
             <div className="trade-compose-action-stack">
               {actionNotice ? (
                 <div className="trade-compose-action-notice-slot">{actionNotice}</div>
@@ -1256,21 +1221,22 @@ export default function TradeComposerPanel({
                   {sendWhenReady && !canSend && !sending ? 'Will create when ready' : sendReadinessLabel}
                 </p>
               )}
-              <button
-                type="button"
-                className={sendButtonClassName}
-                onClick={handleSendClick}
-                disabled={sendButtonDisabled}
-                aria-disabled={sendButtonDisabled}
-                title={validationMessage || sendTitle}
-              >
-                {sending ? sendingLabel : sendLabel}
-              </button>
+              <AppTooltip text={validationMessage || sendTitle}>
+                <button
+                  type="button"
+                  className={sendButtonClassName}
+                  onClick={handleSendClick}
+                  disabled={sendButtonDisabled}
+                  aria-disabled={sendButtonDisabled}
+                >
+                  {sending ? sendingLabel : sendLabel}
+                </button>
+              </AppTooltip>
             </div>
           </div>
         </div>
       </div>
-      {showExpiryError ? <p className="trade-compose-field-error">{expiryError}</p> : null}
+      {showExpiryError ? <p id={errorId('expiry')} className="trade-compose-field-error">{expiryError}</p> : null}
 
       {generalError && !generalErrorDuplicatesReadiness ? <p className="trade-compose-validation">{generalError}</p> : null}
     </div>

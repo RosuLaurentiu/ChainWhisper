@@ -8,6 +8,7 @@ import {
   type TradeSnapshot
 } from '../../../lib/appShared';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
+import type { CurrentCheapDexCandidate } from '../../../lib/dexV2Deployment';
 import type { AppHelpResponseSource } from '../../../lib/appHelp';
 import type { AppHelpLaunchContext, AppHelpReason } from '../../../lib/appHelpLaunch';
 import type { LinkedTradeContext } from '../../../lib/linkedTradeContext';
@@ -29,6 +30,7 @@ import type { TradeBalanceDisclosureV2Runtime } from '../../../lib/tradeBalanceD
 import type { ResolvedTradeToken, TradeTokenPresetKey } from '../../../lib/appHelpers';
 import type { TradeComposerModel } from '../../../lib/tradeComposer';
 import { CURRENT_P2P_BINDING } from '../../../lib/currentP2PBinding';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 export { bytesEqual, mergeOnboardInfoByAddress, onboardInfoEqual } from '../../../lib/appShared';
 export const formatCompactTradeTimestamp = (timestamp?: number): string => {
   if (!timestamp || !Number.isFinite(timestamp)) {
@@ -99,7 +101,7 @@ export type TradeTermSideForHistory = {
   tone: 'send' | 'receive' | 'neutral';
 };
 
-export const getTradeAssetIdentity = (asset: TradeAssetPayload): string =>
+const getTradeAssetIdentity = (asset: TradeAssetPayload): string =>
   `${asset.kind}:${asset.tokenAddress?.trim().toLowerCase() ?? ''}:${asset.symbol.trim().toLowerCase()}`;
 
 export const resolveRevealedHistoryAssetForSide = (
@@ -265,9 +267,9 @@ export const getRecurringFillSideForDisplayAction = (
 export const OPEN_TERMINAL_LABEL = 'Open trade';
 export const SHARE_LABEL = 'Share';
 export const UNLISTED_ORDER_LABEL = 'Unlisted';
-export const PRIVATE_LIQUIDITY_LABEL = 'Private tokens';
-export const PUBLIC_LIQUIDITY_LABEL = 'Public tokens';
-export const HYBRID_LIQUIDITY_LABEL = 'Mixed tokens';
+const PRIVATE_LIQUIDITY_LABEL = 'Private tokens';
+const PUBLIC_LIQUIDITY_LABEL = 'Public tokens';
+const HYBRID_LIQUIDITY_LABEL = 'Mixed tokens';
 export const VISIBLE_LIQUIDITY_LABEL = PUBLIC_LIQUIDITY_LABEL;
 export const MY_TRADES_EMPTY_PREVIEW_GROUPS = [
   {
@@ -383,6 +385,8 @@ export type P2PTradingPageProps = {
   onInitialOwnerDiscoverySettled?: (runtime: OtcV2ActionRuntime) => void;
   onParticipantReadPassChange?: (runtime: OtcV2ActionRuntime | null, pending: boolean) => void;
   renderTradingHeader?: (context: P2PTradingHeaderContext) => ReactNode;
+  /** CW-191: the DEX candidate whose Pool price is the market reference of a P2P pair that is a DEX market. Display only. */
+  dexMarketCandidate?: CurrentCheapDexCandidate;
   isMobileNav?: boolean;
   priceDisplayInverted?: boolean;
   onPriceDisplayInvertedChange?: (inverted: boolean) => void;
@@ -397,7 +401,7 @@ export type P2PTradingPageProps = {
 
 export const P2P_VISIBLE_SYNC_INTERVAL_MS = 20_000;
 export const EMPTY_STALE_TOKEN_ADDRESSES: string[] = [];
-export type TradeAgentChatRole = 'assistant' | 'user' | 'status';
+type TradeAgentChatRole = 'assistant' | 'user' | 'status';
 export type TradeAgentChatMessage = {
   id: string;
   role: TradeAgentChatRole;
@@ -417,7 +421,7 @@ export type RecurringFundingBalanceResult = {
   unavailableMessage?: string;
 };
 
-export const decimalScale = (decimals: number): bigint => 10n ** BigInt(Math.max(0, Math.floor(decimals)));
+const decimalScale = (decimals: number): bigint => 10n ** BigInt(Math.max(0, Math.floor(decimals)));
 
 export const formatDecimalInput = (wholeUnits: bigint, decimals: number): string => {
   if (wholeUnits <= 0n) {
@@ -554,30 +558,13 @@ export const getVisibleOfferLiquiditySummary = (trade: TradeSnapshot): TradeProg
   }
 };
 
-export const formatPriceInputFromTerms = (
-  baseAmountRaw: string,
-  quoteAmountRaw: string,
-  baseDecimals: number,
-  quoteDecimals: number
-): string => {
-  const baseAmount = BigInt(baseAmountRaw || '0');
-  const quoteAmount = BigInt(quoteAmountRaw || '0');
-  if (baseAmount <= 0n || quoteAmount <= 0n) {
-    return '';
-  }
-  const priceScale = decimalScale(RECURRING_PRICE_DECIMALS);
-  const scaledPrice =
-    (quoteAmount * decimalScale(baseDecimals) * priceScale) / (baseAmount * decimalScale(quoteDecimals));
-  return formatDecimalInput(scaledPrice, RECURRING_PRICE_DECIMALS);
-};
-
 export const pricingFieldsEqual = (left: TradePricingField[], right: TradePricingField[]): boolean =>
   left.length === right.length && left.every((field, index) => field === right[index]);
 
-export const RECURRING_PRICE_DECIMALS = 18;
-export const RECURRING_PRICE_SCALE = 10n ** BigInt(RECURRING_PRICE_DECIMALS);
+const RECURRING_PRICE_DECIMALS = 18;
+const RECURRING_PRICE_SCALE = 10n ** BigInt(RECURRING_PRICE_DECIMALS);
 
-export const tokenUnitWei = (decimals: number): bigint => {
+const tokenUnitWei = (decimals: number): bigint => {
   const safeDecimals = Number.isFinite(decimals) ? Math.max(0, Math.min(36, Math.trunc(decimals))) : 18;
   return 10n ** BigInt(safeDecimals);
 };
@@ -643,19 +630,22 @@ export const renderCarbonPriceReference = (
     return null;
   }
   return options?.onToggle ? (
-    <button
-      type="button"
-      className="p2p-carbon-price-reference"
-      onClick={options.onToggle}
-      aria-pressed={options.pressed}
-      title={title}
-    >
-      {label}
-    </button>
+    <AppTooltip text={title}>
+      <button
+        type="button"
+        className="p2p-carbon-price-reference"
+        onClick={options.onToggle}
+        aria-pressed={options.pressed}
+      >
+        {label}
+      </button>
+    </AppTooltip>
   ) : (
-    <small className="p2p-carbon-price-reference" title={title}>
-      {label}
-    </small>
+    <AppTooltip text={title}>
+      <small className="p2p-carbon-price-reference">
+        {label}
+      </small>
+    </AppTooltip>
   );
 };
 
@@ -696,21 +686,6 @@ export const formatRecurringPriceDeskAriaLabel = (
 ): string =>
   `${subjectLabel} price desk quoted in ${display.basisLabel}. ${display.sellSide.label}: ${display.sellSide.priceLabel}. ${display.buySide.label}: ${display.buySide.priceLabel}. Switch to ${display.nextBasisLabel}.`;
 
-export const renderDeskLiquidityLabel = (label: string) => {
-  const trimmedLabel = label.trim();
-  const [amount, ...unitParts] = trimmedLabel.split(/\s+/);
-  const unit = unitParts.join(' ');
-  if (!amount || !unit) {
-    return <span className="p2p-liquidity-number">{trimmedLabel}</span>;
-  }
-  return (
-    <>
-      <span className="p2p-liquidity-number">{amount}</span>
-      <span className="p2p-liquidity-unit">{unit}</span>
-    </>
-  );
-};
-
 export const renderP2PEmptyState = (
   title: string,
   description: string,
@@ -730,60 +705,6 @@ export const renderP2PEmptyState = (
       </div>
     ) : null}
     {actions ? <div className="p2p-empty-actions">{actions}</div> : null}
-  </div>
-);
-
-export const renderDeskLoadingSkeletons = () => (
-  <div
-    className="p2p-offer-grid p2p-public-trade-grid p2p-desk-skeleton-grid"
-    role="status"
-    aria-live="polite"
-    aria-label="Loading active offers"
-  >
-    <span className="p2p-sr-only">Loading active offers from escrow events.</span>
-    {Array.from({ length: 5 }, (_, index) => {
-      const recurringSkeleton = index >= 2;
-      return (
-        <article
-          key={`desk-skeleton-${index}`}
-          className={`p2p-desk-skeleton-card${recurringSkeleton ? ' p2p-desk-skeleton-card-recurring' : ''}`}
-          aria-hidden="true"
-        >
-          <div className="p2p-desk-skeleton-head">
-            <span className="p2p-skeleton-line p2p-skeleton-title" />
-            <span className="p2p-skeleton-pill" />
-            <span className="p2p-skeleton-line p2p-skeleton-meta" />
-          </div>
-          <div className="p2p-desk-skeleton-market">
-            <span className="p2p-skeleton-line p2p-skeleton-label" />
-            {recurringSkeleton ? (
-              <div className="p2p-desk-skeleton-price-grid">
-                <span className="p2p-skeleton-cell" />
-                <span className="p2p-skeleton-cell" />
-              </div>
-            ) : (
-              <>
-                <span className="p2p-skeleton-line p2p-skeleton-price" />
-                <span className="p2p-skeleton-line p2p-skeleton-unit" />
-              </>
-            )}
-          </div>
-          <div className={`p2p-desk-skeleton-detail${recurringSkeleton ? ' p2p-desk-skeleton-detail-grid' : ''}`}>
-            <span className="p2p-skeleton-cell" />
-            <span className="p2p-skeleton-cell" />
-            {recurringSkeleton ? <span className="p2p-skeleton-cell" /> : null}
-          </div>
-          <div className="p2p-desk-skeleton-verify">
-            <span className="p2p-skeleton-line" />
-            <span className="p2p-skeleton-pill" />
-          </div>
-          <div className="p2p-desk-skeleton-actions">
-            <span className="p2p-skeleton-button" />
-            <span className="p2p-skeleton-button" />
-          </div>
-        </article>
-      );
-    })}
   </div>
 );
 
@@ -819,7 +740,7 @@ export const getRecurringOrderOpenActionCta = (snapshot: TradeSnapshot, isMaker:
 
 export const renderOpenActionCtaContent = (action: TradeOpenActionCta) => <span>{action.label}</span>;
 
-export const formatRecurringTokenAmount = (asset: TradeAssetPayload, amount: string, hidden = false): string => {
+const formatRecurringTokenAmount = (asset: TradeAssetPayload, amount: string, hidden = false): string => {
   if (hidden) {
     return `Private ${asset.symbol}`;
   }
@@ -852,7 +773,7 @@ export const formatRecurringLiveLiquidityAmount = (
 };
 
 /** Current Direct OTC V2 escrow: Direct offers and their counters are created here. */
-export const CURRENT_DIRECT_V2_ESCROW_CONTRACT_ADDRESS = CURRENT_P2P_BINDING.deployments['direct-v2'].contractAddress;
+const CURRENT_DIRECT_V2_ESCROW_CONTRACT_ADDRESS = CURRENT_P2P_BINDING.deployments['direct-v2'].contractAddress;
 
 const TRADE_COMPOSER_SEND_CONTRACT_LABELS = Object.freeze({
   'standard-v2': 'Public Book escrow',

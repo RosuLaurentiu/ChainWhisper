@@ -1,7 +1,7 @@
-import { useRef, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { GROUP_PRIVATE_TITLE_LABEL } from '../../../lib/appShared';
-import { moveFocusWithin } from '../../../shared/components/a11y';
-import { useModalA11y } from '../../../shared/hooks/useModalA11y';
+import AppDialog from '../../../shared/ui/AppDialog';
+import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
 import { useChatUiStore } from '../chatUiStore';
 
 type QuickActionsModalProps = {
@@ -45,77 +45,24 @@ export default function QuickActionsModal({
   onJoinGroupWithCode,
   error
 }: QuickActionsModalProps) {
-  const dialogRef = useRef<HTMLDivElement | null>(null);
   const quickActionTab = useChatUiStore((state) => state.quickActionTab);
   const setQuickActionTab = useChatUiStore((state) => state.setQuickActionTab);
-  useModalA11y({ dialogRef, isOpen, onClose });
-
-  if (!isOpen) {
-    return null;
-  }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        ref={dialogRef}
-        className="modal-card quick-actions-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="quick-actions-title"
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <h3 id="quick-actions-title">New</h3>
-        <div
-          className="quick-actions-tabs"
-          role="tablist"
-          aria-label="Quick actions"
-          onKeyDown={(event) => {
-            if (!moveFocusWithin(event, { orientation: 'horizontal', selector: '[role="tab"]' })) {
-              return;
-            }
-            window.requestAnimationFrame(() => {
-              (document.activeElement as HTMLButtonElement | null)?.click();
-            });
-          }}
-        >
-          <button
-            id="quick-actions-contact-tab"
-            type="button"
-            role="tab"
-            aria-selected={quickActionTab === 'contact'}
-            aria-controls="quick-actions-contact-panel"
-            tabIndex={quickActionTab === 'contact' ? 0 : -1}
-            className={quickActionTab === 'contact' ? 'active' : undefined}
-            onClick={() => setQuickActionTab('contact')}
-          >
+    <AppDialog open={isOpen} onClose={onClose} surfaceClassName="modal-backdrop" labelledBy="quick-actions-title">
+      <div className="modal-card quick-actions-modal">
+        <h3 id="quick-actions-title">New chat</h3>
+        <AppTabList className="quick-actions-tabs" label="New chat type" value={quickActionTab} onChange={setQuickActionTab}>
+          <AppTab id="quick-actions-contact-tab" value="contact">
             Add contact
-          </button>
-          <button
-            id="quick-actions-create-tab"
-            type="button"
-            role="tab"
-            aria-selected={quickActionTab === 'create-group'}
-            aria-controls="quick-actions-create-panel"
-            tabIndex={quickActionTab === 'create-group' ? 0 : -1}
-            className={quickActionTab === 'create-group' ? 'active' : undefined}
-            onClick={() => setQuickActionTab('create-group')}
-          >
-            Create
-          </button>
-          <button
-            id="quick-actions-join-tab"
-            type="button"
-            role="tab"
-            aria-selected={quickActionTab === 'join-group'}
-            aria-controls="quick-actions-join-panel"
-            tabIndex={quickActionTab === 'join-group' ? 0 : -1}
-            className={quickActionTab === 'join-group' ? 'active' : undefined}
-            onClick={() => setQuickActionTab('join-group')}
-          >
-            Join
-          </button>
-        </div>
+          </AppTab>
+          <AppTab id="quick-actions-create-tab" value="create-group">
+            New group
+          </AppTab>
+          <AppTab id="quick-actions-join-tab" value="join-group">
+            Join group
+          </AppTab>
+        </AppTabList>
 
         {quickActionTab === 'contact' ? (
           <form
@@ -131,7 +78,7 @@ export default function QuickActionsModal({
               placeholder="0x... wallet address"
               aria-label="Wallet address"
             />
-            <button type="submit">Save Contact</button>
+            <button type="submit">Add contact</button>
           </form>
         ) : null}
 
@@ -179,7 +126,7 @@ export default function QuickActionsModal({
               <small>Private groups use a generic public label. Custom private titles are not stored on-chain.</small>
             ) : null}
             <button type="submit" disabled={processingGroupAction || !hasAesReady}>
-              {processingGroupAction ? 'Creating...' : 'Create'}
+              {processingGroupAction ? 'Creating...' : 'Create group'}
             </button>
           </form>
         ) : null}
@@ -202,10 +149,10 @@ export default function QuickActionsModal({
               aria-label="Group join code"
             />
             <button type="submit" disabled={processingGroupAction || !hasAesReady || !groupJoinCodeInput.trim()}>
-              {processingGroupAction ? 'Working...' : 'Join'}
+              {processingGroupAction ? 'Joining...' : 'Join group'}
             </button>
             <div className="quick-actions-helper">
-              Join codes are now enforced on-chain and can expire.
+              A join code can expire.
             </div>
           </form>
         ) : null}
@@ -217,6 +164,6 @@ export default function QuickActionsModal({
           </button>
         </div>
       </div>
-    </div>
+    </AppDialog>
   );
 }

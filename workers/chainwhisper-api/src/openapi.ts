@@ -148,6 +148,7 @@ export const OPENAPI_DOCUMENT = {
           '200': jsonResponse('Runtime ready', ref('Status')),
           '400': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': jsonResponse('Runtime unavailable or mismatched', ref('Status'))
         }
       }
@@ -172,6 +173,7 @@ export const OPENAPI_DOCUMENT = {
           '200': jsonResponse('Complete verified V2 registry with no event or private data', ref('TestnetRegistryV2')),
           '400': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': errorResponse
         }
       }
@@ -196,6 +198,7 @@ export const OPENAPI_DOCUMENT = {
           '200': jsonResponse('Public order page', ref('OrdersPage')),
           '400': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': errorResponse
         }
       }
@@ -226,6 +229,7 @@ export const OPENAPI_DOCUMENT = {
           '400': errorResponse,
           '404': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': errorResponse
         }
       }
@@ -242,6 +246,7 @@ export const OPENAPI_DOCUMENT = {
           '200': jsonResponse('Reference in quote-per-base basis', ref('MarketReference')),
           '400': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': errorResponse
         }
       }
@@ -293,6 +298,7 @@ export const OPENAPI_DOCUMENT = {
           '200': jsonResponse('Complete amount-free testnet pair snapshot', ref('PrivateLiquidityPair')),
           '400': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': errorResponse
         }
       }
@@ -324,6 +330,7 @@ export const OPENAPI_DOCUMENT = {
           '200': jsonResponse('Verified bounded daily marginal-price page', ref('PrivateLiquidityDailyPricePage')),
           '400': errorResponse,
           '405': errorResponse,
+          '429': errorResponse,
           '503': errorResponse
         }
       }

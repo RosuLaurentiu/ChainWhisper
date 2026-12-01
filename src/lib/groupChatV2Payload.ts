@@ -5,7 +5,7 @@ import {
 } from './groupChatV2Crypto';
 import { normalizeChatReplySourceAnchor } from './chatReplySourceAnchor';
 
-export const GROUP_CHAT_V2_PAYLOAD_VERSION = 1 as const;
+const GROUP_CHAT_V2_PAYLOAD_VERSION = 1 as const;
 export const GROUP_CHAT_V2_MAX_PLAINTEXT_BYTES =
   GROUP_CHAT_V2_MAX_CIPHERTEXT_BYTES - GROUP_CHAT_V2_MIN_CIPHERTEXT_BYTES;
 

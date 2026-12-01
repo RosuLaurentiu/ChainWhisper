@@ -41,6 +41,9 @@ const ZERO_HASH = `0x${'0'.repeat(64)}` as Hex;
 const CARBON_NATIVE_ADDRESS = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
 const QUOTE_SCAN_LIMIT = 8;
 const MAX_PARALLEL_SUBREQUESTS = 6;
+const STATUS_READY_TTL_MS = 60_000;
+const STATUS_NOT_READY_TTL_MS = 5_000;
+const STATUS_READ_SHARE_MS = 30_000;
 
 const READER_ABI = parseAbi([
   'function getPublicDeskPage(address standardEscrow, address privateEscrow, address recurringEscrow, uint256 offset, uint256 limit, bytes32 pairKey, uint8 accessFilter) view returns ((address contractAddress, uint256 localId, uint8 kind, address maker, address taker, uint8 status, bool isPublic, bool hiddenAmount, bool hasPrivateInventory, uint256 lastActivityBlock)[] items, uint256 nextOffset)'
@@ -265,7 +268,8 @@ export class LiveApiSource implements ChainWhisperApiSource {
   readonly #carbonApiUrl: string;
   readonly #now: () => number;
   readonly #codeHashes: ReadonlyMap<string, Hex>;
-  #statusCache: { expiresAt: number; value: Promise<ApiStatus> } | null = null;
+  #statusCache: { expiresAt: number; value: ApiStatus } | null = null;
+  #statusRead: { startedAt: number; value: Promise<ApiStatus> } | null = null;
 
   constructor(options: SourceOptions) {
     this.#rpc = options.rpc;
@@ -285,9 +289,25 @@ export class LiveApiSource implements ChainWhisperApiSource {
     if (this.#statusCache && this.#statusCache.expiresAt > now) {
       return this.#statusCache.value;
     }
-    const value = this.#readStatus(now);
-    this.#statusCache = { expiresAt: now + 60_000, value };
-    return value;
+    // Callers that arrive during one read share it. A read older than the
+    // share time is not joined, so a read that never settles cannot hold
+    // later callers.
+    if (this.#statusRead && now - this.#statusRead.startedAt < STATUS_READ_SHARE_MS) {
+      return this.#statusRead.value;
+    }
+    const read: { startedAt: number; value: Promise<ApiStatus> } = {
+      startedAt: now,
+      value: this.#readStatus(now).then((status) => {
+        this.#statusCache = {
+          expiresAt: this.#now() + (status.ready ? STATUS_READY_TTL_MS : STATUS_NOT_READY_TTL_MS),
+          value: status
+        };
+        if (this.#statusRead === read) this.#statusRead = null;
+        return status;
+      })
+    };
+    this.#statusRead = read;
+    return read.value;
   }
 
   async #readStatus(now: number): Promise<ApiStatus> {
@@ -818,10 +838,3 @@ export class LiveApiSource implements ChainWhisperApiSource {
   }
 }
 
-export const ABI_FOR_TESTS = {
-  reader: READER_ABI as Abi,
-  registry: REGISTRY_ABI as Abi,
-  standard: STANDARD_ABI as Abi,
-  private: PRIVATE_ABI as Abi,
-  recurring: RECURRING_ABI as Abi
-};

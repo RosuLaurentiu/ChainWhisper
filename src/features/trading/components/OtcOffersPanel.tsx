@@ -1,5 +1,4 @@
-import { ChartNoAxesCombined, ChevronDown, ChevronRight, Link2, LockKeyhole, SlidersHorizontal } from 'lucide-react';
-import { useRef, type KeyboardEventHandler } from 'react';
+import { ChevronDown, ChevronRight, Link2, LockKeyhole, SlidersHorizontal } from 'lucide-react';
 import type { TradeSnapshot } from '../../../lib/appShared';
 import type { CarbonPairReferenceDisplay } from '../../../lib/carbonMarketPrice';
 import type { TradeTokenPresetKey } from '../../../lib/appHelpers';
@@ -13,9 +12,8 @@ import {
   formatOtcSwapQuoteAmount,
   resolveVisibleOtcSwapPriceRatioDisplay
 } from '../../../lib/otcSwapUi';
-import { moveFocusWithin } from '../../../shared/components/a11y';
+import { AppTab, AppTabList } from '../../../shared/ui/AppTabs';
 import type { TradeComposerTokenOption } from './TradeComposerPanel';
-import OtcOfferMarketChart from './OtcOfferMarketChart';
 import { isP2PWalletRequiredMessage } from '../p2pWalletNotice';
 import {
   resolveCanonicalTradeActionSide,
@@ -32,7 +30,8 @@ type OtcOffersPanelProps = {
   sellTokenSelection: TradeTokenPresetKey;
   buyTokenSelection: TradeTokenPresetKey;
   tokenOptions: TradeComposerTokenOption[];
-  displayQuote: OtcSwapQuoteCandidate | null;
+  /** Not shown since CW-191 (the market chart was removed). Callers still pass it. */
+  displayQuote?: OtcSwapQuoteCandidate | null;
   bestQuote: OtcSwapQuoteCandidate | null;
   quoteCandidates: OtcSwapQuoteCandidate[];
   carbonReference: CarbonPairReferenceDisplay | null;
@@ -50,6 +49,8 @@ type OtcOffersPanelProps = {
   onTypeFilterChange: (value: string) => void;
   onClearFilters: () => void;
   onRetryOffers: () => void;
+  /** CW-189: connects the wallet from the list when offers need a wallet session. */
+  onConnectWallet?: () => void;
   onOpenTradeLink: () => void;
   onCreateLimitOrder: () => void;
   onOpenQuote: (quote: OtcSwapQuoteCandidate) => void;
@@ -88,7 +89,6 @@ export default function OtcOffersPanel({
   sellTokenSelection,
   buyTokenSelection,
   tokenOptions,
-  displayQuote,
   bestQuote,
   quoteCandidates,
   carbonReference,
@@ -106,29 +106,14 @@ export default function OtcOffersPanel({
   onTypeFilterChange,
   onClearFilters,
   onRetryOffers,
+  onConnectWallet,
   onCreateLimitOrder,
   onOpenTradeLink,
   onOpenQuote,
   formatAvailability
 }: OtcOffersPanelProps) {
-  const marketChartRef = useRef<HTMLDetailsElement>(null);
   const displayedActionMode = resolveDisplayedTradeActionSide(actionMode, priceDisplayInverted);
-  const handleMarketChartToggle = () => {
-    const chart = marketChartRef.current;
-    if (!chart?.open || typeof window === 'undefined' || !window.matchMedia('(max-width: 860px)').matches) return;
-    window.requestAnimationFrame(() => {
-      chart.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    });
-  };
-  const handleActionModeKeyDown: KeyboardEventHandler<HTMLDivElement> = (event) => {
-    if (!moveFocusWithin(event, { orientation: 'horizontal', selector: '[role="tab"]:not(:disabled)' })) return;
-    const nextDisplayedMode = (
-      event.currentTarget.ownerDocument.activeElement as HTMLElement | null
-    )?.dataset.swapMode as TradeActionSide | undefined;
-    if (!nextDisplayedMode) return;
+  const selectDisplayedActionMode = (nextDisplayedMode: TradeActionSide) => {
     const nextMode = resolveCanonicalTradeActionSide(nextDisplayedMode, priceDisplayInverted);
     if (linkedActionModes[nextMode] && nextMode !== actionMode) onActionModeChange(nextMode);
   };
@@ -141,12 +126,15 @@ export default function OtcOffersPanel({
   const quoteSymbol = actionMode === 'buy'
     ? tokenOptions.find((option) => option.value === sellTokenSelection)?.symbol ?? 'QUOTE'
     : tokenOptions.find((option) => option.value === buyTokenSelection)?.symbol ?? 'QUOTE';
-  const currentRatio = displayQuote
-    ? getQuoteRate(displayQuote, actionMode, priceDisplayInverted)
-    : null;
   const displayedBaseSymbol = priceDisplayInverted ? quoteSymbol : baseSymbol;
   const displayedQuoteSymbol = priceDisplayInverted ? baseSymbol : quoteSymbol;
-  const canonicalMarketValue = readLeadingNumber(carbonReference?.label);
+  // CW-191: a reference with a numeric price gives quote per base directly. Without one, the label holds the number.
+  const referencePrice = carbonReference?.price;
+  const canonicalMarketValue = typeof referencePrice === 'number' && Number.isFinite(referencePrice) && referencePrice > 0
+    ? referencePrice
+    : readLeadingNumber(carbonReference?.label);
+  const marketSourceLabel = !carbonReference ? 'Market reference'
+    : carbonReference.source === 'dex-pool' ? 'DEX Pool price' : 'Carbon market reference';
   const marketValue = canonicalMarketValue !== null && priceDisplayInverted
     ? 1 / canonicalMarketValue
     : canonicalMarketValue;
@@ -164,7 +152,7 @@ export default function OtcOffersPanel({
 
   const marketRow = (
     <div className="p2p-offers-market-row" role="note">
-      <span>Carbon market reference</span>
+      <span>{marketSourceLabel}</span>
       <strong>{marketValue === null ? 'Unavailable' : `${formatMarketPrice(marketValue)} ${displayedQuoteSymbol}`}</strong>
       <small>Reference only — P2P fills one order and does not route across liquidity.</small>
     </div>
@@ -176,28 +164,23 @@ export default function OtcOffersPanel({
         <h1 className="p2p-sr-only">Offers</h1>
         {marketLabel && marketLabel !== '--' ? <span className="p2p-sr-only">{marketLabel}</span> : null}
 
-        <div className="p2p-swap-side-switch p2p-offers-mobile-direction" role="tablist" aria-label="Trade direction" onKeyDown={handleActionModeKeyDown}>
-            {(['buy', 'sell'] as const).map((mode) => {
-              const canonicalMode = resolveCanonicalTradeActionSide(mode, priceDisplayInverted);
-              const enabled = linkedActionModes[canonicalMode];
-              const selected = displayedActionMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  className={selected ? 'active' : undefined}
-                  onClick={() => enabled && onActionModeChange(canonicalMode)}
-                  role="tab"
-                  aria-selected={selected}
-                  tabIndex={selected ? 0 : -1}
-                  data-swap-mode={mode}
-                  disabled={!enabled}
-                >
-                  {mode === 'buy' ? 'Buy' : 'Sell'}
-                </button>
-              );
-            })}
-        </div>
+        <AppTabList
+          className="p2p-swap-side-switch p2p-offers-mobile-direction"
+          label="Trade direction"
+          value={displayedActionMode}
+          onChange={selectDisplayedActionMode}
+        >
+          {(['buy', 'sell'] as const).map((mode) => (
+            <AppTab
+              key={mode}
+              value={mode}
+              data-swap-mode={mode}
+              disabled={!linkedActionModes[resolveCanonicalTradeActionSide(mode, priceDisplayInverted)]}
+            >
+              {mode === 'buy' ? 'Buy' : 'Sell'}
+            </AppTab>
+          ))}
+        </AppTabList>
 
         <div className={`p2p-offers-filter-tool${filtersOpen ? ' open' : ''}${filtersActive ? ' active' : ''}`}>
           <button
@@ -252,7 +235,9 @@ export default function OtcOffersPanel({
             <div className={isP2PWalletRequiredMessage(offersError) ? 'p2p-offers-empty is-note' : 'p2p-offers-empty is-error'} role={isP2PWalletRequiredMessage(offersError) ? 'status' : 'alert'}>
               <strong>{isP2PWalletRequiredMessage(offersError) ? 'Wallet needed' : 'Offers could not be loaded'}</strong>
               <span>{offersError}</span>
-              <button type="button" onClick={onRetryOffers}>Try again</button>
+              {isP2PWalletRequiredMessage(offersError) && onConnectWallet
+                ? <button type="button" onClick={onConnectWallet}>Connect wallet</button>
+                : <button type="button" onClick={onRetryOffers}>Try again</button>}
             </div>
           ) : null}
           {visibleCandidates.length === 0 && !loadingOffers && !offersError && selectedOfferIsMissing ? (
@@ -333,19 +318,7 @@ export default function OtcOffersPanel({
           <button type="button" className="standalone-trade-secondary-btn" onClick={onOpenTradeLink}><Link2 size={15} aria-hidden="true" /> Open a private trade link</button>
         </div>
         {pinnedTrade ? <p className="p2p-offers-linked-note">Selected offer #{pinnedTrade.recurringOrder?.orderId ?? pinnedTrade.tradeId} is shown with its exact terms.</p> : null}
-        <details ref={marketChartRef} className="p2p-offers-chart" onToggle={handleMarketChartToggle}>
-          <summary>
-            <ChartNoAxesCombined size={15} aria-hidden="true" />
-            <span>Show market chart</span>
-            <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <OtcOfferMarketChart
-            marketPrice={marketValue}
-            orderPrice={currentRatio?.value ?? null}
-            baseSymbol={displayedBaseSymbol}
-            quoteSymbol={displayedQuoteSymbol}
-          />
-        </details>
+        {/* CW-191: P2P has no market chart. The DEX page shows the price history of a pair. */}
         <span className="p2p-offers-market-summary" aria-live="polite">Best rate uses price and direction only.</span>
       </div>
     </section>

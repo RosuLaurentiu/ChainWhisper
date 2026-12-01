@@ -7,8 +7,10 @@ import { formatEther, parseUnits } from '@coti-io/coti-ethers';
 import {
   ArrowDownUp,
   ArrowRight,
+  LoaderCircle,
   RefreshCw,
   ShieldCheck,
+  Wallet,
 } from 'lucide-react';
 
 
@@ -41,8 +43,8 @@ import { CurrentDexQuoteProtectionError, DEFAULT_CURRENT_DEX_SLIPPAGE_PERCENT, p
 import { currentDexPriceImpact, currentDexQuoteAveragePrice } from '../../../lib/currentDexPriceImpact';
 import { currentDexEstimatedReceive, type CurrentDexMarketReference } from '../../../lib/currentDexMarketReference';
 import TradeActionConfirmModal from '../../trading/components/TradeActionConfirmModal';
-import CurrentSwapProgress from './CurrentSwapProgress';
-import CurrentSwapSteps, {type SwapInputProgress,type SwapTransactionStep,type SwapApprovalStep} from './CurrentSwapSteps';
+import { CurrentSwapStatus, CurrentSwapStepBar } from './CurrentSwapActivity';
+import { currentSwapStepsModel, idleSwapStepsModel, swapCostLine, type CurrentSwapStepInput, type SwapInputProgress, type SwapTransactionStep, type SwapApprovalStep } from './CurrentSwapSteps';
 import { currentDexQuoteInputPlan } from '../../../lib/currentDexQuoteInputPlan';
 import useTradeActionConfirmationState from '../../trading/hooks/useTradeActionConfirmationState';
 import useCurrentTrialBalances from '../hooks/useCurrentTrialBalances';
@@ -52,6 +54,7 @@ import {
   type TradeActionSide
 } from '../../../lib/tradePerspective';
 import { CurrentSwapJourneyTiming, currentSwapTimingVisible } from './currentSwapJourneyTiming';
+import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 const trialChain = BigInt(STAGED_SHARED_HISTORY_DEX_CANDIDATE.chainId);
 export const parseCurrentSwapAmount = parseCurrentDexTokenAmount;
@@ -68,7 +71,7 @@ export const parseCurrentSwapPriceLimit = (value: string, side: TradeActionSide)
   return side === 'buy' ? { numerator: rate.denominator, denominator: rate.numerator } : rate;
 };
 type TrialSubmission = Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexSubmissionCapability']>>>;
-export const restoreCurrentTrialQuote = async (
+const restoreCurrentTrialQuote = async (
   getQuoteCapability: NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexQuoteCapability']>,
   sender: TrialSubmission,
   expected: { owner: string; inputToken: string; outputToken: string },
@@ -221,7 +224,9 @@ export function CurrentSwapWorkspace({
   const [message, setMessage] = useState('');
   const [transactionHash, setTransactionHash] = useState('');
   const [existingTransactionHash, setExistingTransactionHash] = useState('');
-  const [result, setResult] = useState<{ text: string; scope: object; operationId: string; transactionHash: string | null } | null>(null);
+  const [result, setResult] = useState<{ text: string; scope: object; operationId: string; transactionHash: string | null;
+    /** Display amounts of the same verified receipt, for the amount tiles (CW-180). */
+    paid: string; received: string; refund: string | null; unused: boolean } | null>(null);
   const balances = useCurrentTrialBalances(sharedWalletSession, result?.text ?? '', { candidate, tokens: selectedTokens }, visible);
   const [timings, setTimings] = useState<TrialTiming[]>([]);
   const journey = useRef<CurrentSwapJourneyTiming | null>(null);
@@ -324,7 +329,8 @@ export function CurrentSwapWorkspace({
   const inputsLocked = connecting || busy || Boolean(issued) || Boolean(pending) || savedActionPending || fundingRecovery || candidateChanged;
   const unknownOrigin = stage.startsWith('observed-');
   // Owner decision 2026-11-18: "Check current contracts" shows only while a swap or a recovery is in progress (Get Quote
-  // and Accept run the contract check themselves). "Check current state" is one compact button at all times.
+  // and Accept run the contract check themselves). Owner decision 2026-11-28 (CW-180): "Check current state" is an
+  // icon button on the idle panel and a labelled button in the progress sheet; it is one control at any time.
   const swapActivity = Boolean(issued || pending || savedActionPending || fundingRecovery || ownerRecovery || ownerRecoveryError || unknownOrigin || stage !== 'idle');
   const displayedSide = resolveDisplayedTradeActionSide(canonicalSide, priceDisplayInverted);
   const displayedBaseIndex = priceDisplayInverted ? 1 : 0;
@@ -419,6 +425,7 @@ export function CurrentSwapWorkspace({
     const unfundedCancellation = receipt.releaseAction === 'cancel';
     const phase = verifiedDelivery ? verifiedDelivery.operation.phase : current.operation.phase;
     setResult({ scope: currentReviewScope, operationId: current.operationId.toString(), transactionHash: terminalHash || null,
+      paid: formatInput(a.actualInput), received: formatOutput(a.netOutput), refund: a.refund > 0n ? formatInput(a.refund) : null, unused: unfundedCancellation,
       text: `Paid ${formatInput(a.actualInput)} ${trialTokens[inputIndex]}; received ${formatOutput(a.netOutput)} ${trialTokens[outputIndex]}; ${unfundedCancellation ? 'unused' : 'refunded'} ${formatInput(a.refund)} ${trialTokens[inputIndex]}.` });
     setStage(phase === 'released' ? 'released' : 'settled');
     setMessage(unfundedCancellation ? 'Quote cancelled before funding.' : phase === 'released' ? 'Released with a private refund receipt.' :
@@ -628,6 +635,17 @@ export function CurrentSwapWorkspace({
       if (currentWallet.current !== capturedWallet.current) throw new Error('Wallet changed during the operation check.');
       setIssued(current);
       if (current.operation.phase === 'expired-unrecovered') {
+        // CW-170: an expired Fast Quote with no Accept holds no funds. Close it in the owner record in this
+        // same check, so that New Quote does not stop at admission. The restore step applies its own proof.
+        if (activeIssued.intent.profile === 'fast-pool' && activeSender?.readCurrentCheapRestoreHint()) {
+          await restoreCurrentTrialQuote(sharedWalletSession!.actions!.getCurrentDexQuoteCapability!, activeSender,
+            { owner: currentWallet.current.address!, inputToken: current.intent.inputToken, outputToken: current.intent.outputToken },
+            () => {
+              if (currentWallet.current !== capturedWallet.current || reviewScope.current !== currentReviewScope) {
+                throw new Error('Wallet, pair, candidate or privacy session changed during the operation check.');
+              }
+            });
+        }
         setStage('expired'); setMessage(activeIssued.intent.profile === 'fast-pool'
           ? 'Fast Quote expired. Quote did not fund the swap; create a new Quote.'
           : current.operation.stage === currentCheapDexStages(current.intent.candidate).funded
@@ -671,17 +689,20 @@ export function CurrentSwapWorkspace({
       const { numerator, denominator } = rate;
       setStage('preparing'); setMessage('Checking current test contracts.');
       const saved = readCurrentDexPendingAttempt(currentDexPendingStorage(currentDexRecordScope(candidate, sharedWalletSession?.walletAddress)));
+      // CW-170: verify a saved funding action before the contract check. That check admits only an idle owner
+      // record, so it stopped "Check funding and continue" while the approval was still saved.
+      if (fundingRecovery || saved?.phase === 'token-faucet' || saved?.phase === 'token-approve') {
+        setFundingRecovery(true); setMessage('Checking the existing funding action. No new approval is being sent.');
+        const value = await checkFunding(submission ?? await getSubmission());
+        if (currentWallet.current !== attemptWallet) throw new Error('Wallet changed during input funding.');
+        if (reviewScope.current !== currentReviewScope) throw new Error('Swap candidate, pair or privacy session changed during input funding.');
+        setFundingPending(null); sharedFundingPending.current = null; setFundingRecovery(false);
+        if ('fundingOutcome' in value && value.fundingOutcome === 'reverted') throw new Error('Funding reverted. Private state is unchanged.');
+      }
       const { sender } = await verifyCurrentTrialCandidate(sharedWalletSession!.actions!.getCurrentDexSubmissionCapability!, attemptWallet.address!, candidateKey);
       if (currentWallet.current !== attemptWallet) throw new Error('Wallet changed during the contract check.');
       if (reviewScope.current !== currentReviewScope) throw new Error('Swap candidate, pair or privacy session changed during the contract check.');
       setSubmission(sender); setVerifiedScope(currentReviewScope);
-      if (fundingRecovery || saved?.phase === 'token-faucet' || saved?.phase === 'token-approve') {
-        setFundingRecovery(true); setMessage('Checking the existing funding action. No new approval is being sent.');
-        const value = await checkFunding(sender);
-        if (currentWallet.current !== attemptWallet) throw new Error('Wallet changed during input funding.');
-        setFundingPending(null); sharedFundingPending.current = null; setFundingRecovery(false);
-        if ('fundingOutcome' in value && value.fundingOutcome === 'reverted') throw new Error('Funding reverted. Private state is unchanged.');
-      }
       const outstanding = await sender.recoverPendingCurrentCheapAttempt();
       if (currentWallet.current !== attemptWallet) throw new Error('Wallet changed during the pending-action check.');
       if (reviewScope.current !== currentReviewScope) throw new Error('Swap candidate, pair or privacy session changed during the pending-action check.');
@@ -908,8 +929,6 @@ export function CurrentSwapWorkspace({
           ? wallet.chainId !== Number(trialChain) ? 'Switch your wallet to COTI Testnet to continue.'
             : !connected ? 'The wallet cannot use the current DEX. Check Transaction details.' : stage
           : null);
-  const progressVisible = Boolean(canInspect || swapStatus || result || fundingRecovery || issued || transactionHash ||
-    publicAttempt?.status === 'observed-mined' || ['error', 'reconciling'].includes(stage));
   const newQuoteEligible = (['settled', 'released', 'observed-expired'].includes(stage) ||
     (stage === 'expired' && issued?.intent.profile === 'fast-pool') || (stage === 'reverted' && !issued)) && !pending;
   const startNewQuote = () => {
@@ -955,15 +974,92 @@ export function CurrentSwapWorkspace({
   if (wallet.address && privacyReady && balances.eligible && !balances.loading) {
     try { if (parseInput(balances.labels[inputIndex], 'Balance', true) > 0n) fullBalanceInput = balances.labels[inputIndex]; } catch { /* Not an amount. */ }
   }
-  const priceLimitField = <label>
-    <span><strong>{displayedSide === 'buy' ? 'Maximum buy price' : 'Minimum sell price'}</strong><small>net of fees</small></span>
-    <input aria-label="Price limit" inputMode="decimal" placeholder={quoteProtocol ? 'Optional' : 'Required'} value={restoredQuote
-      ? issued.intent.rateNumerator === 0n ? '' : displayedSide === 'buy'
-        ? `${issued.intent.rateDenominator} / ${issued.intent.rateNumerator}`
-        : `${issued.intent.rateNumerator} / ${issued.intent.rateDenominator}`
-      : priceLimit} onChange={event => setPriceLimit(event.target.value)} disabled={inputsLocked} />
-    <small>{trialTokens[1 - displayedBaseIndex]}/{trialTokens[displayedBaseIndex]}</small>
+  const priceLimitField = <label className="dex-v2-protection">
+    <span><strong>{displayedSide === 'buy' ? 'Maximum buy price' : 'Minimum sell price'}</strong><small>{trialTokens[1 - displayedBaseIndex]}/{trialTokens[displayedBaseIndex]}, net of fees</small></span>
+    <span className="dex-v2-protection-field">
+      <input aria-label="Price limit" inputMode="decimal" placeholder={quoteProtocol ? 'No limit' : 'Required'} value={restoredQuote
+        ? issued.intent.rateNumerator === 0n ? '' : displayedSide === 'buy'
+          ? `${issued.intent.rateDenominator} / ${issued.intent.rateNumerator}`
+          : `${issued.intent.rateNumerator} / ${issued.intent.rateDenominator}`
+        : priceLimit} onChange={event => setPriceLimit(event.target.value)} disabled={inputsLocked} />
+    </span>
   </label>;
+  // CW-180. Swap progress shows inside the panel: the step bar above the main button, the step name in the main
+  // button and one status area below it. A swap action that runs or is held locks the form (swapActive).
+  const swapActive = Boolean(busy || issued || pending || savedActionPending || fundingRecovery || ownerRecovery || ownerRecoveryError || unknownOrigin);
+  const delivered = result && result.scope === currentReviewScope && !walletChanged ? result : null;
+  const swapSteps: CurrentSwapStepInput = {
+    profile: displayedProfile, stage, privacyReady, restored: restoredQuote,
+    cancelledBeforeQuote: stepProgress?.scope===currentReviewScope&&stepProgress.cancelledBeforeQuote,
+    inputs: stepProgress?.scope===currentReviewScope?stepProgress.inputs:{completed:0,total:currentDexQuoteInputPlan(candidateKey,restoredQuote).length,requesting:false},
+    approval: stepProgress?.scope===currentReviewScope?stepProgress.approval:'conditional',
+    quote: issued?'verified':stepProgress?.scope===currentReviewScope?stepProgress.quote:'next',
+    accept: stepProgress?.scope===currentReviewScope?stepProgress.accept:'next',
+    reviewReady: Boolean(issued?.operation.ready)&&stage==='ready'||Boolean(quoteReview?.scope===currentReviewScope),
+    work: displayedProfile==='cheap-async'?{total:currentCheapDexStages(candidate).workCalls,
+      ...(issued&&(issued.operation.ready||['settling','settled','consumed-unverified'].includes(issued.operation.phase))?{completed:currentCheapDexStages(candidate).workCalls}:issued?.operation.phase==='preparing-quote'?{completed:Math.max(0,Math.min(currentCheapDexStages(candidate).workCalls,Number(issued.operation.stage)-1))}:{})}:undefined,
+    delivered: Boolean(delivered),
+    scopeChanged: walletChanged||candidateChanged||changed||Boolean(stepProgress||issued)&&!progressReady
+  };
+  // While the form is unlocked the bar shows a swap that has not started: a start that stopped before any send
+  // leaves only its message.
+  const stepsModel = swapActive ? currentSwapStepsModel(swapSteps) : idleSwapStepsModel(swapSteps);
+  const costLine = swapCostLine(swapSteps.inputs.total);
+  const runningStep = stepsModel.outcome === 'running' ? stepsModel.steps.find(step => step.state === 'wallet' || step.state === 'active') : undefined;
+  // The main button names the step in progress while it cannot start an action. An open Quote review (no wallet
+  // request yet) and a cancel or recovery in progress keep the action name; their text is in the status area.
+  const buttonStep = runningStep && stepsModel.title !== costLine && stage !== 'release-pending' && !(stage === 'accepting' && swapSteps.accept === 'next') &&
+    (issued ? stage !== 'ready' : busy) ? { label: stepsModel.title, wallet: runningStep.state === 'wallet' } : null;
+  const buttonStepContent = buttonStep ? <>
+    {buttonStep.wallet ? <Wallet size={18} aria-hidden="true" /> : <LoaderCircle className="dex-v2-swap-spinner" size={18} aria-hidden="true" />}
+    <span>{buttonStep.label}</span>
+  </> : null;
+  const buttonStepState = buttonStep ? buttonStep.wallet ? 'wallet' : 'waiting' : undefined;
+  // One short line below the message: the step position while the swap runs, the outcome when it ends.
+  const statusMeta = !swapActive || stepsModel.outcome === 'idle' ? null : runningStep
+    ? `Step ${stepsModel.steps.indexOf(runningStep) + 1} of ${stepsModel.steps.length}${stepsModel.detail ? ` · ${stepsModel.detail}` : ''}`
+    : [stepsModel.title, stepsModel.detail].filter(Boolean).join(' · ');
+  const swapProgress = {
+    status: swapStatus, meta: statusMeta, ended: stepsModel.outcome === 'complete' || stepsModel.outcome === 'stopped', result: delivered?.text ?? null, fundingRecovery,
+    operation: issued ? { id: issued.operationId.toString(), expiresAt: new Date(Number(issued.intent.deadline) * 1000).toLocaleString() }
+      : !walletChanged && !candidateChanged && publicAttempt?.status === 'observed-mined'
+        ? { id: publicAttempt.operationId.toString(), publicState: publicAttempt.operation.phase, privateAccountingUnverified: true } : null
+  };
+  const stateCheckDisabled = walletChanged || candidateChanged || checking || (busy && !pending);
+  // The check also restores an open Quote from chain (another tab or device), so the idle panel keeps it too.
+  const stateCheckIcon = canInspect ? <AppTooltip text="Check current state"><button type="button" className="dex-v2-swap-check"
+    aria-label="Check current state" disabled={stateCheckDisabled} onClick={() => { void refresh(); }}><RefreshCw size={16} aria-hidden="true" /></button></AppTooltip> : null;
+  // The token symbol shows next to the amount, so the quoted amount shows without it.
+  const outputSymbol = ` ${trialTokens[outputIndex]}`;
+  const quoteOutputAmount = quoteOutput?.endsWith(outputSymbol) ? quoteOutput.slice(0, -outputSymbol.length) : quoteOutput;
+  // The Quote price shows under the quoted amount; the review window and Details hold the exact row.
+  const quotePrice = visibleQuote?.summaryRows.find(row => row.label === 'Average price')?.value.replace(' (rounded down)', '');
+  const quoteDetails = visibleQuote ? <>
+    <dl className="dex-v2-current-facts">{visibleQuote.summaryRows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>
+    <p>Quotes do not reserve liquidity. Average price includes fees. Price impact uses the Pool reference captured for this review; the live header can change.</p>
+  </> : null;
+  // Secondary swap actions share the row of the main button.
+  const secondaryActions = <div className="dex-v2-progress-actions">
+    {ownerRecovery && onInspect ? <button type="button" disabled={walletChanged || candidateChanged || checking || busy}
+      onClick={() => { try { const target = readOwnerRecovery(); if (target) onInspect(target.view); } catch (cause) { error(cause); } }}>{ownerRecovery.label}</button> : null}
+    {ownerRecovery?.alternateView && onInspect ? <button type="button" disabled={walletChanged || candidateChanged || checking || busy}
+      onClick={() => { try { const target = readOwnerRecovery(); if (target?.alternateView) onInspect(target.alternateView); } catch (cause) { error(cause); } }}>Open top-up recovery</button> : null}
+    {issued?.intent.profile === 'fast-pool' && issued.operation.ready && !newQuoteEligible && !pending && !savedActionPending && !fundingRecovery &&
+      ['ready', 'expired', 'error'].includes(stage) ? <button type="button" disabled={!enabled || busy || checking}
+      onClick={() => { void cancelFastQuote(); }}>Cancel quote</button> : null}
+    {issued?.intent.profile === 'cheap-async' && currentCheapDexOwnerActionEligible(issued.intent.candidate, issued.operation.stage, 'cancel') && !pending &&
+      !['settlement-pending', 'settled', 'released'].includes(stage) ? <button type="button" disabled={!enabled || busy || checking}
+      onClick={() => { void ownerAction('cancel'); }}>Cancel swap</button> : null}
+    {issued?.intent.profile === 'cheap-async' && currentCheapDexOwnerActionEligible(issued.intent.candidate, issued.operation.stage, 'recover') && !pending &&
+      !['settled', 'released'].includes(stage) ? <button type="button" disabled={!enabled || busy || checking}
+      onClick={() => { void ownerAction('recover'); }}>Recover swap</button> : null}
+  </div>;
+  const recoveryDetails = (['error', 'reconciling'].includes(stage) || (!issued && publicAttempt?.status === 'observed-mined')) && !fundingRecovery && !ownerRecovery && !ownerRecoveryError ? <details className="dex-v2-recovery-details"><summary>DEX recovery details</summary><div className="dex-v2-current-fields" style={{ gridTemplateColumns: '1fr' }}><label>
+    Transaction hash (optional)
+    <input aria-label="Existing DEX transaction hash" placeholder="0x…" value={existingTransactionHash}
+      disabled={checking || walletChanged} onChange={event => setExistingTransactionHash(event.target.value)} />
+    <small>Checks a saved Quote, Accept or recovery action. Does not send a transaction or restore private Accept authority.</small>
+  </label></div></details> : null;
   return <section ref={workspaceElement} className="dex-v2-swap-card dex-v2-current-swap" aria-label="Private Swap">
     <header className="dex-v2-current-swap-heading sr-only">
       <div>
@@ -974,32 +1070,41 @@ export function CurrentSwapWorkspace({
       <button type="button" aria-label="Buy" aria-pressed={displayedSide === 'buy'} disabled={inputsLocked} onClick={() => selectSide('buy')}>Buy <span aria-hidden="true">{trialTokens[displayedBaseIndex]}</span></button>
       <button type="button" aria-label="Sell" aria-pressed={displayedSide === 'sell'} disabled={inputsLocked} onClick={() => selectSide('sell')}>Sell <span aria-hidden="true">{trialTokens[displayedBaseIndex]}</span></button>
     </div>
-    <div className="dex-v2-current-amounts">
+    {/* CW-180. Two tiles: label and balance on the first line, the amount and the token on the second. After a
+        verified delivery the tiles show the paid and received amounts of the private receipt. */}
+    <div className="dex-v2-current-amounts" data-delivered={delivered ? '' : undefined}>
       {/* CW-096. A div, not a label: the box holds the Max button, and a label may hold only its one control. */}
       <div className="dex-v2-amount-input">
-        <span><strong>You send</strong><small>{trialTokens[inputIndex]}</small></span>
-        <input aria-label="Maximum input" inputMode="decimal" placeholder="0" value={restoredQuote ? formatInput(issued.intent.maximumInput) : maximumInput} onChange={event => setMaximumInput(event.target.value)} disabled={inputsLocked} />
+        <span><strong>{delivered ? 'You paid' : 'You send'}</strong><small>{trialTokens[inputIndex]}</small></span>
+        {delivered ? <output aria-label="Paid amount">{delivered.paid}</output>
+          : <input aria-label="Maximum input" inputMode="decimal" placeholder="0" value={restoredQuote ? formatInput(issued.intent.maximumInput) : maximumInput} onChange={event => setMaximumInput(event.target.value)} disabled={inputsLocked} />}
         {wallet.address ? <span className="dex-v2-amount-balance">
+          {delivered?.refund ? <small>{delivered.unused ? 'Unused' : 'Refunded'}: {delivered.refund}</small> : null}
           <small aria-label="Input token balance">Balance: {connected && !privacyReady ? 'Locked' : balances.labels[inputIndex]}</small>
-          {fullBalanceInput ? <button type="button" className="dex-v2-amount-max" aria-label="Use the full balance" disabled={inputsLocked} onClick={() => setMaximumInput(fullBalanceInput)}>Max</button> : null}
+          {fullBalanceInput && !delivered ? <button type="button" className="dex-v2-amount-max" aria-label="Use the full balance" disabled={inputsLocked} onClick={() => setMaximumInput(fullBalanceInput)}>Max</button> : null}
+          {balances.eligible ? <AppTooltip text="Refresh balances"><button type="button" className="dex-v2-amount-refresh" aria-label="Refresh balances"
+            disabled={balances.loading || busy || checking} onClick={() => { void balances.refresh(); }}><RefreshCw size={14} aria-hidden="true" /></button></AppTooltip> : null}
         </span> : null}
       </div>
-      <button className="dex-v2-current-direction" type="button" aria-label="Switch Buy and Sell" title="Switch Buy and Sell" disabled={inputsLocked} onClick={() => selectSide(displayedSide === 'buy' ? 'sell' : 'buy')}>
-        <ArrowDownUp size={18} aria-hidden="true" />
-      </button>
+      <AppTooltip text="Switch Buy and Sell">
+        <button className="dex-v2-current-direction" type="button" aria-label="Switch Buy and Sell" disabled={inputsLocked} onClick={() => selectSide(displayedSide === 'buy' ? 'sell' : 'buy')}>
+          <ArrowDownUp size={16} aria-hidden="true" />
+        </button>
+      </AppTooltip>
       <div className="dex-v2-quote-output">
-        <span><strong>{quoteOutput?'Quoted receive':'Estimated receive'}</strong><small>{trialTokens[outputIndex]}</small></span>
-        <output aria-label={quoteOutput?'Quoted net output':'Estimated output'}>{quoteOutput??(estimatedOutput?`≈ ${estimatedOutput}`:'—')}</output>
-        {estimatedOutput?<small role="note"><strong>Estimate only.</strong> Initial marginal price; excludes fees and price impact.</small>:null}
-        {!quoteOutput&&!estimatedOutput&&fundingAtoms?<small>{marketReference?.status==='stale'?'Estimate unavailable: market price is stale.':'Estimate unavailable: current market price required.'}</small>:null}
-        {quoteOutput ? <small>After fees</small> : null}
-        {quoteOutput ? <small aria-label="Quote price impact">Price impact (net): {quoteImpact}</small> : null}
-        {wallet.address ? <small aria-label="Output token balance">Balance: {connected && !privacyReady ? 'Locked' : balances.labels[outputIndex]}</small> : null}
+        <span><strong>{delivered ? 'You received' : quoteOutput ? 'Quoted receive' : 'Estimated receive'}</strong><small>{trialTokens[outputIndex]}</small></span>
+        <output aria-label={delivered ? 'Received amount' : quoteOutput ? 'Quoted net output' : 'Estimated output'}>{delivered ? delivered.received : quoteOutputAmount ?? (estimatedOutput ? `≈ ${estimatedOutput}` : '—')}</output>
+        {/* One note line in every state, so the tile keeps its height. */}
+        <span className="dex-v2-amount-note">
+          {delivered ? <small>After fees</small> : null}
+          {!delivered && quoteOutput ? <small aria-label="Quote average price">{quotePrice ? `Average price: ${quotePrice}, after fees` : 'After fees'}</small> : null}
+          {!delivered && quoteOutput ? <small aria-label="Quote price impact">Price impact (net): {quoteImpact}</small> : null}
+          {!delivered && estimatedOutput ? <small role="note"><strong>Estimate only.</strong> Initial marginal price; excludes fees and price impact.</small> : null}
+          {!delivered && !quoteOutput && !estimatedOutput && fundingAtoms ? <small>{marketReference?.status==='stale'?'Estimate unavailable: market price is stale.':'Estimate unavailable: current market price required.'}</small> : null}
+        </span>
+        {wallet.address ? <small className="dex-v2-amount-held" aria-label="Output token balance">Balance: {connected && !privacyReady ? 'Locked' : balances.labels[outputIndex]}</small> : null}
       </div>
     </div>
-    {balances.eligible ? <div className="dex-v2-current-actions">
-      <button type="button" disabled={!balances.eligible || balances.loading || busy || checking} onClick={() => { void balances.refresh(); }}>Refresh balances</button>
-    </div> : null}
     {/* CW-096. The swap mode and the protection settings share one row; open settings take the full width below it. */}
     <div className="dex-v2-swap-settings">
     <div className="dex-v2-execution-choice">
@@ -1012,86 +1117,50 @@ export function CurrentSwapWorkspace({
     <details className="dex-v2-current-advanced">
       <summary><strong>{quoteProtocol ? 'Slippage' : 'Price protection'}</strong><span>{quoteProtocol ? `${displayedSlippage}%` : priceLimit || 'Set price limit · Required'}</span></summary>
       <div>
-        {quoteProtocol ? <>
-          <div className="dex-v2-setting-presets" role="group" aria-label="Slippage presets">
-            {['0.1', '0.5', '1'].map(value => <button type="button" key={value} aria-pressed={!customSlippage && displayedSlippage === value} disabled={inputsLocked} onClick={() => { setSlippagePercent(value); setCustomSlippage(false); }}>{value}%</button>)}
-            <button type="button" aria-pressed={customSlippage} disabled={inputsLocked} onClick={() => setCustomSlippage(true)}>Custom</button>
-          </div>
-          {customSlippage ? <label>Slippage (%)<input aria-label="Slippage percent" inputMode="decimal" value={slippagePercent} disabled={inputsLocked} onChange={event => setSlippagePercent(event.target.value)} /></label> : null}
-        </> : <p>These test contracts require an exact price limit. Percentage slippage is not available.</p>}
-        {!quoteProtocol ? <div className="dex-v2-current-fields">{priceLimitField}</div> : null}
-        <details className="dex-v2-extra-settings"><summary>Advanced protections</summary><div className="dex-v2-current-fields">
-          {quoteProtocol ? priceLimitField : null}
-          <label>
-            <span><strong>Minimum fill</strong><small>{restoredQuote ? trialTokens[inputIndex] : '% of You send'}</small></span>
-            <input aria-label="Minimum input fill" inputMode="decimal" value={restoredQuote ? formatInput(issued.intent.minimumInput) : minimumInput} onChange={event => setMinimumInput(event.target.value)} disabled={inputsLocked} />
-            {!restoredQuote ? <small>0% allows partial fills · 100% requires a full fill</small> : null}
+        {/* CW-181. Open settings: the presets sit in the header row. The custom value is a field with its % unit in
+            the place of the Custom choice. */}
+        {quoteProtocol ? <div className="dex-v2-setting-presets" role="group" aria-label="Slippage presets">
+          {['0.1', '0.5', '1'].map(value => <button type="button" key={value} aria-pressed={!customSlippage && displayedSlippage === value} disabled={inputsLocked} onClick={() => { setSlippagePercent(value); setCustomSlippage(false); }}>{value}%</button>)}
+          {customSlippage ? <label className="dex-v2-setting-custom">
+            <input aria-label="Slippage percent" inputMode="decimal" placeholder="Custom" value={slippagePercent} disabled={inputsLocked} onChange={event => setSlippagePercent(event.target.value)} />
+            <span aria-hidden="true">%</span>
+          </label> : <button type="button" aria-pressed={false} disabled={inputsLocked} onClick={() => setCustomSlippage(true)}>Custom</button>}
+        </div> : <p>These test contracts require an exact price limit. Percentage slippage is not available.</p>}
+        {/* The protections share one row on a wide panel: the name, the field with its unit and one short hint. */}
+        <div className="dex-v2-protections">
+          {priceLimitField}
+          <label className="dex-v2-protection">
+            <span><strong>Minimum fill</strong><small>{restoredQuote ? 'Of the amount you send' : '0% allows a partial fill'}</small></span>
+            <span className="dex-v2-protection-field">
+              <input aria-label="Minimum input fill" inputMode="decimal" value={restoredQuote ? formatInput(issued.intent.minimumInput) : minimumInput} onChange={event => setMinimumInput(event.target.value)} disabled={inputsLocked} />
+              <small>{restoredQuote ? trialTokens[inputIndex] : '%'}</small>
+            </span>
           </label>
-          <label>
-            <span><strong>Minimum net output</strong><small>{trialTokens[outputIndex]} · optional</small></span>
-            <input aria-label="Minimum net output" inputMode="decimal" value={restoredQuote ? formatOutput(issued.intent.minimumOutput) : minimumOutput} disabled={inputsLocked} onChange={event => setMinimumOutput(event.target.value)} />
+          <label className="dex-v2-protection">
+            <span><strong>You receive at least</strong><small>After fees</small></span>
+            <span className="dex-v2-protection-field">
+              <input aria-label="Minimum net output" inputMode="decimal" value={restoredQuote ? formatOutput(issued.intent.minimumOutput) : minimumOutput} disabled={inputsLocked} onChange={event => setMinimumOutput(event.target.value)} />
+              <small>{trialTokens[outputIndex]}</small>
+            </span>
           </label>
         </div>
-        </details>
       </div>
     </details>
     </div>
-    {visibleQuote ? <details className="dex-v2-current-advanced"><summary>Quote details</summary><div>
-      <p>Quotes do not reserve liquidity. Average price includes fees. Price impact uses the Pool reference captured for this review; the live header can change.</p>
-      <dl className="dex-v2-current-facts">{visibleQuote.summaryRows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>
-    </div></details> : null}
-    {/* CW-096. The main button comes before the step and cost summary. */}
-    <div className="dex-v2-current-actions">
+    {/* CW-180. One thin bar for each swap step, then the main button with the secondary swap actions in its row. */}
+    <CurrentSwapStepBar model={stepsModel} />
+    <div className="dex-v2-current-actions dex-v2-swap-main-actions">
+      {secondaryActions}
       {unusedApproval?.scope === currentReviewScope && !unusedApproval.readyToContinue && !issued ? <button className="dex-v2-review-button" type="button"
         disabled={!privacyReady || !connected || busy || checking || Boolean(pending) || savedActionPending || fundingRecovery || walletChanged || candidateChanged}
         onClick={() => { void clearUnusedApproval(); }}>Update approval</button> : null}
-      {!wallet.address && sharedWalletSession?.actions?.connectBrowserWallet ? <button className="dex-v2-review-button" type="button" disabled={connecting || busy || checking} onClick={() => { void connectWallet(); }}>{connecting ? 'Connecting…' : 'Connect wallet'}</button> : unlockRequired ? <button className="dex-v2-review-button" type="button" disabled={connecting || busy || checking || walletChanged} onClick={() => { void unlockPrivacy(); }}>{connecting ? 'Unlocking…' : 'Unlock privacy'}</button> : newQuoteEligible ? <button className="dex-v2-review-button" type="button" disabled={checking || savedActionPending} onClick={startNewQuote}><span>New Quote</span><ArrowRight size={20} aria-hidden="true" /></button> : !issued ? <button className="dex-v2-review-button" type="button" disabled={!connected || walletChanged || busy || checking || Boolean(pending) || savedActionPending || unknownOrigin || unusedApproval?.scope === currentReviewScope && !unusedApproval.readyToContinue && !fundingRecovery} onClick={() => { void getQuote(); }}><span>{fundingRecovery ? 'Check funding and continue' : unusedApproval?.scope === currentReviewScope && unusedApproval.readyToContinue ? 'Continue swap' : 'Get Quote'}</span><ArrowRight size={20} aria-hidden="true" /></button> :
-      <button className="dex-v2-review-button" type="button" disabled={!enabled || checking || savedActionPending || changed || stage !== 'ready' ||
+      {!wallet.address && sharedWalletSession?.actions?.connectBrowserWallet ? <button className="dex-v2-review-button" type="button" disabled={connecting || busy || checking} onClick={() => { void connectWallet(); }}>{connecting ? 'Connecting…' : 'Connect wallet'}</button> : unlockRequired ? <button className="dex-v2-review-button" type="button" disabled={connecting || busy || checking || walletChanged} onClick={() => { void unlockPrivacy(); }}>{connecting ? 'Unlocking…' : 'Unlock privacy'}</button> : newQuoteEligible ? <button className="dex-v2-review-button" type="button" disabled={checking || savedActionPending} onClick={startNewQuote}><span>New Quote</span><ArrowRight size={20} aria-hidden="true" /></button> : !issued ? <button className="dex-v2-review-button" type="button" data-step={buttonStepState} disabled={!connected || walletChanged || busy || checking || Boolean(pending) || savedActionPending || unknownOrigin || unusedApproval?.scope === currentReviewScope && !unusedApproval.readyToContinue && !fundingRecovery} onClick={() => { void getQuote(); }}>{buttonStepContent ?? <><span>{fundingRecovery ? 'Check funding and continue' : unusedApproval?.scope === currentReviewScope && unusedApproval.readyToContinue ? 'Continue swap' : 'Get Quote'}</span><ArrowRight size={20} aria-hidden="true" /></>}</button> :
+      <button className="dex-v2-review-button" type="button" data-step={buttonStepState} disabled={!enabled || checking || savedActionPending || changed || stage !== 'ready' ||
         BigInt(Math.floor(Date.now() / 1000)) >= (issued?.intent.deadline ?? 0n)}
-      onClick={() => { void accept(); }}><span>Review and Accept</span><ArrowRight size={20} aria-hidden="true" /></button>}
+      onClick={() => { void accept(); }}>{buttonStepContent ?? <><span>Review and Accept</span><ArrowRight size={20} aria-hidden="true" /></>}</button>}
     </div>
-    <CurrentSwapSteps profile={displayedProfile} stage={stage} privacyReady={privacyReady} restored={restoredQuote} status={swapStatus && swapStatus !== stage ? swapStatus : null}
-      cancelledBeforeQuote={stepProgress?.scope===currentReviewScope&&stepProgress.cancelledBeforeQuote}
-      inputs={stepProgress?.scope===currentReviewScope?stepProgress.inputs:{completed:0,total:currentDexQuoteInputPlan(candidateKey,restoredQuote).length,requesting:false}}
-      approval={stepProgress?.scope===currentReviewScope?stepProgress.approval:'conditional'}
-      quote={issued?'verified':stepProgress?.scope===currentReviewScope?stepProgress.quote:'next'}
-      accept={stepProgress?.scope===currentReviewScope?stepProgress.accept:'next'}
-      reviewReady={Boolean(issued?.operation.ready)&&stage==='ready'||Boolean(quoteReview?.scope===currentReviewScope)}
-      work={displayedProfile==='cheap-async'?{total:currentCheapDexStages(candidate).workCalls,
-        ...(issued&&(issued.operation.ready||['settling','settled','consumed-unverified'].includes(issued.operation.phase))?{completed:currentCheapDexStages(candidate).workCalls}:issued?.operation.phase==='preparing-quote'?{completed:Math.max(0,Math.min(currentCheapDexStages(candidate).workCalls,Number(issued.operation.stage)-1))}:{})}:undefined}
-      delivered={Boolean(result&&result.scope===currentReviewScope&&!walletChanged)} scopeChanged={walletChanged||candidateChanged||changed||Boolean(stepProgress||issued)&&!progressReady}/>
-    <CurrentSwapProgress visible={progressVisible} status={swapStatus}
-      result={result && result.scope === currentReviewScope && !walletChanged ? result.text : null}
-      fundingRecovery={fundingRecovery}
-      operation={issued ? { id: issued.operationId.toString(), expiresAt: new Date(Number(issued.intent.deadline) * 1000).toLocaleString() }
-        : !walletChanged && !candidateChanged && publicAttempt?.status === 'observed-mined'
-          ? { id: publicAttempt.operationId.toString(), publicState: publicAttempt.operation.phase, privateAccountingUnverified: true } : null}>
-    <div className="dex-v2-progress-actions">
-    {ownerRecovery && onInspect ? <button type="button" disabled={walletChanged || candidateChanged || checking || busy}
-      onClick={() => { try { const target = readOwnerRecovery(); if (target) onInspect(target.view); } catch (cause) { error(cause); } }}>{ownerRecovery.label}</button> : null}
-    {ownerRecovery?.alternateView && onInspect ? <button type="button" disabled={walletChanged || candidateChanged || checking || busy}
-      onClick={() => { try { const target = readOwnerRecovery(); if (target?.alternateView) onInspect(target.alternateView); } catch (cause) { error(cause); } }}>Open top-up recovery</button> : null}
-    {/* Owner decision 2026-11-18: one compact button. While nothing is pending it still restores an open Quote from chain
-        (another tab or device), so it stays visible. */}
-    {canInspect ? <button type="button" disabled={walletChanged || candidateChanged || checking || (busy && !pending)} onClick={() => { void refresh(); }}><RefreshCw size={15} aria-hidden="true" />Check current state</button> : null}
-    {issued?.intent.profile === 'fast-pool' && issued.operation.ready && !newQuoteEligible && !pending && !savedActionPending && !fundingRecovery &&
-      ['ready', 'expired', 'error'].includes(stage) ? <button type="button" disabled={!enabled || busy || checking}
-      onClick={() => { void cancelFastQuote(); }}>Cancel quote</button> : null}
-    {issued?.intent.profile === 'cheap-async' && currentCheapDexOwnerActionEligible(issued.intent.candidate, issued.operation.stage, 'cancel') && !pending &&
-      !['settlement-pending', 'settled', 'released'].includes(stage) ? <button type="button" disabled={!enabled || busy || checking}
-      onClick={() => { void ownerAction('cancel'); }}>Cancel swap</button> : null}
-    {issued?.intent.profile === 'cheap-async' && currentCheapDexOwnerActionEligible(issued.intent.candidate, issued.operation.stage, 'recover') && !pending &&
-      !['settled', 'released'].includes(stage) ? <button type="button" disabled={!enabled || busy || checking}
-      onClick={() => { void ownerAction('recover'); }}>Recover swap</button> : null}
-    </div>
-    {(['error', 'reconciling'].includes(stage) || (!issued && publicAttempt?.status === 'observed-mined')) && !fundingRecovery && !ownerRecovery && !ownerRecoveryError ? <details className="dex-v2-recovery-details"><summary>DEX recovery details</summary><div className="dex-v2-current-fields" style={{ gridTemplateColumns: '1fr' }}><label>
-      Transaction hash (optional)
-      <input aria-label="Existing DEX transaction hash" placeholder="0x…" value={existingTransactionHash}
-        disabled={checking || walletChanged} onChange={event => setExistingTransactionHash(event.target.value)} />
-      <small>Checks a saved Quote, Accept or recovery action. Does not send a transaction or restore private Accept authority.</small>
-    </label></div></details> : null}
-    {transactionHash ? <a className="dex-v2-progress-transaction" href={`${COTI_TESTNET_NETWORK.blockExplorerUrl}/tx/${transactionHash}`} target="_blank" rel="noreferrer">View transaction</a> : null}
-    </CurrentSwapProgress>
+    <CurrentSwapStatus costLine={costLine} {...swapProgress} transactionUrl={transactionHash ? `${COTI_TESTNET_NETWORK.blockExplorerUrl}/tx/${transactionHash}` : null}
+      checkControl={stateCheckIcon} details={quoteDetails}>{recoveryDetails}</CurrentSwapStatus>
     {preparedCandidate ? <details className="dex-v2-token-funding" open={fundingRecovery || undefined}><summary>Get test tokens</summary>
       <CurrentSharedTestTokenControls candidateKey={preparedScope!.key} sharedWalletSession={sharedWalletSession} onInspect={onInspect} disabled={busy || checking || walletChanged || Boolean(pending)} />
     </details> : null}

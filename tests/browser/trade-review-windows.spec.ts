@@ -125,12 +125,19 @@ test('Quote and recovery reviews keep their facts and explicit actions', async (
 test('pending and recovery states keep a single status area and manual controls', async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const states = page.getByRole('navigation', { name: 'Status previews' });
+  // CW-180: swap actions are in the row of the main button; the status area holds the message, Details and the state check.
+  const panel = page.getByRole('region', { name: 'Swap sample' });
   const status = page.getByRole('region', { name: 'Swap status' });
   await expect(status.getByRole('status')).toHaveText('Accept is mined; settlement remains pending.');
-  await expect(status.getByRole('button', { name: 'Recover swap' })).toHaveCount(0);
-  await expect(status.getByRole('button', { name: 'New Quote' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Recover swap' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'New Quote' })).toHaveCount(0);
+  await expect(status.locator('.dex-v2-swap-details')).toBeHidden();
+  await status.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(status.locator('.dex-v2-progress-facts')).toContainText('Operation1024');
+  await expect(status.locator('.dex-v2-swap-details')).toBeVisible();
+  await status.getByRole('button', { name: 'Details', exact: true }).click();
   await states.getByRole('button', { name: 'Recovery', exact: true }).click();
-  await expect(status.getByRole('button', { name: 'Recover swap', exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Recover swap', exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('expired.png'), animations: 'disabled' });
   await states.getByRole('button', { name: 'Unknown', exact: true }).click();
   await expect(status).toContainText('do not resend');
@@ -144,7 +151,8 @@ test('pending and recovery states keep a single status area and manual controls'
   await page.screenshot({ path: info.outputPath('unknown.png'), animations: 'disabled' });
   await states.getByRole('button', { name: 'Verified', exact: true }).click();
   await expect(status).toContainText('Paid 25.0 HBR; received 26.24 BCN; refunded 0.0 HBR.');
-  await expect(status.getByRole('button', { name: 'New Quote', exact: true })).toBeVisible();
+  await expect(status.getByRole('link', { name: 'View transaction', exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'New Quote', exact: true })).toBeVisible();
 });
 
 test('short mobile reviews scroll details while keeping both actions visible', async ({ page }, info) => {

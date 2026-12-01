@@ -8,8 +8,7 @@ import {
   type GroupJoinCodePayload
 } from './appShared';
 
-export const GROUP_CHAT_V2_JOIN_CODE_TTL_MAX_SECONDS = 365 * 24 * 60 * 60;
-export const GROUP_CHAT_V2_JOIN_CODE_MAX_USES = 1_000_000;
+const GROUP_CHAT_V2_JOIN_CODE_MAX_USES = 1_000_000;
 
 export type GroupChatV2JoinCodeMaterial = Readonly<{
   code: string;

@@ -11,7 +11,7 @@ const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 export const isPrivateOrderEscrowSnapshot = (snapshot: Pick<TradeSnapshot, 'escrowContract'>): boolean =>
   isPrivateOrderEscrowContractAddress(snapshot.escrowContract);
 
-export const isRecurringOrderSnapshot = (snapshot: Pick<TradeSnapshot, 'escrowContract' | 'recurringOrder'>): boolean =>
+const isRecurringOrderSnapshot = (snapshot: Pick<TradeSnapshot, 'escrowContract' | 'recurringOrder'>): boolean =>
   Boolean(snapshot.recurringOrder) || normalizeAddress(snapshot.escrowContract) === RECURRING_OTC_CONTRACT_ADDRESS.toLowerCase();
 
 export const getCounterOfferUnavailableReason = (snapshot: TradeSnapshot, walletKey: string): string => {

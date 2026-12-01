@@ -1,7 +1,7 @@
 import type { BrowserProvider, JsonRpcError, OnboardInfo } from '@coti-io/coti-ethers';
 import type { createBrowserWalletRuntimeReadGuard } from '../browserWalletRuntimeScope';
 import { zlibSync } from 'fflate';
-import { TEXT_DECODER, TEXT_ENCODER } from '../byteEncoding';
+import { TEXT_ENCODER } from '../byteEncoding';
 import { unzlibBounded } from './boundedCompression';
 import {
   GROUP_ACTION_ERROR_MESSAGE_BY_SELECTOR,
@@ -128,7 +128,7 @@ export type WalletAccountRole = 'owner';
 
 export type DirectChatV2MessageFinality = 'confirmed' | 'finalized';
 
-export type DirectChatV2MessageIdentity = {
+type DirectChatV2MessageIdentity = {
   protocol: 'direct-v2';
   contentState: 'available' | 'unavailable';
   chainId: string;
@@ -145,7 +145,7 @@ export type DirectChatV2MessageIdentity = {
   finality: DirectChatV2MessageFinality;
 };
 
-export type GroupChatV2MessageIdentity = {
+type GroupChatV2MessageIdentity = {
   protocol: 'group-v2';
   contentState: 'available' | 'unavailable';
   chainId: string;
@@ -233,24 +233,6 @@ export type HistoryEntry = {
   directTradeV2?: DirectTradeV2ChatIdentity;
 };
 
-export type ConversationLog = {
-  blockNumber: number;
-  index: number;
-  transactionHash: string;
-  args?: Record<string, unknown>;
-};
-
-export type ConversationBlockRange = {
-  firstBlock: number;
-  lastBlock: number;
-};
-
-export type RecentPeerMeta = {
-  address: string;
-  lastBlock: number;
-  lastTime: number;
-};
-
 export type GroupSummary = {
   id: number;
   admin: string;
@@ -316,19 +298,13 @@ export type GroupFeeModeSelection = 'coti' | 'token';
 export type SwapDirection = 'shield' | 'unshield';
 export type SwapFeeModeSelection = 'token' | 'coti';
 
-export const AUTO_SYNC_INTERVAL_MS = 30000;
+const AUTO_SYNC_INTERVAL_MS = 30000;
 export const WS_HEALTHCHECK_TTL_MS = 12000;
 export const WS_RETRY_COOLDOWN_MS = 15000;
 export const REALTIME_SYNC_DEBOUNCE_MS = 250;
 export const REALTIME_SYNC_BURST_THROTTLE_MS = 1500;
 // Each fallback tick can refresh balances, owner orders and canonical history.
 export const REALTIME_SYNC_FALLBACK_INTERVAL_MS = AUTO_SYNC_INTERVAL_MS;
-export const INITIAL_SYNC_LOOKBACK_BLOCKS = 2500;
-export const HISTORY_PAGINATION_BLOCK_WINDOW = 10000;
-export const SELF_BACKUP_RESTORE_BLOCK_WINDOW = 20000;
-export const FAST_CONTACT_PREVIEW_BATCH_SIZE = 8;
-export const FAST_CONTACT_PREVIEW_BLOCK_LOOKBACK = 24;
-export const DEFAULT_GROUP_JOIN_CODE_MAX_USES = 1;
 export const DEFAULT_GROUP_JOIN_CODE_MULTI_USES = 10;
 export const DEFAULT_NICKNAME_MAX_BYTES = 42;
 export const NICKNAME_DELIMITER = '\u001f';
@@ -352,18 +328,13 @@ export const LEGACY_REPLY_METADATA_PREFIX = '[reply:';
 export const LEGACY_PROFILE_PREFIX = '[[coti-profile:v1]]';
 export const LEGACY_PROFILE_PLAIN_PREFIX = '[[coti-nick:v1]]';
 export const IMAGE_MESSAGE_PREFIX = '[[coti-image:v1]]';
-export const TIP_NOTICE_PREFIX = '[[coti-tip:v1]]';
+const TIP_NOTICE_PREFIX = '[[coti-tip:v1]]';
 export const TRADE_OFFER_MESSAGE_PREFIX = '[[coti-trade-offer:v1]]';
 export const TRADE_RESPONSE_MESSAGE_PREFIX = '[[coti-trade-response:v1]]';
-export const STATE_BACKUP_PREFIX = '[[coti-state:v1]]';
-export const STATE_BACKUP_COMPRESSED_PREFIX = 'z:';
-export const READ_CURSOR_PREFIX = '[[coti-read:v1]]';
-export const STATE_BACKUP_VERSION = 1;
 export const MAX_REPLY_PREVIEW_LENGTH = 28;
 export const MAX_MESSAGE_LENGTH = 2000;
 export const COPY_FEEDBACK_DURATION_MS = 1400;
-export const GROUP_REMOVAL_NOTICE_AUTO_DISMISS_MS = 9000;
-export const COTI_WEI = 10n ** 18n;
+const COTI_WEI = 10n ** 18n;
 const MEMO_RAW_PREFIX = '[[coti-memo-raw:v1]]';
 const MEMO_COMPRESSED_PREFIX = '[[coti-memo-z:v1]]';
 export const REPLY_METADATA_PREFIX_REGEX = new RegExp(REPLY_METADATA_PREFIX, 'g');
@@ -451,7 +422,7 @@ const isPlausibleMemoPlaintext = (value: string): boolean => {
 };
 export const EXTERNAL_REPLY_TXHASH_REGEX = /^\[r:(0x[a-fA-F0-9]{64})\]\s*/;
 export const DEFAULT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🫡', '🤯', '🌭', '✍️', '🤷‍♂️', '🤪', '💯'] as const;
-export const REACTION_HIDDEN_NIBBLE_SYMBOLS = [
+const REACTION_HIDDEN_NIBBLE_SYMBOLS = [
   '\uFE00',
   '\uFE01',
   '\uFE02',
@@ -472,11 +443,6 @@ export const REACTION_HIDDEN_NIBBLE_SYMBOLS = [
 export const REACTION_HIDDEN_NIBBLE_LOOKUP = new Map<string, number>(
   REACTION_HIDDEN_NIBBLE_SYMBOLS.map((symbol, index) => [symbol, index] as const)
 );
-export const debugLog = (...args: unknown[]): void => {
-  if (import.meta.env.DEV) {
-    console.debug(...args);
-  }
-};
 
 export type SignerSource = 'metamask';
 export type MobileView = 'contacts' | 'chat';
@@ -532,19 +498,19 @@ export type TradeMessageReferencePayload = {
   terminalPath: string;
 };
 
-export type TradeFillStatePayload = {
+type TradeFillStatePayload = {
   remainingOfferAmount: string;
   remainingRequestAmount: string;
   filledOfferAmount: string;
   filledRequestAmount: string;
 };
 
-export type WalletTradeFillPayload = {
+type WalletTradeFillPayload = {
   offerAmountReceived: string;
   requestAmountPaid: string;
 };
 
-export type WalletTradeFillEventPayload = {
+type WalletTradeFillEventPayload = {
   fillIndex: number;
   filler: string;
   offerAmount: string;
@@ -554,7 +520,7 @@ export type WalletTradeFillEventPayload = {
   logIndex?: number;
 };
 
-export type DirectTradeTermsMetadataPayload = {
+type DirectTradeTermsMetadataPayload = {
   hasTermsPayload?: boolean;
   hasMakerAccessSecret?: boolean;
   hasTakerAccessSecret?: boolean;
@@ -565,13 +531,13 @@ export type DirectTradeTermsMetadataPayload = {
   publicAmountCaveat?: boolean;
 };
 
-export type PrivateTradeMakerProgressPayload = {
+type PrivateTradeMakerProgressPayload = {
   initialOfferAmount?: string;
   remainingOfferAmount: string;
   filledOfferAmount?: string;
 };
 
-export type PrivateTradeFillReceiptPayload = {
+type PrivateTradeFillReceiptPayload = {
   fillIndex: number;
   filler: string;
   offerAmount?: string;
@@ -581,21 +547,21 @@ export type PrivateTradeFillReceiptPayload = {
   blockNumber?: number;
 };
 
-export type RecurringTradeSide = 'buy' | 'sell';
-export type RecurringTradeMode = 'public' | 'fully-private' | 'hybrid-private';
-export type RecurringTradeStatus = 'active' | 'paused' | 'cancelled' | 'unknown';
+type RecurringTradeSide = 'buy' | 'sell';
+type RecurringTradeMode = 'public' | 'fully-private' | 'hybrid-private';
+type RecurringTradeStatus = 'active' | 'paused' | 'cancelled' | 'unknown';
 
-export type RecurringTradeTermsPayload = {
+type RecurringTradeTermsPayload = {
   baseAmount: string;
   quoteAmount: string;
 };
 
-export type RecurringPrivateInventoryPayload = {
+type RecurringPrivateInventoryPayload = {
   baseInventory?: string;
   quoteInventory?: string;
 };
 
-export type RecurringPrivateExecutionPayload = {
+type RecurringPrivateExecutionPayload = {
   fillIndex: number;
   side: RecurringTradeSide;
   filler: string;
@@ -607,7 +573,7 @@ export type RecurringPrivateExecutionPayload = {
   blockNumber?: number;
 };
 
-export type RecurringTradeV2Identity = {
+type RecurringTradeV2Identity = {
   protocol: 'recurring-v2' | 'private-recurring-v2';
   chainId: string;
   contractAddress: string;
@@ -615,7 +581,7 @@ export type RecurringTradeV2Identity = {
   pairKey: string;
 };
 
-export type OneOffTradeV2Identity = {
+type OneOffTradeV2Identity = {
   protocol: 'standard-v2' | 'private-v2' | 'direct-v2';
   chainId: string;
   contractAddress: string;
@@ -694,50 +660,6 @@ export type TradeSnapshot = {
   }>;
 };
 
-export type SyncConversationOptions = {
-  deep?: boolean;
-  contactsOnly?: boolean;
-  activeContactOnly?: boolean;
-  previewPerContact?: boolean;
-  updateHead?: boolean;
-  lookbackBlocks?: number;
-  background?: boolean;
-  fromBlock?: number;
-  toBlock?: number;
-  skipContactStateUpdate?: boolean;
-};
-
-export type SyncGroupOptions = {
-  deep?: boolean;
-  background?: boolean;
-  overviewOnly?: boolean;
-  activeMessagesOnly?: boolean;
-  wideLoad?: boolean;
-  prefetchGroupId?: number;
-};
-
-export type StateBackupPayload = {
-  version: number;
-  updatedAt: number;
-  lastReadAllTs?: number;
-  // Legacy fields kept optional for backward compatibility while parsing old backups.
-  nickname?: string;
-  contacts?: Contact[];
-  readState?: BackupReadStateEntry[];
-  unreadContacts?: string[];
-};
-
-export type ReadCursorPayload = {
-  peer: string;
-  lastReadTs: number;
-  lastReadBlock?: number;
-};
-
-export type BackupReadStateEntry = {
-  address: string;
-  lastReadTs: number;
-};
-
 export type SubmitMemoPayload = {
   ciphertextValue: bigint[];
   signature: string[];
@@ -764,12 +686,6 @@ const cotiHttpProviderPromises: Record<'normal' | 'startup', Promise<CotiHttpPro
 let cotiHttpGetUrl: ReturnType<typeof createPacedCotiRpc> | null = null;
 const admittedCotiHttpProviders = new WeakSet<CotiHttpProvider>();
 let nextCotiScopedReadId = 0;
-let cotiWsLastHealthyAt = 0;
-
-export const getCotiWsLastHealthyAt = (): number => cotiWsLastHealthyAt;
-export const markCotiWsHealthyNow = (): void => {
-  cotiWsLastHealthyAt = Date.now();
-};
 
 export const loadCotiEthersModule = (): Promise<CotiEthersModule> => {
   if (!cotiEthersModulePromise) {
@@ -1023,7 +939,7 @@ const getInjectedWalletProviderId = (
   return 'browser-wallet';
 };
 
-export const getInjectedWalletLabel = (
+const getInjectedWalletLabel = (
   provider: InjectedEthereumProvider,
   info?: InjectedEthereumProviderInfo
 ): string => {
@@ -1104,32 +1020,6 @@ export const getInjectedWalletOptions = (): InjectedWalletOption[] => {
       provider
     };
   });
-};
-
-export const getDefaultInjectedWalletOption = (): InjectedWalletOption | null => {
-  const options = getInjectedWalletOptions();
-  if (options.length === 0) {
-    return null;
-  }
-
-  return options.find((option) => option.provider.isMetaMask && !option.provider.isBraveWallet) ?? options[0];
-};
-
-export const getInjectedWalletProvider = (walletId: string): InjectedEthereumProvider | null => {
-  if (!walletId) {
-    return null;
-  }
-
-  return getInjectedWalletOptions().find((option) => option.id === walletId)?.provider ?? null;
-};
-
-export const getMetaMaskProvider = (): InjectedEthereumProvider | null => {
-  const walletOptions = getInjectedWalletOptions();
-  return (
-    walletOptions.find((option) => option.provider.isMetaMask && !option.provider.isBraveWallet)?.provider ??
-    walletOptions.find((option) => option.provider.isMetaMask)?.provider ??
-    null
-  );
 };
 
 export const isProviderRequestAlreadyPending = (error: unknown): boolean => {
@@ -1290,10 +1180,10 @@ export const isProviderActionRejected = (error: unknown): boolean => {
   const normalized = rawMessage.toLowerCase();
   return normalized.includes('user rejected') || normalized.includes('action rejected') || normalized.includes('denied');
 };
-export const isHexDataString = (value: unknown): value is string =>
+const isHexDataString = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 10 && value.length % 2 === 0 && /^0x[a-fA-F0-9]+$/.test(value);
 
-export const pickLikelyRevertData = (values: string[]): string | null => {
+const pickLikelyRevertData = (values: string[]): string | null => {
   const valid = values.filter((value) => isHexDataString(value));
   if (valid.length === 0) {
     return null;
@@ -1521,50 +1411,6 @@ const isUtf8WithinByteLimit = (value: string, maxBytes: number): boolean =>
   value.length <= maxBytes && TEXT_ENCODER.encode(value).length <= maxBytes;
 
 const maxBase64LengthForBytes = (maxBytes: number): number => Math.ceil(maxBytes / 3) * 4;
-
-export const decodeMemoPlaintext = (
-  raw: string,
-  maxDecodedBytes = MAX_STATE_BACKUP_PLAINTEXT_BYTES
-): string => {
-  if (raw.startsWith(MEMO_RAW_PREFIX)) {
-    const plain = raw.slice(MEMO_RAW_PREFIX.length);
-    if (!isUtf8WithinByteLimit(plain, maxDecodedBytes)) {
-      return raw;
-    }
-    return repairUtf8MojibakeSegments(plain);
-  }
-
-  if (raw.startsWith(MEMO_COMPRESSED_PREFIX)) {
-    try {
-      const encodedCompressed = raw.slice(MEMO_COMPRESSED_PREFIX.length);
-      if (
-        encodedCompressed.length >
-        maxBase64LengthForBytes(maxDecodedBytes + MAX_COMPRESSED_MEMO_OVERHEAD_BYTES)
-      ) {
-        return raw;
-      }
-      const compressedBytes = base64ToBytes(encodedCompressed);
-      const inflatedBytes = unzlibBounded(compressedBytes, maxDecodedBytes);
-      return TEXT_DECODER.decode(inflatedBytes);
-    } catch {
-      return raw;
-    }
-  }
-
-  try {
-    if (raw.length > maxBase64LengthForBytes(maxDecodedBytes)) {
-      return raw;
-    }
-    const binary = atob(raw);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index);
-    }
-    return TEXT_DECODER.decode(bytes);
-  } catch {
-    return raw;
-  }
-};
 
 export const decodeMemoPlaintextStrict = (
   raw: string,
@@ -1810,21 +1656,6 @@ export const formatTipNoticeText = (
 
 export const hasInsufficientFundsError = (message: string): boolean =>
   /insufficient funds|exceeds balance|not enough funds|account balance is 0/i.test(message);
-
-export async function withTimeout<T>(task: Promise<T>, timeoutMs: number, timeoutMessage: string): Promise<T> {
-  let timeoutId: number | undefined;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutId = window.setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
-  });
-
-  try {
-    return await Promise.race([task, timeoutPromise]);
-  } finally {
-    if (typeof timeoutId === 'number') {
-      window.clearTimeout(timeoutId);
-    }
-  }
-}
 
 export const toSafeNumber = (value: unknown): number => {
   if (typeof value === 'number') {

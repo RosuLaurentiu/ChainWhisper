@@ -28,7 +28,6 @@ export const CHAT_REACTIONS_V1_DIRECT_REACTION_TOPIC =
   REACTIONS_INTERFACE.getEvent('DirectReactionSet')?.topicHash ?? '';
 export const CHAT_REACTIONS_V1_GROUP_REACTION_TOPIC =
   REACTIONS_INTERFACE.getEvent('GroupReactionSet')?.topicHash ?? '';
-export const CHAT_REACTIONS_V1_EMOJI_SET_VERSION = 1;
 export const CHAT_REACTIONS_V1_EMOJIS = Object.freeze([
   '👍', '❤️', '😂', '😮', '😢', '🔥', '🫡',
   '🤯', '🌭', '✍️', '🤷‍♂️', '🤪', '💯'
@@ -63,7 +62,7 @@ const ZERO_BYTES32 = `0x${'00'.repeat(32)}`;
 type Numeric = bigint | number | string;
 type FeatureEvidence = Readonly<Record<string, boolean>>;
 
-export type ChatReactionsV1TargetManifestInput = {
+type ChatReactionsV1TargetManifestInput = {
   contractAddress: string;
   deploymentBlock: Numeric;
   runtimeBytecodeHash: string;
@@ -84,7 +83,7 @@ export type ChatReactionsV1ContractEvidence = ChatReactionsV1TargetManifestInput
   emojiCount?: Numeric;
 };
 
-export type ChatReactionsV1ReactionsEvidence = ChatReactionsV1ContractEvidence & {
+type ChatReactionsV1ReactionsEvidence = ChatReactionsV1ContractEvidence & {
   directMessageAnchorDomain: string;
   groupMessageAnchorDomain: string;
   pinnedDirectChatV2: ChatReactionsV1TargetManifestInput;
@@ -98,7 +97,7 @@ export type ChatReactionsV1ProvenanceEvidence = {
   groupChatV2: ChatReactionsV1ContractEvidence;
 };
 
-export type ComparedChatReactionsV1Target = Readonly<{
+type ComparedChatReactionsV1Target = Readonly<{
   contractAddress: string;
   deploymentBlock: string;
   runtimeBytecodeHash: string;
@@ -114,7 +113,7 @@ export type ComparedChatReactionsV1Deployment = ComparedChatReactionsV1Target &
 const DRAFT_PENDING = new WeakSet<object>();
 const SUBMITTED_PENDING = new WeakSet<object>();
 
-export type ChatReactionKind = 'direct' | 'group';
+type ChatReactionKind = 'direct' | 'group';
 
 export type ChatReactionSource = Readonly<{
   kind: ChatReactionKind;

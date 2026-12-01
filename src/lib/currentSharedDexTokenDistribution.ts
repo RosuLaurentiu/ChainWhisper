@@ -67,7 +67,7 @@ export const currentSharedDistributionVaultAbi = new Interface([
   'function remainingQuota(address) view returns(uint256)', 'function nextClaimAt(address,address) view returns(uint256)'
 ]);
 export type CurrentSharedDistributionHead = Readonly<{ number: bigint; hash: string; timestamp: bigint }>;
-export type CurrentSharedDexTokenDistributionAsset = Readonly<{
+type CurrentSharedDexTokenDistributionAsset = Readonly<{
   symbol: string; address: string; decimals: 6; claimed: boolean;
   initialClaimAvailability: 'ready' | 'claimed';
   refillAvailability: 'initial-claim-required' | 'expired' | 'exhausted' | 'cooldown' | 'ready';

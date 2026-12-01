@@ -265,7 +265,7 @@ export const clearFallbackAesSessionOnboardInfo = (
   }
 };
 
-export const hydrateSignerWithFallbackAesSession = (
+const hydrateSignerWithFallbackAesSession = (
   signer: CotiAesSigner,
   walletAddress: string,
   provider?: Eip1193Provider | null
@@ -381,7 +381,7 @@ export const resetSignerOnboardInfoForFreshAes = (signer: CotiAesSigner): void =
   } as OnboardInfo);
 };
 
-export const clearOnboardInfoAesKey = (onboardInfo?: OnboardInfo): OnboardInfo | undefined => {
+const clearOnboardInfoAesKey = (onboardInfo?: OnboardInfo): OnboardInfo | undefined => {
   if (!onboardInfo) {
     return undefined;
   }

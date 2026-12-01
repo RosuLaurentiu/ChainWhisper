@@ -736,7 +736,7 @@ const approvePrivateTokenSpender = async (
   }
 };
 
-export const ensurePrivateTokenExactAllowance = async ({
+const ensurePrivateTokenExactAllowance = async ({
   signer,
   ownerAddress,
   tokenAddress,
@@ -965,126 +965,6 @@ const refreshPrivateTokenAccountEncryptionAddress = async (
   }
 };
 
-export const ensurePrivateTokenSpendReady = async ({
-  signer,
-  ownerAddress,
-  tokenAddress,
-  spenderAddress,
-  requiredAmount,
-  tokenSymbol = 'private token',
-  skipBalanceCheck = false
-}: {
-  signer: JsonRpcSigner;
-  ownerAddress: string;
-  tokenAddress: string;
-  spenderAddress: string;
-  requiredAmount: bigint;
-  tokenSymbol?: string;
-  skipBalanceCheck?: boolean;
-}): Promise<void> => {
-  if (requiredAmount <= 0n || !isWalletAddress(tokenAddress) || !isWalletAddress(spenderAddress)) {
-    return;
-  }
-
-  if (requiredAmount > PRIVATE_TOKEN_MAX_PLAINTEXT_BALANCE) {
-    throw new Error('Private token amount exceeds the maximum plaintext size supported by COTI private ERC-20.');
-  }
-
-  await ensurePrivateTokenAccountEncryptionAddress({
-    signer,
-    tokenAddress,
-    ownerAddress,
-    tokenSymbol
-  });
-
-  let balanceWei = skipBalanceCheck
-    ? requiredAmount
-    : await readCurrentPrivateErc20BalanceWei(tokenAddress, ownerAddress, signer, true).catch(() => null);
-  if (!skipBalanceCheck && balanceWei === null) {
-    balanceWei = await readCurrentPrivateErc20BalanceWei(tokenAddress, ownerAddress, signer, true).catch(() => null);
-  }
-  const allowanceWei = await readPrivateTokenAllowanceWei(
-    tokenAddress,
-    ownerAddress,
-    spenderAddress,
-    signer,
-    true
-  ).catch(() => null);
-  const initialReadiness = resolvePrivateTokenSpendReadiness({
-    requiredAmountWei: requiredAmount,
-    balanceWei,
-    allowanceWei,
-    tokenSymbol,
-    skipBalanceCheck
-  });
-
-  if (initialReadiness.status === 'blocked') {
-    throw new Error(initialReadiness.message);
-  }
-  if (initialReadiness.status === 'ready') {
-    return;
-  }
-
-  await approvePrivateTokenSpender(signer, tokenAddress, spenderAddress, allowanceWei);
-  const refreshedAllowanceWei = await readPrivateTokenAllowanceWei(
-    tokenAddress,
-    ownerAddress,
-    spenderAddress,
-    signer,
-    true
-  ).catch(() => null);
-  const refreshedReadiness = resolvePrivateTokenSpendReadiness({
-    requiredAmountWei: requiredAmount,
-    balanceWei,
-    allowanceWei: refreshedAllowanceWei,
-    tokenSymbol,
-    afterApproval: true,
-    skipBalanceCheck
-  });
-  if (refreshedReadiness.status !== 'ready') {
-    throw new Error(refreshedReadiness.status === 'blocked' ? refreshedReadiness.message : 'Private token payment is not ready after approval.');
-  }
-};
-
-export const ensureTradeRequestPaymentReady = async ({
-  signer,
-  ownerAddress,
-  requestAsset,
-  requestAmountWei,
-  spenderAddress = TRADE_ESCROW_CONTRACT_ADDRESS
-}: {
-  signer: JsonRpcSigner;
-  ownerAddress: string;
-  requestAsset: TradeAssetPayload;
-  requestAmountWei: bigint;
-  spenderAddress?: string;
-}): Promise<void> => {
-  if (requestAmountWei <= 0n || requestAsset.kind === 'native' || !requestAsset.tokenAddress) {
-    return;
-  }
-
-  if (requestAsset.kind === 'private-erc20') {
-    await ensurePrivateTokenSpendReady({
-      signer,
-      ownerAddress,
-      tokenAddress: requestAsset.tokenAddress,
-      spenderAddress,
-      requiredAmount: requestAmountWei,
-      tokenSymbol: requestAsset.symbol
-    });
-    return;
-  }
-
-  await ensureTradeTokenAllowance(
-    signer,
-    ownerAddress,
-    requestAsset.tokenAddress,
-    requestAmountWei,
-    requestAsset.kind,
-    spenderAddress
-  );
-};
-
 export const ensureTradeTokenAllowance = async (
   signer: JsonRpcSigner,
   ownerAddress: string,
@@ -1167,25 +1047,6 @@ export const ensureTradeTokenAllowance = async (
   }
 };
 
-export const ensureTradeFeeTokenAllowance = async (
-  signer: JsonRpcSigner,
-  ownerAddress: string,
-  requiredAmount: bigint
-): Promise<void> => {
-  if (requiredAmount <= 0n) {
-    return;
-  }
-
-  const cotiEthers = await loadCotiEthersModule();
-  const tradeContract = new cotiEthers.Contract(TRADE_ESCROW_CONTRACT_ADDRESS, TRADE_ESCROW_CONTRACT_ABI, signer);
-  const publicFeeTokenRaw = await tradeContract.publicFeeToken().catch(() => null);
-  const publicFeeTokenAddress =
-    typeof publicFeeTokenRaw === 'string' && isWalletAddress(publicFeeTokenRaw)
-      ? publicFeeTokenRaw
-      : REWARD_TOKEN_ADDRESS;
-  await ensureTradeTokenAllowance(signer, ownerAddress, publicFeeTokenAddress, requiredAmount);
-};
-
 const toPrivacyPortalBigInt = (value: unknown, fallback = 0n): bigint => {
   if (typeof value === 'bigint') {
     return value;
@@ -1248,7 +1109,7 @@ const readPrivacyPortalLimits = async (
   };
 };
 
-export const verifyPrivacyPortalPair = async (
+const verifyPrivacyPortalPair = async (
   pair: PrivacyTokenPair
 ): Promise<PrivacyPairVerification> => {
   const cacheKey = buildPrivacyPortalVerificationCacheKey(pair);
@@ -1364,10 +1225,6 @@ export const verifyPrivacyPortalPair = async (
       verifiedAt: Date.now()
     };
   }
-};
-
-export const clearPrivacyPortalVerificationCache = (): void => {
-  privacyPortalVerificationCache.clear();
 };
 
 const PRIVATE_TVL_FINALITY_LAG_BLOCKS = 5;
@@ -2310,11 +2167,7 @@ type ChainWhisperWispPublicTokenContract = {
 
 const chainWhisperWispVerificationCache = new Map<string, ChainWhisperWispVerification>();
 
-export const clearChainWhisperWispVerificationCache = (): void => {
-  chainWhisperWispVerificationCache.clear();
-};
-
-export const verifyChainWhisperWispBridge = async (): Promise<ChainWhisperWispVerification> => {
+const verifyChainWhisperWispBridge = async (): Promise<ChainWhisperWispVerification> => {
   const cached = chainWhisperWispVerificationCache.get(CHAINWHISPER_WISP_BRIDGE_PAIR.bridgeAddress.toLowerCase());
   if (cached?.status === 'ready') {
     return cached;
@@ -2420,7 +2273,7 @@ const assertChainWhisperWispQuoteUsable = (quote: ChainWhisperWispQuote): void =
   }
 };
 
-export const readChainWhisperWispBridgeQuote = async ({
+const readChainWhisperWispBridgeQuote = async ({
   ownerAddress,
   direction,
   amountWei

@@ -11,7 +11,7 @@ import { parseChatMessageLinkParts } from './chatLinks';
 import { buildOfferFromSnapshot } from './p2pTradeView';
 import { isZeroTradeTakerAddress } from './tradePerspective';
 
-export type LinkedTradeContextSource = 'terminal' | 'chat-card' | 'chat-link';
+type LinkedTradeContextSource = 'terminal' | 'chat-card' | 'chat-link';
 
 export type LinkedTradeContext = {
   counterpartyAddress?: string;

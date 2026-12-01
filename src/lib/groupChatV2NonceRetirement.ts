@@ -6,9 +6,9 @@ import type {
 
 export const GROUP_CHAT_V2_NONCE_RETIREMENT_SCHEMA =
   'chainwhisper-group-chat-v2-nonce-attempt-v1' as const;
-export const GROUP_CHAT_V2_NONCE_RETIREMENT_DATABASE =
+const GROUP_CHAT_V2_NONCE_RETIREMENT_DATABASE =
   'chainwhisper-group-chat-v2-security-v1' as const;
-export const GROUP_CHAT_V2_NONCE_RETIREMENT_STORE = 'nonce-attempts' as const;
+const GROUP_CHAT_V2_NONCE_RETIREMENT_STORE = 'nonce-attempts' as const;
 
 const UINT64_MAX = (1n << 64n) - 1n;
 const UINT256_MAX = (1n << 256n) - 1n;

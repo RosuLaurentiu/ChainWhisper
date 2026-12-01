@@ -8,11 +8,10 @@ import {
 } from '../byteEncoding';
 import {
   isWalletAddress,
-  normalizeContactName,
-  shortenAddress
+  normalizeContactName
 } from './identity';
 
-export type LegacyGroupInviteCodePayload = {
+type LegacyGroupInviteCodePayload = {
   version: 1;
   groupId: number;
   expiresAt: number;
@@ -29,23 +28,22 @@ export type GroupJoinCodePayload = {
 
 export type GroupInviteCodePayload = LegacyGroupInviteCodePayload | GroupJoinCodePayload;
 
-export const GROUP_JOIN_CODE_PREFIX = 'coti-group-code-v2:';
-export const LEGACY_GROUP_INVITE_CODE_PREFIX = 'coti-group-code-v1:';
-export const GROUP_TITLE_METADATA_PREFIX = '[[coti-group:v1]]';
+const GROUP_JOIN_CODE_PREFIX = 'coti-group-code-v2:';
+const LEGACY_GROUP_INVITE_CODE_PREFIX = 'coti-group-code-v1:';
+const GROUP_TITLE_METADATA_PREFIX = '[[coti-group:v1]]';
 export const GROUP_TITLE_COMPACT_PREFIX = 'cg3:';
 export const GROUP_PRIVATE_TITLE_LABEL = 'Private group';
-export const GROUP_TITLE_ENCRYPTION_VERSION = 3;
-export const GROUP_TITLE_KEY_MATERIAL = 'chainwhisper-group-title-aes-v1';
+const GROUP_TITLE_ENCRYPTION_VERSION = 3;
+const GROUP_TITLE_KEY_MATERIAL = 'chainwhisper-group-title-aes-v1';
 export const GROUP_JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const GROUP_JOIN_CODE_LENGTH = 26;
-export const LEGACY_GROUP_JOIN_CODE_LENGTH = 5;
+const LEGACY_GROUP_JOIN_CODE_LENGTH = 5;
 export const GROUP_JOIN_CODE_SIGNER_KEY_PREFIX = 'coti-group-join-key-v1:';
-export const GROUP_JOIN_CODE_PROOF_DOMAIN = 'COTI_GROUP_JOIN_CODE_PROOF_V1';
 export const GROUP_JOIN_CODE_SIGNATURE_WINDOW_SECONDS = 15 * 60;
 
 let groupTitleCryptoKeyPromise: Promise<CryptoKey | null> | null = null;
 
-export const loadGroupTitleCryptoKey = (): Promise<CryptoKey | null> => {
+const loadGroupTitleCryptoKey = (): Promise<CryptoKey | null> => {
   if (!groupTitleCryptoKeyPromise) {
     groupTitleCryptoKeyPromise = (async () => {
       if (typeof crypto === 'undefined' || typeof crypto.subtle === 'undefined') {
@@ -65,7 +63,7 @@ export const loadGroupTitleCryptoKey = (): Promise<CryptoKey | null> => {
   return groupTitleCryptoKeyPromise;
 };
 
-export const encryptGroupTitle = async (plainTitle: string): Promise<{ iv: string; ciphertext: string } | null> => {
+const encryptGroupTitle = async (plainTitle: string): Promise<{ iv: string; ciphertext: string } | null> => {
   if (typeof crypto === 'undefined' || typeof crypto.subtle === 'undefined' || typeof crypto.getRandomValues !== 'function') {
     return null;
   }
@@ -88,7 +86,7 @@ export const encryptGroupTitle = async (plainTitle: string): Promise<{ iv: strin
   };
 };
 
-export const decryptGroupTitle = async (ivRaw: string, ciphertextRaw: string): Promise<string | null> => {
+const decryptGroupTitle = async (ivRaw: string, ciphertextRaw: string): Promise<string | null> => {
   if (typeof crypto === 'undefined' || typeof crypto.subtle === 'undefined') {
     return null;
   }
@@ -381,17 +379,3 @@ export const parseStoredGroupTitle = async (rawTitle: string, groupId?: number):
   }
 };
 
-export const formatGroupMembershipEventText = (
-  event: 'added' | 'removed' | 'left',
-  account?: string
-): string => {
-  const normalizedAddress = String(account ?? '').trim();
-  const memberLabel = isWalletAddress(normalizedAddress) ? shortenAddress(normalizedAddress) : 'A member';
-  if (event === 'added') {
-    return `[GROUP] ${memberLabel} joined the group.`;
-  }
-  if (event === 'removed') {
-    return `[GROUP] ${memberLabel} was removed from the group.`;
-  }
-  return `[GROUP] ${memberLabel} left the group.`;
-};

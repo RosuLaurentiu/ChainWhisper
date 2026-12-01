@@ -4,15 +4,15 @@ import {
   containsTradeAgentSecretMaterial
 } from '../../supabase/functions/_shared/trade-agent-secret-material';
 
-export const TRADE_AGENT_PAYMENT_PROTOCOL = 'ChainWhisper Trade Agent';
+const TRADE_AGENT_PAYMENT_PROTOCOL = 'ChainWhisper Trade Agent';
 export const TRADE_AGENT_PAYMENT_PROTOCOL_VERSION = 2 as const;
-export const TRADE_AGENT_PAYMENT_CHAIN_ID = 2_632_500 as const;
+const TRADE_AGENT_PAYMENT_CHAIN_ID = 2_632_500 as const;
 export const TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY = 'chainwhisper:trade-agent-retry-payment:v2';
-export const TRADE_AGENT_PAYMENT_RETRY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1_000;
-export const TRADE_AGENT_PAYMENT_MIN_TRANSFER_WINDOW_MS = 30_000;
+const TRADE_AGENT_PAYMENT_RETRY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1_000;
+const TRADE_AGENT_PAYMENT_MIN_TRANSFER_WINDOW_MS = 30_000;
 export const TRADE_AGENT_PAYMENT_FEE_RECIPIENT = '0xD5F92B95D6224804FA54BCAE2Ee73b5A4a2D8BbD';
 export const TRADE_AGENT_PAYMENT_FEE_TOKEN_ADDRESS = REWARD_TOKEN_ADDRESS;
-export const TRADE_AGENT_PAYMENT_FEE_TOKEN_DECIMALS = 6;
+const TRADE_AGENT_PAYMENT_FEE_TOKEN_DECIMALS = 6;
 
 const MAX_PROMPT_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 14_000;
@@ -32,7 +32,7 @@ const REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 const SIGNATURE_RE = /^0x(?:[a-f0-9]{128}|[a-f0-9]{130})$/u;
 const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u;
 
-export type TradeAgentPaymentAction =
+type TradeAgentPaymentAction =
   | 'explain_order'
   | 'find_price'
   | 'draft_counter'
@@ -86,19 +86,19 @@ export type TradeAgentPaymentRetryRecord = {
   expiresAt: string;
 };
 
-export type TradeAgentPaymentCompletedResult<T> = {
+type TradeAgentPaymentCompletedResult<T> = {
   requestId: string;
   status: 'completed';
   response: T;
 };
 
-export type TradeAgentPaymentProcessingResult = {
+type TradeAgentPaymentProcessingResult = {
   requestId: string;
   status: 'processing';
   retryAfterMs?: number;
 };
 
-export type TradeAgentPaymentRetryableResult = {
+type TradeAgentPaymentRetryableResult = {
   requestId: string;
   status: 'retryable';
   error?: string;
@@ -111,7 +111,7 @@ export type TradeAgentPaymentResult<T> =
 
 export type TradeAgentPaymentStorage = Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>;
 
-export type TradeAgentPaymentCallbacks = {
+type TradeAgentPaymentCallbacks = {
   createQuote: (request: TradeAgentPaymentRequest) => Promise<TradeAgentPaymentQuote>;
   signAuthorization: (input: {
     authorizationMessage: string;
@@ -119,6 +119,8 @@ export type TradeAgentPaymentCallbacks = {
     request: TradeAgentPaymentRequest;
   }) => Promise<string>;
   transferPayment: (input: {
+    /** Call this with the payment hash when the wallet returns it, before the confirmation wait (CW-201). */
+    onSubmitted: (paymentTxHash: string) => void;
     payerSignature: string;
     quote: TradeAgentPaymentQuote;
     request: TradeAgentPaymentRequest;
@@ -223,7 +225,7 @@ const normalizeSafeContext = (value: unknown): TradeAgentSafeContext => {
   return context;
 };
 
-export const normalizeTradeAgentPaymentRequest = (
+const normalizeTradeAgentPaymentRequest = (
   value: TradeAgentPaymentRequest
 ): TradeAgentPaymentRequest => {
   const action = value.action;
@@ -266,7 +268,7 @@ export const hashTradeAgentPaymentRequest = async (
   return `0x${bytesToHex(digest)}`;
 };
 
-export const getTradeAgentPaymentRequestKey = (
+const getTradeAgentPaymentRequestKey = (
   request: TradeAgentPaymentRequest
 ): string => {
   const normalized = normalizeTradeAgentPaymentRequest(request);
@@ -432,6 +434,25 @@ const normalizeTradeAgentPaymentRetryRecord = (
   };
 };
 
+/**
+ * A chat request holds the text of the selected, decrypted chat message. Browser storage must not keep that text
+ * (CW-201). The stored record keeps the request hash, which binds it to the same request, and an empty text with
+ * the mark `textStored: false`. The full record stays in memory for the running session.
+ */
+const omitChatMessageText = (context: TradeAgentSafeContext): TradeAgentSafeContext => {
+  const selected = context.selectedMessage;
+  if (context.clientSurface !== 'chat' || !selected || typeof selected !== 'object' || Array.isArray(selected)) {
+    return context;
+  }
+  return { ...context, selectedMessage: { ...selected, text: '', textStored: false } };
+};
+
+/** True for a record read from storage whose chat message text was left out. */
+export const isTradeAgentRetryTextOmitted = (record: Pick<TradeAgentPaymentRetryRecord, 'context'>): boolean => {
+  const selected = record.context.selectedMessage;
+  return Boolean(selected && typeof selected === 'object' && !Array.isArray(selected) && selected.textStored === false);
+};
+
 export const readTradeAgentPaymentRetry = (
   storage: TradeAgentPaymentStorage | null = getDefaultStorage(),
   now = Date.now()
@@ -464,7 +485,11 @@ export const writeTradeAgentPaymentRetry = (
   if (!storage) {
     throw new Error('Trade Agent retry storage is unavailable.');
   }
-  storage.setItem(TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY, JSON.stringify(normalized));
+  // The caller gets the full record back; only the stored copy leaves the chat message text out.
+  storage.setItem(
+    TRADE_AGENT_PAYMENT_RETRY_STORAGE_KEY,
+    JSON.stringify({ ...normalized, context: omitChatMessageText(normalized.context) })
+  );
   return normalized;
 };
 
@@ -476,7 +501,7 @@ const hasSamePaidRequestIdentity = (
   left.requestHash === right.requestHash &&
   left.paymentTxHash === right.paymentTxHash;
 
-export const clearTradeAgentPaymentRetry = (
+const clearTradeAgentPaymentRetry = (
   storage: TradeAgentPaymentStorage | null = getDefaultStorage(),
   expectedRecord?: TradeAgentPaymentRetryRecord,
   now = Date.now()
@@ -497,11 +522,33 @@ export const clearTradeAgentPaymentRetry = (
   }
 };
 
+/**
+ * True when the record belongs to this request. A stored chat record has no message text, so it matches only with
+ * the hash of the request: give `requestHash` (from hashTradeAgentPaymentRequest). Without it such a record never
+ * matches, so that a different message is never taken for the paid one.
+ */
 export const doesTradeAgentPaymentRetryMatch = (
   record: TradeAgentPaymentRetryRecord,
+  request: TradeAgentPaymentRequest,
+  requestHash?: string
+): boolean => {
+  if (!isTradeAgentRetryTextOmitted(record)) {
+    return getTradeAgentPaymentRequestKey(record) === getTradeAgentPaymentRequestKey(request);
+  }
+  if (!requestHash || record.requestHash !== requestHash.trim().toLowerCase()) {
+    return false;
+  }
+  const normalized = normalizeTradeAgentPaymentRequest(request);
+  return getTradeAgentPaymentRequestKey(record) ===
+    getTradeAgentPaymentRequestKey({ ...normalized, context: omitChatMessageText(normalized.context) });
+};
+
+/** Gives a stored record its request text back. Call it only for a record that matches the request by hash. */
+const withRequestText = (
+  record: TradeAgentPaymentRetryRecord,
   request: TradeAgentPaymentRequest
-): boolean =>
-  getTradeAgentPaymentRequestKey(record) === getTradeAgentPaymentRequestKey(request);
+): TradeAgentPaymentRetryRecord =>
+  isTradeAgentRetryTextOmitted(record) ? { ...record, context: request.context, prompt: request.prompt } : record;
 
 export const buildTradeAgentRecoveryMessage = ({
   payerAddress,
@@ -602,10 +649,10 @@ export const orchestrateTradeAgentPayment = async <T>({
   }
   const expectedRequestHash = await hashTradeAgentPaymentRequest(normalizedRequest);
   const storedRetryMatchesRequest = Boolean(
-    storedRetry && doesTradeAgentPaymentRetryMatch(storedRetry, normalizedRequest)
+    storedRetry && doesTradeAgentPaymentRetryMatch(storedRetry, normalizedRequest, expectedRequestHash)
   );
   const inMemoryRetryMatchesRequest = Boolean(
-    inMemoryRetry && doesTradeAgentPaymentRetryMatch(inMemoryRetry, normalizedRequest)
+    inMemoryRetry && doesTradeAgentPaymentRetryMatch(inMemoryRetry, normalizedRequest, expectedRequestHash)
   );
   const storedRetryIsExact = Boolean(
     storedRetryMatchesRequest && storedRetry?.requestHash === expectedRequestHash
@@ -632,7 +679,7 @@ export const orchestrateTradeAgentPayment = async <T>({
   let paidRequest: TradeAgentPaymentRetryRecord;
 
   if (reusableRetry) {
-    paidRequest = reusableRetry;
+    paidRequest = withRequestText(reusableRetry, normalizedRequest);
   } else {
     if (storedRetry && storedRetryMatchesRequest) {
       clearTradeAgentPaymentRetry(storage, storedRetry, now());
@@ -656,44 +703,85 @@ export const orchestrateTradeAgentPayment = async <T>({
       throw new Error('Trade Agent payment quote expired before payment.');
     }
 
-    const paymentTxHash = normalizeHash(
-      await callbacks.transferPayment({ payerSignature, quote, request: normalizedRequest })
-    );
+    // The record is saved when the wallet returns the payment hash (CW-201). A reload or a slow confirmation
+    // after that point finds the record, so the fee is not asked for again.
+    let submittedRecord: TradeAgentPaymentRetryRecord | null = null;
+    let persisted = false;
+    let storageError = '';
+    const recordSubmittedPayment = (hash: string): void => {
+      const submittedHash = typeof hash === 'string' ? normalizeHash(hash) : '';
+      if (!HASH_RE.test(submittedHash) || submittedRecord?.paymentTxHash === submittedHash) {
+        return;
+      }
+      const record = normalizeTradeAgentPaymentRetryRecord(
+        {
+          version: TRADE_AGENT_PAYMENT_PROTOCOL_VERSION,
+          ...normalizedRequest,
+          requestId: quote.requestId,
+          requestHash: quote.requestHash,
+          quoteToken: quote.quoteToken,
+          payerSignature,
+          paymentTxHash: submittedHash,
+          issuedAt: quote.issuedAt,
+          expiresAt: quote.expiresAt
+        },
+        now()
+      );
+      submittedRecord = record;
+      try {
+        writeTradeAgentPaymentRetry(record, storage, now());
+        persisted = true;
+        storageError = '';
+      } catch (error) {
+        persisted = false;
+        storageError = getErrorMessage(error);
+      }
+    };
+    const notifyPaidRequest = (record: TradeAgentPaymentRetryRecord): void => {
+      try {
+        onPaidRequest?.(record, {
+          persisted,
+          ...(storageError ? { storageError } : {})
+        });
+      } catch {
+        // UI state notification must not prevent a paid request from running.
+      }
+    };
+
+    let paymentTxHash: string;
+    try {
+      paymentTxHash = normalizeHash(
+        await callbacks.transferPayment({
+          onSubmitted: recordSubmittedPayment,
+          payerSignature,
+          quote,
+          request: normalizedRequest
+        })
+      );
+    } catch (error) {
+      const sent = submittedRecord as TradeAgentPaymentRetryRecord | null;
+      if (!sent) {
+        throw error;
+      }
+      if ((error as { code?: unknown } | null)?.code === 'WALLET_FUND_TRANSFER_REVERTED') {
+        // The payment has a failed receipt: no fee moved, so the record must not block a new payment.
+        clearTradeAgentPaymentRetry(storage, sent, now());
+        throw error;
+      }
+      // The wallet sent the payment and its confirmation is not known. Keep the record and do not pay again.
+      notifyPaidRequest(sent);
+      return {
+        requestId: sent.requestId,
+        status: 'retryable',
+        error: 'The WISP payment was submitted, but its confirmation is not available yet. Retry this request later. No second payment is needed.'
+      };
+    }
     if (!HASH_RE.test(paymentTxHash)) {
       throw new Error('Trade Agent WISP payment transaction is invalid.');
     }
-
-    const record = normalizeTradeAgentPaymentRetryRecord(
-      {
-        version: TRADE_AGENT_PAYMENT_PROTOCOL_VERSION,
-        ...normalizedRequest,
-        requestId: quote.requestId,
-        requestHash: quote.requestHash,
-        quoteToken: quote.quoteToken,
-        payerSignature,
-        paymentTxHash,
-        issuedAt: quote.issuedAt,
-        expiresAt: quote.expiresAt
-      },
-      now()
-    );
-    let persisted = false;
-    let storageError = '';
-    try {
-      paidRequest = writeTradeAgentPaymentRetry(record, storage, now());
-      persisted = true;
-    } catch (error) {
-      paidRequest = record;
-      storageError = getErrorMessage(error);
-    }
-    try {
-      onPaidRequest?.(paidRequest, {
-        persisted,
-        ...(storageError ? { storageError } : {})
-      });
-    } catch {
-      // UI state notification must not prevent a paid request from running.
-    }
+    recordSubmittedPayment(paymentTxHash);
+    paidRequest = submittedRecord as unknown as TradeAgentPaymentRetryRecord;
+    notifyPaidRequest(paidRequest);
   }
 
   try {

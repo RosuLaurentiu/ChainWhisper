@@ -33,7 +33,7 @@ export const TESTNET_CANDIDATE_COMPONENTS = Object.freeze({
 
 export type TestnetCandidateComponentKey = keyof typeof TESTNET_CANDIDATE_COMPONENTS;
 
-export type TestnetCandidateComponent = Readonly<{
+type TestnetCandidateComponent = Readonly<{
   key: TestnetCandidateComponentKey;
   contract: string;
   address: string;

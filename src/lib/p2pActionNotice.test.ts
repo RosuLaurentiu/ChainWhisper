@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildP2PActionNotice,
   getP2PActionFailureStatus,
+  getP2PUnconfirmedSend,
   getP2PActionNoticeAutoDismissMs,
   getP2PActionNoticeMessage,
   type P2PActionNoticeAction
@@ -75,5 +76,29 @@ describe('getP2PActionFailureStatus', () => {
       'The transaction was submitted, but COTI confirmation timed out. Check wallet activity before retrying.'
     )).toBe('uncertain');
     expect(getP2PActionFailureStatus('The wallet rejected the request.')).toBe('error');
+  });
+});
+
+describe('getP2PUnconfirmedSend (CW-201)', () => {
+  const txHash = `0x${'cd'.repeat(32)}`;
+  const unconfirmed = Object.assign(new Error('The transaction was submitted, but its confirmation is unavailable. Do not send it again. Check wallet activity.'), {
+    code: 'OTC_V2_TRANSACTION_UNCONFIRMED',
+    txHash
+  });
+
+  it('finds a sent transaction by error type, with its hash, also under a wrapping error', () => {
+    expect(getP2PUnconfirmedSend(unconfirmed)).toEqual({ message: unconfirmed.message, txHash });
+    expect(getP2PUnconfirmedSend(Object.assign(new Error('outer'), { cause: unconfirmed }))?.txHash).toBe(txHash);
+  });
+
+  it('does not use the message text as the test', () => {
+    expect(getP2PUnconfirmedSend(new Error(unconfirmed.message))).toBeNull();
+    expect(getP2PUnconfirmedSend(Object.assign(new Error('HTTP 403'), { code: 'SERVER_ERROR' }))).toBeNull();
+    expect(getP2PUnconfirmedSend(null)).toBeNull();
+  });
+
+  it('drops a hash that is not a transaction hash', () => {
+    expect(getP2PUnconfirmedSend(Object.assign(new Error('x'), { code: 'OTC_V2_TRANSACTION_UNCONFIRMED', txHash: 'bad' })))
+      .toEqual({ message: 'x', txHash: undefined });
   });
 });

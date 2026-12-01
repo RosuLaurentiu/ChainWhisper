@@ -1,4 +1,4 @@
-const FORWARDED_ADDRESS_REGEX = /^[0-9a-f:.]{3,64}$/i;
+import { getClientRateLimitKey } from './client-rate-key.ts';
 
 export class ChatImageRequestError extends Error {
   readonly status: number;
@@ -10,7 +10,8 @@ export class ChatImageRequestError extends Error {
   }
 }
 
-const getForwardedClientAddress = (request: Request): string => {
+// Returns the rate-limit key of the client: the full address for IPv4, the /64 prefix for IPv6.
+export const getChatImageClientRateKey = (request: Request): string => {
   const direct =
     request.headers.get('cf-connecting-ip')?.trim() ||
     request.headers.get('x-real-ip')?.trim();
@@ -19,11 +20,11 @@ const getForwardedClientAddress = (request: Request): string => {
     .map((value) => value.trim())
     .filter(Boolean)
     .at(-1);
-  const value = (direct || forwarded || '').toLowerCase();
-  if (!FORWARDED_ADDRESS_REGEX.test(value)) {
+  const key = getClientRateLimitKey((direct || forwarded || '').toLowerCase());
+  if (!key) {
     throw new ChatImageRequestError('Chat image client identity is unavailable.', 503);
   }
-  return value;
+  return key;
 };
 
 export const getChatImageClientHash = async (
@@ -43,7 +44,7 @@ export const getChatImageClientHash = async (
   const digest = await globalThis.crypto.subtle.sign(
     'HMAC',
     key,
-    new TextEncoder().encode(getForwardedClientAddress(request))
+    new TextEncoder().encode(getChatImageClientRateKey(request))
   );
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };

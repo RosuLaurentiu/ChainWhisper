@@ -99,7 +99,7 @@ export default function useTradeDeskViewModel({
       : routeSurfaceView === 'swap'
         ? {
             title: 'Offers',
-            copy: 'Compare one-order P2P rates around the Carbon market reference.'
+            copy: 'Compare one-order P2P rates around the market reference.'
           }
         : routeSurfaceView === 'pools'
           ? {
@@ -113,7 +113,7 @@ export default function useTradeDeskViewModel({
             }
           : {
               title: 'Offers',
-              copy: 'Compare one-order P2P rates around the Carbon market reference.'
+              copy: 'Compare one-order P2P rates around the market reference.'
             };
 
   const createDeskIdentity = counterParentTrade
