@@ -16,6 +16,7 @@ import { assertCurrentPoolFundingPrepared, type CurrentPoolPreparedFunding, type
 import { CURRENT_NATIVE_FIXED_GAS_PRICE } from './currentDexExitSwapPolicy';
 import { assertCurrentLimitPrepared, type CurrentLimitFundingReview } from '../features/wallet/currentDexLimitCapability';
 import { planTokenAllowance, type TokenApprovalMode } from './tokenAllowance';
+import { isCurrentDexPrunedState } from './currentDexPoolProofError';
 
 type PoolFunding = CurrentPoolPreparedFunding | CurrentPoolPreparedTopUpFunding;
 
@@ -77,10 +78,6 @@ const knownProofFailure = (error: unknown) => error instanceof FundingProofError
     'Private beta funds have no owner envelope.', 'Beta token balance uses another encryption recipient.',
     'Invalid private beta funds.'
   ].includes(error.message));
-const prunedState = (error: unknown) => {
-  const rpcMessage = (error as { info?: { error?: { message?: unknown } } } | null)?.info?.error?.message;
-  return error instanceof Error && error.message.includes('missing trie node') || typeof rpcMessage === 'string' && rpcMessage.includes('missing trie node');
-};
 
 // Reuse the owner transport and one shared pending record. Admission is supplied
 // by the exact consumer; the App consumer keeps its explicit owner hold.
@@ -734,7 +731,7 @@ export const createCurrentSharedDexTokenFundingAdapter = ({ candidate = 'cheap-h
             const parent = await readReceiptBlock(receipt.blockNumber - 1);
             if (parent.number !== BigInt(receipt.blockNumber - 1)) throw new FundingProofError('Beta funding parent block changed.');
             before = await inspect(parent);
-          } catch (error) { if (!prunedState(error)) throw error; historyPruned = true; }
+          } catch (error) { if (!isCurrentDexPrunedState(error)) throw error; historyPruned = true; }
         }
         const result = await prove(request, hash, action, token, before);
         if (!historyPruned) {

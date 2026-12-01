@@ -203,7 +203,9 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
           if(topUp)await topUp.assertCurrent();
         }catch(error){if(preparedCandidate&&isKnownCurrentPoolProofMismatch(error))blockCurrentPoolVerification(sendStorage,sendBoundary.requireOwnPending(pending,sent.transactionHash),error);throw error;}
         if(!result)throw new Error('Private position result is unavailable.');
-        clearCurrentDexPendingAttempt(sendStorage,sendBoundary.requireOwnPending(pending,sent.transactionHash));
+        const owned=sendBoundary.requireOwnPending(pending,sent.transactionHash);
+        if('status' in result&&result.status==='recovery-receipt-verified')return result;
+        clearCurrentDexPendingAttempt(sendStorage,owned);
         return topUp&&result.action==='snapshot'?Object.freeze({...result,privateAccountingVerified:true as const,poolTopUpHash:topUp.transactionHash.toLowerCase()}):result;
       }});
       if(preparedCandidate){let recoveries=ownerRecoveries.get(signer);if(!recoveries){recoveries=new Map();ownerRecoveries.set(signer,recoveries);}recoveries.set(`${held?'refresh:':''}${phase}:${keccak256(call.data).toLowerCase()}`,result.recover);}
@@ -250,8 +252,14 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
       const awaiting=Object.freeze({status:'awaiting-private-verification' as const,transactionHash:pending.txHash,readyToSign:false as const});
       const tokenIndex=action==='claim-token0'?0:1;
       const source={positionId:decoded[0] as bigint,expectedContext:decoded[1] as string};
-      const result=action==='close-to-escrow'?await verifyEscrowClose?.({...source,data:tx.data},pending.txHash):
-        await verifyClaim?.({...source,tokenIndex},pending.txHash);
+      let result;
+      try {
+        result=action==='close-to-escrow'?await verifyEscrowClose?.({...source,data:tx.data},pending.txHash):
+          await verifyClaim?.({...source,tokenIndex},pending.txHash);
+      } catch(error) {
+        if(isKnownCurrentPoolProofMismatch(error))blockCurrentPoolVerification(storage,boundary.requireOwnPending(pending,pending.txHash),error);
+        throw error;
+      }
       if(!result)return awaiting;
       assertVerifiedCurrentPoolRecoveryResult(result,signer);
       if(result.action!==action||result.positionId!==decoded[0]||('tokenIndex' in result&&result.tokenIndex!==tokenIndex)||!same(result.data,tx.data)||
@@ -260,7 +268,8 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
         result.snapshot.graph!==candidate.graph||result.snapshot.packageSha256!==candidate.packageSha256)
         throw new Error('Verified Pool recovery differs from the saved action.');
       await recheck(request,pending.txHash,canonical);
-      clearCurrentDexPendingAttempt(storage,boundary.requireOwnPending(pending,pending.txHash));
+      const owned=boundary.requireOwnPending(pending,pending.txHash);
+      if(result.status!=='recovery-receipt-verified')clearCurrentDexPendingAttempt(storage,owned);
       return result;
     }
     // CW-135: a held top-up snapshot. The App checked the exact funding debits before it requested this snapshot.

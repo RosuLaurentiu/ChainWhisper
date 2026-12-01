@@ -5,6 +5,10 @@ export class CurrentPoolProofMismatch extends Error {
 export const requireCurrentPoolProof = (ok: boolean, message: string): void => {
   if (!ok) throw new CurrentPoolProofMismatch(message);
 };
+export const isCurrentDexPrunedState = (error: unknown) => {
+  const rpcMessage = (error as { info?: { error?: { message?: unknown } } } | null)?.info?.error?.message;
+  return error instanceof Error && error.message.includes('missing trie node') || typeof rpcMessage === 'string' && rpcMessage.includes('missing trie node');
+};
 // Persist fixed check identifiers only, never arbitrary RPC/SDK text or private values.
 export const currentPoolVerificationFailures = Object.freeze({
   'snapshot-financial-state': 'Prepared snapshot changed financial state.',

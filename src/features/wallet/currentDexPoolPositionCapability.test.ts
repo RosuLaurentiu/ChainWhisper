@@ -374,9 +374,11 @@ it.each([0, 1] as const)('prepares just the selected CW-233 recovery leg %i and 
     mocks.reader.mockReturnValue({canonical, wallets});
     let claims = 3n;
     let reload = false;
+    let historyError: unknown;
     f.provider.send.mockImplementation(async (method, params) => {
       if (method === 'eth_getBlockByNumber' && params[0] === 'latest' && reload) return {number: '0xb', hash: paidBlock.hash};
       if (method === 'eth_getBlockByNumber' && params[0] === '0xa') return {number: '0xa', hash};
+      if (method === 'eth_getStorageAt' && params[2].blockHash === hash && historyError) throw historyError;
       if (method === 'eth_getStorageAt' && params[1] === word(position + 12n)) return word(BigInt(owner));
       if (method === 'eth_getStorageAt' && params[1] === word(position + 64n)) return word(params[2].blockHash === paidBlock.hash ? remaining : claims);
       if (method === 'eth_call' && params[1].blockHash === paidBlock.hash)
@@ -397,6 +399,15 @@ it.each([0, 1] as const)('prepares just the selected CW-233 recovery leg %i and 
     await expect(f.cap.verifyRecoveryClaim({positionId, expectedContext: context, tokenIndex: index}, txHash))
       .resolves.toMatchObject({positionId, token: paidToken, payout: 7n, status: 'recovery-claim-verified'});
     expect(wallets.mock.calls.every(([, token]) => token === paidToken)).toBe(true);
+    const beforePrune = wallets.mock.calls.length;
+    const verify = () => f.cap.verifyRecoveryClaim({positionId, expectedContext: context, tokenIndex: index}, txHash);
+    historyError = Object.assign(new Error('RPC failed'), {info: {error: {code: -32000, message: 'missing trie node'}}});
+    await expect(verify()).resolves.toMatchObject({status: 'recovery-receipt-verified', privateAccountingVerified: false,
+      payout: 7n, snapshot: {status: 4n, recoveryClaims: [index === 1, index === 0]}});
+    expect(wallets.mock.calls).toHaveLength(beforePrune);
+    historyError = new Error('RPC timed out');
+    await expect(verify()).rejects.toThrow('RPC timed out');
+    historyError = undefined;
     reload = false;
     paidBalance = 108n;
     await expect(prepared!.readResult(txHash)).rejects.toThrow('Pool recovery wallet accounting differs');
@@ -420,7 +431,7 @@ it('keeps individual Pool recovery claims unavailable on the selected Build 13 g
   expect(confirm).not.toHaveBeenCalled();
 });
 
-it.each(['confirmed', 'unexpected-payout', 'wallet-credit', 'missing-claim'] as const)('verifies CW-233 close-to-escrow: %s', async fault => {
+it.each(['confirmed', 'pruned', 'unexpected-payout', 'wallet-credit', 'missing-claim'] as const)('verifies CW-233 close-to-escrow: %s', async fault => {
   const scope = resolvePreparedDexScope('cheap-history');
   const candidate = {...scope.candidate, graph: deployment.CW233_BUILD_2_GRAPH};
   const resolveCandidate = vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
@@ -438,7 +449,10 @@ it.each(['confirmed', 'unexpected-payout', 'wallet-credit', 'missing-claim'] as 
       balance: fault === 'wallet-credit' && token === pair.tokens[0] && block.hash === post.hash ? 101n : 100n}]);
     mocks.reader.mockReturnValue({canonical, wallets});
     const original = f.provider.send.getMockImplementation()!;
+    let reload = false;
     f.provider.send.mockImplementation(async (method, params) => {
+      if (method === 'eth_getBlockByNumber' && params[0] === 'latest' && reload) return {number: '0xb', hash: post.hash};
+      if (method === 'eth_getStorageAt' && reload && params[2].blockHash === hash) throw new Error('missing trie node');
       if (method === 'eth_getStorageAt' && params[1] === word(position + 12n)) return word(BigInt(owner));
       if (method === 'eth_getStorageAt' && params[1] === word(position + 64n)) return word(fault === 'missing-claim' ? 1n : 3n);
       if (method === 'eth_call' && params[1].blockHash === post.hash)
@@ -461,6 +475,12 @@ it.each(['confirmed', 'unexpected-payout', 'wallet-credit', 'missing-claim'] as 
         status: 'close-to-escrow-verified', snapshot: {status: 4n, recoveryClaims: [true, true]}});
       await expect(f.cap.verifyEscrowClose({positionId, expectedContext: context, data: prepared.data}, txHash))
         .resolves.toMatchObject({status: 'close-to-escrow-verified'});
+    } else if (fault === 'pruned') {
+      reload = true;
+      await expect(f.cap.verifyEscrowClose({positionId, expectedContext: context, data: prepared.data}, txHash))
+        .resolves.toMatchObject({status: 'recovery-receipt-verified', privateAccountingVerified: false,
+          snapshot: {status: 4n, recoveryClaims: [true, true]}});
+      expect(wallets).not.toHaveBeenCalled();
     } else await expect(prepared.readResult(txHash)).rejects.toThrow(fault === 'missing-claim' ? 'close-to-escrow state' : 'close-to-escrow moved');
   } finally {
     resolveScope.mockRestore();

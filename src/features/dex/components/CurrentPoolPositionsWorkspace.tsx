@@ -270,7 +270,8 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
   };
   const acceptPrivateResult=(result:PositionResult|null,captured:object)=>{
     if(!result)return false;
-    assertScope(captured);setPending(null);setBlocked(false);
+    const receiptOnly='status' in result&&result.status==='recovery-receipt-verified';
+    assertScope(captured);setPending(null);setBlocked(receiptOnly);
     if('snapshot' in result&&result.snapshot)setSnapshot({value:result.snapshot,scope:captured,closePayoutVerified:'status' in result&&result.status==='closed-proof-verified'});else setSnapshot(null);
     setId(result.positionId.toString());
     if(result.action==='close')setOwnedRefresh(result.transactionHash);
@@ -279,6 +280,13 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       setMessage('Private withdrawal preview verified. Review both payouts and minimums before withdrawal. No tokens have moved.');return true;
     }
     setExitPreview(null);
+    if(receiptOnly){
+      setProducerHash('');setTransactionHash(result.transactionHash);setOwnedRefresh(result.transactionHash);
+      const credit='token' in result?`Receipt verifies a credit of ${formatDexCandidateTokenAmount(candidate,result.token,result.payout)} ${
+        readCurrentDexDisplay(candidate).tokens.find(item=>item.address.toLowerCase()===result.token.toLowerCase())?.label??'tokens'}.`:
+        'Receipt verifies the position close.';
+      setMessage(`${credit} The balance check still needs historical state. The saved transaction remains on hold.`);return true;
+    }
     if('status' in result&&result.status==='close-to-escrow-verified'){
       setProducerHash('');setOwnedRefresh(result.transactionHash);
       setMessage('Position closed. Claim each token separately.');return true;

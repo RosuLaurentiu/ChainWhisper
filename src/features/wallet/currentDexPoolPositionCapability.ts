@@ -15,7 +15,7 @@ import { POOL_EXIT_PREVIEW_ABI, encodePoolExitPreview, encodePreviewedPoolWithdr
   decodePoolExitPreviewEvent, checkPoolExitPreviewValues, type PoolExitPreviewAmounts } from '../../lib/currentDexPoolExitPreview';
 import { readCurrentDexOwnedPositionIds } from '../../lib/currentDexOwnedPositions';
 import { verifyCurrentDexCanonicalInclusion } from '../../lib/currentDexCanonicalInclusion';
-import { CurrentPoolProofMismatch, requireCurrentPoolProof } from '../../lib/currentDexPoolProofError';
+import { CurrentPoolProofMismatch, isCurrentDexPrunedState, requireCurrentPoolProof } from '../../lib/currentDexPoolProofError';
 import { usesTransactionScopedPoolSnapshots } from '../../lib/currentDexSnapshotAdmission';
 
 type IssueArgs = Omit<IssueOwnerCotiMetaMaskCapabilityArgs<unknown>, 'bindCapability' | 'capabilityLabel' | 'requirePrivacy'> & Readonly<{ candidate?: CurrentCheapDexCandidateKey }>;
@@ -260,6 +260,20 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
           typeof raw.hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(raw.hash)) throw new Error('Pool recovery parent block is unavailable.');
       return {proof, parent: {number, hash: raw.hash as string}};
     };
+    const verifyRecoveryState = async (positionId: bigint, marketId: string, expectedContext: string,
+      mined: {number: bigint; hash: string}, verifyHistory: () => ReturnType<typeof closedRecoveryAt>, tokenIndex?: 0 | 1) => {
+      try {
+        const after = await verifyHistory();
+        return {snapshot: recoverySnapshot(positionId, after, mined), privateAccountingVerified: true as const};
+      } catch (error) {
+        if (!isCurrentDexPrunedState(error)) throw error;
+      }
+      const current = await head(), after = await closedRecoveryAt(positionId, current);
+      requireCurrentPoolProof(current.number >= mined.number && (current.number > mined.number || same(current.hash, mined.hash)) &&
+        after.pair.marketId === marketId && !same(after.state.context, expectedContext) && (tokenIndex === undefined || !after.recoveryClaims[tokenIndex]),
+        'Current Pool recovery state differs from the verified receipt.');
+      return {snapshot: recoverySnapshot(positionId, after, current), privateAccountingVerified: false as const};
+    };
     const recoveryClaim = ({positionId, expectedContext, tokenIndex}: RecoveryClaim) => {
       if (!usesClosedPoolRecoveryLayout(candidate.graph) || (tokenIndex !== 0 && tokenIndex !== 1))
         throw new Error('Unsupported Pool recovery action.');
@@ -277,12 +291,6 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
         const mined = await recoveryReceipt(reader, hash, data);
         if (!mined) return null;
         const {proof, parent} = mined;
-        const before = await requireClaim(parent), after = await closedRecoveryAt(positionId, proof.block);
-        requireCurrentPoolProof(before.pair.marketId === pair.marketId && after.pair.marketId === pair.marketId &&
-          after.state.positionRevision === before.state.positionRevision + 1n &&
-          after.state.ownershipRevision === before.state.ownershipRevision && after.state.lifecycleRevision === before.state.lifecycleRevision &&
-          !same(after.state.context, expectedContext) && !after.recoveryClaims[tokenIndex] &&
-          after.recoveryClaims[1 - tokenIndex] === before.recoveryClaims[1 - tokenIndex], 'Pool recovery claim state differs from the selected leg.');
         const tokenLogs = proof.logs.filter(log => candidate.tokens.some(([address]) => same(log.address, address)));
         requireCurrentPoolProof(tokenLogs.length === 1 && same(tokenLogs[0].address, token) && !proof.logs.some(log => same(log.address, nft)),
           'Pool recovery token movement differs from the selected leg.');
@@ -294,16 +302,24 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
           encoded.topics.every((topic, index) => same(topic, log.topics[index])), 'Pool recovery payout event differs from the selected owner.');
         const payout = decryptPrivateUint256Output(signer, parsed.args.receiverValue);
         await guard();
-        const [[walletBefore], [walletAfter]] = await Promise.all([reader.wallets(parent, token), reader.wallets(proof.block, token)]);
-        requireCurrentPoolProof(walletBefore && walletAfter && same(walletBefore.token, token) && same(walletAfter.token, token) &&
-          walletAfter.balance === walletBefore.balance + payout && walletAfter.allowance === walletBefore.allowance,
-          'Pool recovery wallet accounting differs from the confirmed payout.');
+        const state = await verifyRecoveryState(positionId, pair.marketId, expectedContext, proof.block, async () => {
+          const before = await requireClaim(parent), after = await closedRecoveryAt(positionId, proof.block);
+          requireCurrentPoolProof(before.pair.marketId === pair.marketId && after.pair.marketId === pair.marketId &&
+            after.state.positionRevision === before.state.positionRevision + 1n &&
+            after.state.ownershipRevision === before.state.ownershipRevision && after.state.lifecycleRevision === before.state.lifecycleRevision &&
+            !same(after.state.context, expectedContext) && !after.recoveryClaims[tokenIndex] &&
+            after.recoveryClaims[1 - tokenIndex] === before.recoveryClaims[1 - tokenIndex], 'Pool recovery claim state differs from the selected leg.');
+          const [walletBefore] = await reader.wallets(parent, token), [walletAfter] = await reader.wallets(proof.block, token);
+          requireCurrentPoolProof(walletBefore && walletAfter && same(walletBefore.token, token) && same(walletAfter.token, token) &&
+            walletAfter.balance === walletBefore.balance + payout && walletAfter.allowance === walletBefore.allowance,
+            'Pool recovery wallet accounting differs from the confirmed payout.');
+          return after;
+        }, tokenIndex);
         requireCurrentPoolProof(identical(await reader.canonical(hash), proof), 'Pool recovery receipt changed after private checks.');
         await guard();
-        const snapshot = recoverySnapshot(positionId, after, proof.block);
         const result = Object.freeze({positionId, token, tokenIndex, action, data, payout, transactionHash: hash, block: proof.block,
-          snapshot, recoveryClaims: after.recoveryClaims, privateAccountingVerified: true as const,
-          status: 'recovery-claim-verified' as const, readyToSign: false as const});
+          ...state, recoveryClaims: state.snapshot.recoveryClaims,
+          status: state.privateAccountingVerified ? 'recovery-claim-verified' as const : 'recovery-receipt-verified' as const, readyToSign: false as const});
         verifiedRecoveryResults.set(result, signer);
         return result;
       };
@@ -347,24 +363,26 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
       const mined = await recoveryReceipt(reader, hash, data);
       if (!mined) return null;
       const {proof, parent} = mined;
-      const before = await requireOpenForEscrow(positionId, expectedContext, parent);
-      const after = await closedRecoveryAt(positionId, proof.block);
-      requireCurrentPoolProof(before.pair.marketId === pair.marketId && after.pair.marketId === pair.marketId &&
-        after.state.positionRevision === before.state.positionRevision + 1n && after.state.lifecycleRevision === before.state.lifecycleRevision + 1n &&
-        after.state.ownershipRevision === before.state.ownershipRevision && !same(after.state.context, expectedContext) &&
-        after.recoveryClaims.every(Boolean), 'Pool close-to-escrow state differs from the confirmed close.');
       decodeCurrentPoolNftTransfer(proof.logs, nft, ownerAddress, zeroAddress, positionId);
       requireCurrentPoolProof(!proof.logs.some(log => candidate.tokens.some(([token]) => same(log.address, token))),
         'Pool close-to-escrow moved tokens before a claim.');
-      for (const token of pair.tokens) {
-        const [beforeWallet, afterWallet] = await Promise.all([reader.wallets(parent, token), reader.wallets(proof.block, token)]);
-        requireCurrentPoolProof(beforeWallet.length === 1 && afterWallet.length === 1 && same(beforeWallet[0].token, token) &&
-          identical(beforeWallet, afterWallet), 'Pool close-to-escrow moved the selected wallet balance or allowance.');
-      }
+      const state = await verifyRecoveryState(positionId, pair.marketId, expectedContext, proof.block, async () => {
+        const before = await requireOpenForEscrow(positionId, expectedContext, parent), after = await closedRecoveryAt(positionId, proof.block);
+        requireCurrentPoolProof(before.pair.marketId === pair.marketId && after.pair.marketId === pair.marketId &&
+          after.state.positionRevision === before.state.positionRevision + 1n && after.state.lifecycleRevision === before.state.lifecycleRevision + 1n &&
+          after.state.ownershipRevision === before.state.ownershipRevision && !same(after.state.context, expectedContext) &&
+          after.recoveryClaims.every(Boolean), 'Pool close-to-escrow state differs from the confirmed close.');
+        for (const token of pair.tokens) {
+          const beforeWallet = await reader.wallets(parent, token), afterWallet = await reader.wallets(proof.block, token);
+          requireCurrentPoolProof(beforeWallet.length === 1 && afterWallet.length === 1 && same(beforeWallet[0].token, token) &&
+            identical(beforeWallet, afterWallet), 'Pool close-to-escrow moved the selected wallet balance or allowance.');
+        }
+        return after;
+      });
       requireCurrentPoolProof(identical(await reader.canonical(hash), proof), 'Pool close-to-escrow receipt changed after checks.');
       await guard();
       const result = Object.freeze({action, positionId, data, transactionHash: hash, block: proof.block,
-        snapshot: recoverySnapshot(positionId, after, proof.block), status: 'close-to-escrow-verified' as const, readyToSign: false as const});
+        ...state, status: state.privateAccountingVerified ? 'close-to-escrow-verified' as const : 'recovery-receipt-verified' as const, readyToSign: false as const});
       verifiedRecoveryResults.set(result, signer);
       return result;
     };

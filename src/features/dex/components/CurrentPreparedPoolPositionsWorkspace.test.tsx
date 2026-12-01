@@ -60,7 +60,7 @@ function fixture(pairIndex=0){
 }
 afterEach(()=>{hooks.states=[];hooks.refs=[];hooks.allowNative=false;vi.clearAllMocks();vi.restoreAllMocks();vi.unstubAllGlobals();});
 
-it('offers only the remaining CW-233 claim and submits it after owner review', async () => {
+it.each([false, true])('submits the selected CW-233 claim and handles receipt-only verification %s', async receiptOnly => {
   const successor = {...candidate, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(successor);
   vi.spyOn(deployment, 'currentCheapDexCandidateKey').mockReturnValue(key);
@@ -68,24 +68,28 @@ it('offers only the remaining CW-233 claim and submits it after owner review', a
   const f = fixture();
   hooks.allowNative = true;
   Object.assign(f.props.sharedWalletSession!, {sessionOnboardInfo: {[owner]: {aesKey: 'fixture-only'}}, walletAesHealthByAddress: {}});
-  const closed = {...f.value, status: 4n, amounts: null, recoveryClaims: [false, true]};
+  const closed = {...f.value, status: 4n, amounts: null, recoveryClaims: [receiptOnly, true]};
   f.readPosition.mockResolvedValue(closed as never);
   const prepared = {action: 'claim-token1'};
   const prepareRecoveryClaim = vi.fn(async request => await request.confirm({token: f.pair.tokens[1].address}) ? prepared : null);
   const cap = {...await f.getPositions(), prepareRecoveryClaim};
   f.getPositions.mockResolvedValue(cap);
-  const recover = vi.fn(async () => ({status: 'recovery-claim-verified', action: 'claim-token1', positionId: f.value.positionId,
-    token: f.pair.tokens[1].address, tokenIndex: 1, payout: 2n, transactionHash: hash, snapshot: {...closed, recoveryClaims: [false, false]}}));
+  const recover = vi.fn(async () => ({status: receiptOnly ? 'recovery-receipt-verified' : 'recovery-claim-verified', action: 'claim-token1', positionId: f.value.positionId,
+    token: f.pair.tokens[1].address, tokenIndex: 1, payout: 2n, transactionHash: hash, snapshot: {...closed, recoveryClaims: [receiptOnly, false]}}));
   const submitPoolPositionAction = vi.fn(async () => ({transactionHash: hash, recover}));
   f.getSender.mockResolvedValue({submitPoolPositionAction, waitForCurrentCheapReceipt: vi.fn(async () => true)});
   await f.load();
-  expect(f.button(`Claim ${f.pair.tokens[0].label}`)).toBeUndefined();
+  if (!receiptOnly) expect(f.button(`Claim ${f.pair.tokens[0].label}`)).toBeUndefined();
   f.button(`Claim ${f.pair.tokens[1].label}`).props.onClick!();
   await vi.waitFor(() => expect(hooks.states[5]).toBe(false));
   expect(prepareRecoveryClaim).toHaveBeenCalledWith(expect.objectContaining({positionId: f.value.positionId, expectedContext: hash, tokenIndex: 1}));
   expect(submitPoolPositionAction).toHaveBeenCalledExactlyOnceWith(prepared);
   expect(recover).toHaveBeenCalledOnce();
-  expect(text(f.render())).toContain(`${f.pair.tokens[1].label} claim verified`);
+  if (receiptOnly) {
+    expect(text(f.render())).toContain('Receipt verifies a credit');
+    expect(text(f.render())).toContain('The saved transaction remains on hold');
+    expect(f.button(`Claim ${f.pair.tokens[0].label}`).props.disabled).toBe(true);
+  } else expect(text(f.render())).toContain(`${f.pair.tokens[1].label} claim verified`);
   expect(f.button(`Claim ${f.pair.tokens[1].label}`)).toBeUndefined();
 });
 

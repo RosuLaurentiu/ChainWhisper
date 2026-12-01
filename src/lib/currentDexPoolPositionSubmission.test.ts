@@ -81,7 +81,7 @@ function fixture(selectedOwner=owner){
 // The real hold stays active in admission-boundary tests and by default.
 function allowLocalTechnicalSubmission(){localSubmissionAuthority.allowed=true;}
 
-it.each(['verified', 'missing', 'forged', 'changed-call'] as const)('checks a reloaded CW-233 claim without another send: %s', async fault => {
+it.each(['verified', 'receipt-only', 'missing', 'forged', 'changed-call', 'historical-mismatch'] as const)('checks a reloaded CW-233 claim without another send: %s', async fault => {
   const f = fixture();
   const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
@@ -95,15 +95,24 @@ it.each(['verified', 'missing', 'forged', 'changed-call'] as const)('checks a re
     gasLimit: 5_000_000n, data, hash: txHash, blockNumber: 10, blockHash: hash});
   const signer = {}, adapter = f.make(signer);
   const result = {positionId: 8n, action: 'claim-token1', tokenIndex: 1, transactionHash: txHash, block: {number: 10n, hash},
+    status: fault === 'receipt-only' ? 'recovery-receipt-verified' : 'recovery-claim-verified',
     snapshot: {chainId, owner, core: candidate.core, graph: candidate.graph, packageSha256: candidate.packageSha256},
     data: fault === 'changed-call' ? '0x' : data};
   if (fault !== 'forged') brands.set(result, signer);
-  const verify = vi.fn(async () => result);
+  const verify = vi.fn(async () => {
+    if (fault === 'historical-mismatch') throw new CurrentPoolProofMismatch('Balance does not match the credit.');
+    return result;
+  });
   const check = () => adapter.recoverPendingPoolPositionAttempt(undefined, undefined, fault === 'missing' ? undefined : verify as never);
-  if (fault === 'verified') {
+  if (fault === 'verified' || fault === 'receipt-only') {
     await expect(check()).resolves.toBe(result);
     expect(verify).toHaveBeenCalledWith({positionId: 8n, expectedContext: context, tokenIndex: 1}, txHash);
-    expect(f.storage.has(key)).toBe(false);
+    expect(f.storage.get(key)).toBe(fault === 'receipt-only' ? record : undefined);
+  } else if (fault === 'historical-mismatch') {
+    await expect(check()).rejects.toThrow('Balance does not match the credit.');
+    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({txHash, verificationBlocked: true});
+    await expect(check()).resolves.toMatchObject({status: 'manual-reconciliation-required', verificationBlocked: true});
+    expect(verify).toHaveBeenCalledOnce();
   } else {
     if (fault === 'missing') await expect(check()).resolves.toMatchObject({status: 'awaiting-private-verification', transactionHash: txHash});
     else await expect(check()).rejects.toThrow(fault === 'forged' ? 'Unverified claim result' : 'differs from the saved action');
@@ -112,7 +121,7 @@ it.each(['verified', 'missing', 'forged', 'changed-call'] as const)('checks a re
   expect(f.transport.send).not.toHaveBeenCalled();
 });
 
-it.each(['claim-token0', 'close-to-escrow'] as const)('requires the selected successor and connected browser signer for %s', async action => {
+it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', true]] as const)('requires the selected successor and connected browser signer for %s with receipt-only %s', async (action, receiptOnly) => {
   const f = fixture();
   const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.resetModules();
@@ -127,7 +136,8 @@ it.each(['claim-token0', 'close-to-escrow'] as const)('requires the selected suc
     const data = abi.encodeFunctionData('managePoolPosition', [8n, context, close ? 13n : 14n, close ? encodeCurrentPoolExit(null, [floor, floor]) : '0x']);
     Object.assign(f.prepared, {graph: candidate.graph, action, data});
     f.receipt.logs = [];
-    f.prepared.readResult.mockResolvedValue({...f.result, action});
+    f.prepared.readResult.mockResolvedValue({...f.result, action,
+      ...(receiptOnly ? {status: 'recovery-receipt-verified', privateAccountingVerified: false} : {})});
     await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('signing hold');
     expect(f.transport.send).not.toHaveBeenCalled();
     browserContexts.set(f.signer, {owner});
@@ -141,7 +151,7 @@ it.each(['claim-token0', 'close-to-escrow'] as const)('requires the selected suc
     await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('pending');
     await expect(sent.recover()).resolves.toMatchObject({action});
     expect(f.transport.send).toHaveBeenCalledOnce();
-    expect(f.storage.has(key)).toBe(false);
+    expect(f.storage.has(key)).toBe(receiptOnly);
   } finally {
     vi.doUnmock('./currentDexC1SwapPolicy');
     vi.doUnmock('./selectedCurrentDexCandidate');
