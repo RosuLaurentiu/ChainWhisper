@@ -1,5 +1,5 @@
 import { AbiCoder, keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
-import { CURRENT_DEX_REFERENCE_SOURCE_LAYOUT as layout, hasCurrentReferenceSourceLayout } from './currentDexReferenceSourceLayout';
+import { CURRENT_DEX_REFERENCE_SOURCE_LAYOUT as layout, CW233_DEX_REFERENCE_SOURCE_IDENTITY, hasCurrentReferenceSourceLayout } from './currentDexReferenceSourceLayout';
 
 type Field = Readonly<{ slot: string; offset: number; bytes: number; kind: string }>;
 type Value = string | boolean | readonly string[];
@@ -43,8 +43,12 @@ export async function readCurrentReferenceSource({identity,current,pin,rpc}:{
  await read(bases.flatMap(base=>slots(layout.anchorFields,base)));
  const p=fields(layout.poolFields,start);
  if(!same(p.marketId,identity.market)||!same(p.releaseId,identity.releaseId)||!same(p.token0,identity.token0)||!same(p.token1,identity.token1))reject();
- let commitment=keccak256(coder.encode(['bytes32','bytes32','uint256','address','bytes32','bytes32','bytes32','uint256','uint256','uint256','address','address','uint8','uint8','bytes32','bytes32','address','bytes32','address','bytes32','bytes32','address','bytes32'],
-  [current[0],current[1],identity.chainId,identity.source,identity.sourceRuntimeHash,p.releaseId,p.marketId,identity.canonicalId,current[9],current[10],p.token0,p.token1,identity.decimals0,identity.decimals1,p.token0Runtime,p.token1Runtime,p.nft,p.nftRuntime,p.terms,p.termsRuntime,p.termsBinding,p.sharedMath,p.sharedMathRuntime]));
+ // CW-233 commits to the market revision. Its observation still reports the registry revision.
+ const commitsRegistryRevision=identity.sourceGraph!==CW233_DEX_REFERENCE_SOURCE_IDENTITY.graph;
+ let commitment=keccak256(coder.encode(['bytes32','bytes32','uint256','address','bytes32','bytes32','bytes32','uint256',
+  ...(commitsRegistryRevision?['uint256']:[]),'uint256','address','address','uint8','uint8','bytes32','bytes32','address','bytes32','address','bytes32','bytes32','address','bytes32'],
+  [current[0],current[1],identity.chainId,identity.source,identity.sourceRuntimeHash,p.releaseId,p.marketId,identity.canonicalId,
+   ...(commitsRegistryRevision?[current[9]]:[]),current[10],p.token0,p.token1,identity.decimals0,identity.decimals1,p.token0Runtime,p.token1Runtime,p.nft,p.nftRuntime,p.terms,p.termsRuntime,p.termsBinding,p.sharedMath,p.sharedMathRuntime]));
  for(let i=0;i<7;i++){
   const a=fields(layout.anchorFields,bases[i]);
   commitment=keccak256(coder.encode(['bytes32','uint256','uint256','uint8','uint256','uint256','uint256','uint256','uint256','uint256','uint256','uint8','bool','uint8','(uint256,uint256)','(uint256,uint256)'],

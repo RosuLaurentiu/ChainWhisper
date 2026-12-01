@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { join } from 'node:path';
 import { AbiCoder, Interface } from '@coti-io/coti-ethers';
 import { PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT as CURRENT_DEX_DAILY_PRICE_ARTIFACT } from './packedInputDexDailyPriceArtifact';
 import { CURRENT_DEX_DAILY_PRICE_CONFIG,readCurrentDexDailyPrice,isVerifiedCurrentDexDailyPrice } from './currentDexDailyPrice';
@@ -34,7 +35,8 @@ describe('Current DEX daily price source boundary',()=>{
   });
   it('keeps production inactive and binds the exact accepted recorder artifact',()=>{
     expect(CURRENT_DEX_DAILY_PRICE_CONFIG.status).toBe('inactive');
-    const bytes=readFileSync('../ChainWhisper Contracts V2/validation/candidates/c1-band-sizing-2026-11-21/native-bob-dense-1/recorder-build/ChainWhisperDailyPoolPrice.json');
+    const validation=process.env.CHAINWHISPER_CONTRACTS_VALIDATION??'../ChainWhisper Contracts V2/validation';
+    const bytes=readFileSync(join(validation,'candidates/c1-band-sizing-2026-11-21/native-bob-dense-1/recorder-build/ChainWhisperDailyPoolPrice.json'));
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(CURRENT_DEX_DAILY_PRICE_ARTIFACT.artifactSha256);
     const a=JSON.parse(bytes.toString());expect(CURRENT_DEX_DAILY_PRICE_ARTIFACT.abi).toEqual(a.abi);expect(CURRENT_DEX_DAILY_PRICE_ARTIFACT.deployedBytecode).toBe(a.deployedBytecode);
   });

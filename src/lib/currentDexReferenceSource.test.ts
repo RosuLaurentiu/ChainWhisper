@@ -69,6 +69,25 @@ describe('unchanged current-source price verification',()=>{
  it('rejects unsupported source graphs before any storage read',async()=>{
   const f=fixture(),rpc=vi.fn();await expect(readCurrentReferenceSource({identity:{...f.identity,sourceGraph:'00'.repeat(32)},current:f.current,pin:f.pin,rpc})).rejects.toThrow('source storage does not match');expect(rpc).not.toHaveBeenCalled();
  });
+ it('checks a CW-233 sample against its market revision when the registry revision changes',async()=>{
+  const f=fixture(),identity={...f.identity,sourceGraph:'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5',
+   source:'0xCEd1598246689f5aFd7eA12a63D7bc4468130705'};
+  f.current[3]=identity.source;
+  f.current[15]=2n*10n**18n;
+  const storage=makeCurrentReferenceStorage(identity,f.current,false);
+  f.current[19]=storage.commitment;
+  f.current[9]=8;
+  const read=()=>readCurrentReferenceSource({identity,current:f.current,pin:f.pin,rpc:storage.rpc});
+  await expect(read()).resolves.toMatchObject({sourceCurrent:true,observation:{priceE18:'2000000000000000000'}});
+  f.current[10]=2;
+  await expect(read()).resolves.toMatchObject({sourceCurrent:false});
+ });
+ it('checks a Build 13 sample against its registry revision',async()=>{
+  const f=fixture();
+  f.current[9]=8;
+  await expect(readCurrentReferenceSource({identity:f.identity,current:f.current,pin:f.pin,rpc:f.storage.rpc}))
+   .resolves.toMatchObject({sourceCurrent:false});
+ });
  it('rejects incomplete storage batches and mismatched sample metadata',async()=>{
   const f=fixture();await expect(readCurrentReferenceSource({identity:f.identity,current:f.current,pin:f.pin,rpc:async()=>({address:f.identity.source,codeHash:f.identity.sourceRuntimeHash,storageProof:[]})})).rejects.toThrow();
   f.current[18]=4;await expect(f.read()).rejects.toThrow();

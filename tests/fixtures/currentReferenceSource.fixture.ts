@@ -3,7 +3,7 @@ import { AbiCoder, keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
 import { CURRENT_DEX_REFERENCE_SOURCE_LAYOUT as l } from '../../src/lib/currentDexReferenceSourceLayout';
 import type { CurrentReferenceIdentity } from '../../src/lib/currentDexReferenceSource';
 const coder=AbiCoder.defaultAbiCoder(),id=(s:string)=>keccak256(toUtf8Bytes(s)),map=(slot:string|bigint,key:string,type:string)=>BigInt(keccak256(coder.encode([type,'uint256'],[key,slot])));
-export function makeCurrentReferenceStorage(identity:CurrentReferenceIdentity,current:readonly unknown[]){
+export function makeCurrentReferenceStorage(identity:CurrentReferenceIdentity,current:readonly unknown[],includeRegistryRevision=true){
  const values=new Map<string,bigint>(),start=map(l.marketSlot,identity.market,'bytes32')+BigInt(l.poolSlot);
  const p:Record<string,string>={releaseId:identity.releaseId,marketId:identity.market,token0:identity.token0,token1:identity.token1};
  for(const [name,field]of Object.entries(l.poolFields))if(!(name in p))p[name]=field.kind==='address'?`0x${'55'.repeat(20)}`:id(name);
@@ -15,8 +15,10 @@ export function makeCurrentReferenceStorage(identity:CurrentReferenceIdentity,cu
   }
  };
  store(l.poolFields,start,p);
- let commitment=keccak256(coder.encode(['bytes32','bytes32','uint256','address','bytes32','bytes32','bytes32','uint256','uint256','uint256','address','address','uint8','uint8','bytes32','bytes32','address','bytes32','address','bytes32','bytes32','address','bytes32'],
-  [current[0],current[1],identity.chainId,identity.source,identity.sourceRuntimeHash,p.releaseId,p.marketId,identity.canonicalId,current[9],current[10],p.token0,p.token1,identity.decimals0,identity.decimals1,p.token0Runtime,p.token1Runtime,p.nft,p.nftRuntime,p.terms,p.termsRuntime,p.termsBinding,p.sharedMath,p.sharedMathRuntime]));
+ const types=['bytes32','bytes32','uint256','address','bytes32','bytes32','bytes32','uint256','uint256','uint256','address','address','uint8','uint8','bytes32','bytes32','address','bytes32','address','bytes32','bytes32','address','bytes32'];
+ const valuesToHash=[current[0],current[1],identity.chainId,identity.source,identity.sourceRuntimeHash,p.releaseId,p.marketId,identity.canonicalId,current[9],current[10],p.token0,p.token1,identity.decimals0,identity.decimals1,p.token0Runtime,p.token1Runtime,p.nft,p.nftRuntime,p.terms,p.termsRuntime,p.termsBinding,p.sharedMath,p.sharedMathRuntime];
+ if(!includeRegistryRevision){types.splice(8,1);valuesToHash.splice(8,1);}
+ let commitment=keccak256(coder.encode(types,valuesToHash));
  const anchorBases:bigint[]=[];
  for(let i=0;i<7;i++){
   const n=String(i+1),base=map(start+BigInt(l.positionsSlot),n,'uint256'),a=Object.fromEntries(Object.entries(l.anchorFields).map(([name,field])=>[name,field.kind==='ciphertext'?[id(`${i}-${name}-high`),id(`${i}-${name}-low`)]:field.kind==='bool'?true:'1']));

@@ -1,4 +1,6 @@
-// Frozen reference-source layouts; checked against both pinned compiler outputs in tests.
+import { CW233_BUILD_2_GRAPH } from './dexV2Deployment';
+
+// Frozen reference-source slots checked against the pinned compiler outputs.
 export const CURRENT_DEX_REFERENCE_SOURCE_LAYOUT = {
   "graph": "cc7eb662c644c10bef875d2a72524095848a236155005a32377b10a7c0c13e44",
   "buildInfoSha256": "7b9711477041032b5ef8871514143bf5a103b30bcce1aee17c921e19ba136d42",
@@ -175,5 +177,12 @@ export const PACKED_DEX_REFERENCE_SOURCE_IDENTITY = {
   coreArtifactSha256: '959e65766905e59c651c80798bb5d8696987b3235f394acdcd5fbe16abd3e15b'
 } as const;
 
+export const CW233_DEX_REFERENCE_SOURCE_IDENTITY = {
+  graph: CW233_BUILD_2_GRAPH,
+  storageLayoutSha256: '10474e29c35e92674251616f939f41901271385655a6158e6fd9c5855437ee4f',
+  coreArtifactSha256: '1ddaf57b4b119e233f310dc26b49a167a844107d3d380fbeeb4565f0efadd10b',
+  referenceSourceSha256: 'abfbed32830c53c4509999a75eba35c678ebaadc25d4bd1d81cbd4b4c9097f80',
+} as const;
+
 export const hasCurrentReferenceSourceLayout = (graph: string): boolean =>
-  graph === PACKED_DEX_REFERENCE_SOURCE_IDENTITY.graph;
+  graph === PACKED_DEX_REFERENCE_SOURCE_IDENTITY.graph || graph === CW233_DEX_REFERENCE_SOURCE_IDENTITY.graph;
