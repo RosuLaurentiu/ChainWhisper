@@ -1,4 +1,5 @@
 import { CurrentPoolProofMismatch } from './currentDexPoolProofError';
+import { CW233_BUILD_2_GRAPH } from './dexV2Deployment';
 import { AbiCoder, Interface, getAddress, hexlify } from '@coti-io/coti-ethers';
 
 // Codec only. The owner capability must verify the candidate, canonical receipt
@@ -32,7 +33,8 @@ export type PoolFundingInput = Readonly<{
 }>;
 // Encoding profile only; deployment admission and wallet authority remain separate.
 export const usesPackedPoolInputs = (candidate: Readonly<{ graph: string }>) =>
-  candidate.graph === '5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239';
+  candidate.graph === '5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239' ||
+  candidate.graph === CW233_BUILD_2_GRAPH;
 export const packPoolInputPair = (high: bigint, low: bigint) => {
   for (const value of [high, low]) {
     if (typeof value !== 'bigint' || value < 0n || value >= 1n << 128n) throw new Error('Invalid Pool input lane.');

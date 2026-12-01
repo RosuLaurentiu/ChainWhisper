@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { AbiCoder, Interface, getAddress, keccak256, toBeHex } from '@coti-io/coti-ethers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -104,8 +105,9 @@ describe('shared-history Pool funding phase admission', () => {
 });
 
 describe.each(['cheap-history'] as const)('%s local technical-path Pool submission', candidateKey => {
-  const frozenCore = new Interface(JSON.parse(readFileSync(new URL('../../../ChainWhisper Contracts V2/validation/candidates/shared-core-exit-preview-2026-10-07/build-1/core-output.json', import.meta.url), 'utf8'))
-    .contracts['contracts/dex/ChainWhisperDexCore.sol'].ChainWhisperDexCore.abi);
+  const artifact = readFileSync(new URL('../../../ChainWhisper Contracts V2/validation/candidates/shared-core-exit-preview-2026-10-07/build-1/snapshot/contracts/dex/ChainWhisperDexCore.sol/ChainWhisperDexCore.json', import.meta.url));
+  expect(createHash('sha256').update(artifact).digest('hex')).toBe('bc9b2d77819308369365fe87acbeb1e092ad55184be51402eaa698f9de5d7ad0');
+  const frozenCore = new Interface(JSON.parse(artifact.toString('utf8')).abi);
   function preparedFixture(index = 0, allow = false, selectedOwner = owner) {
     const f = fixture(selectedOwner), c = resolvePreparedDexScope(candidateKey).candidate, pair = c.pairs[index];
     const data = encodePreparedPoolFundingPreview(pair.marketId, 0n, inputs);
