@@ -1598,7 +1598,7 @@ button:not(:disabled):active,
 .trading-market-ratio strong {
   overflow: hidden;
   color: #faf9ff;
-  font: 600 1.2rem "Space Grotesk", sans-serif;
+  font: 600 1.125rem "Space Grotesk", sans-serif;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2196,4 +2196,27 @@ button:not(:disabled):active,
   :root body .app-shell :is(p, div, span):has(> .swap-privacy-portal-link) { display: block !important; }
   :root body .app-shell .swap-privacy-portal-link { display: flex !important; width: fit-content; margin: 4px 0 0 !important; }
   :root body .app-shell .p2p-trade-tabs :is(button.active, button[aria-current="page"]) { background: transparent !important; box-shadow: inset 0 -2px 0 var(--approved-purple) !important; }
+}
+
+/* CW-236: connected-wallet design pass. These values win over the feature stylesheets, which load before this file. */
+/* The header wallet controls, the wallet menu, the header alert and the sound switch use the common 4 px corner. */
+:root body .app-shell :is(.wallet-primary-action, .p2p-wallet-menu, .wallet-header-status-alert, .wallet-utility-sound-track) { border-radius: 4px !important; }
+:root body .app-shell .wallet-utility-sound-track > i { border-radius: 2px !important; }
+/* P2P My trades: notes are small secondary text, the list buttons have the standard size, no text is below 12 px. */
+:root body .app-shell .p2p-management-group-block > p { margin: 4px 0; color: var(--text-secondary, #c2c7d2) !important; font-size: 0.8125rem !important; font-weight: 400 !important; }
+:root body .app-shell .p2p-management-group-block > p[role="alert"] { color: #ffa0af !important; }
+:root body .app-shell .p2p-management-group-block .standalone-trade-secondary-btn { min-height: 40px; font-size: 0.8125rem !important; font-weight: 700 !important; }
+:root body .app-shell :is(.p2p-terminal-selection-empty, .p2p-my-trades-section-head) p { font-size: 0.75rem !important; }
+/* Privacy Portal: a wallet error shows one time, in the conversion card, with one Get help control. */
+:root body .app-shell:has(.privacy-wisp-card .swap-error-row) .wallet-header-status-alert { display: none; }
+:root body .app-shell .privacy-status-line:has(.app-help-context-link) ~ .swap-error-row .app-help-context-link { display: none; }
+@media (min-width: 861px) {
+  /* DEX Manage: the active view has the same mark as the Swap and Limit switch. */
+  :root body .app-shell-dex-v2 .dex-owner-list-toolbar > nav.dex-desktop-management-navigation button[aria-current="page"] {
+    background: #272c36 !important; color: var(--text-primary, #f1f3f7) !important; box-shadow: inset 0 -2px 0 var(--approved-purple) !important;
+  }
+}
+@media (max-width: 860px) {
+  /* The bridge link has a full touch height. */
+  :root body .app-shell a:has(> .privacy-status-dot) { display: inline-flex !important; align-items: center; gap: 4px; min-height: 44px !important; }
 }

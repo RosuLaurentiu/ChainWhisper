@@ -95,14 +95,14 @@ describe('ContactsSidebar group discovery status', () => {
 
   it('marks an empty recent group page as incomplete', () => {
     const markup = renderSidebar({ groupDiscoveryState: 'ready', hasOlderGroups: true });
-    expect(markup).toContain('Older groups load in the background.');
+    expect(markup).toContain('Loading older groups…');
     expect(markup).not.toContain('No groups yet.');
     expect(renderSidebar({ groupDiscoveryState: 'ready', hasOlderGroups: true, sortedGroups: [
       { id: 7, title: 'Known group', isPrivate: false, memberCount: 2, lastTimestamp: 0,
         admin: '0xowner', createdAt: 0, members: [], lastBlock: 0 }
     ] })).toContain('Older groups load in the background.');
     const locked = renderSidebar({ hasAesReady: false, hasOlderGroups: true });
-    expect(locked).toContain('Unlock privacy to load groups.');
+    expect(locked).toContain('Locked.');
     expect(locked).not.toContain('Older groups load in the background.');
   });
 
@@ -147,11 +147,11 @@ describe('ContactsSidebar Direct discovery status', () => {
   it('marks older conversations as incomplete and preserves privacy lock', () => {
     expect(renderSidebar({ directDiscoveryState: 'ready', hasOlderContacts: true }))
       .toContain('More Direct conversations may remain. Select Refresh to load more.');
-    expect(renderSidebar({ hasOlderContacts: true, hasAesReady: false })).toContain('Unlock privacy');
+    expect(renderSidebar({ hasOlderContacts: true, hasAesReady: false })).toContain('Locked.');
   });
   it('hides cached saved contact names and private group titles on privacy lock', () => {
     const markup = renderSidebar({ hasAesReady: false, visibleSortedContacts: [{ address: '0x1111111111111111111111111111111111111111', savedName: 'Secret saved peer' }], sortedGroups: [{ id: 7, title: 'Secret group', isPrivate: true, memberCount: 2, lastTimestamp: 0, admin: '0xowner', createdAt: 0, members: [], lastBlock: 0 }] });
-    expect(markup).toContain('Unlock privacy');
+    expect(markup).toContain('Locked.');
     expect(markup).not.toContain('Secret saved peer');
     expect(markup).not.toContain('Secret group');
   });
@@ -175,7 +175,7 @@ describe('ContactsSidebar Direct discovery status', () => {
     expect(renderSidebar({ directDiscoveryState: 'ready' })).toContain('No contacts yet.');
     const locked = renderSidebar({ hasAesReady: false });
     expect(locked).not.toContain('No contacts yet.');
-    expect(locked).toContain('Unlock privacy to load Direct conversations.');
+    expect(locked).toContain('Locked.');
   });
 
   it('keeps known contacts and Direct refresh available when Group sync or Direct discovery fails', () => {

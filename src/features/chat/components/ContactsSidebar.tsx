@@ -126,7 +126,7 @@ function ContactsSidebar({
   }
   const syncInProgress = syncingHistory || syncingGroups || refreshingContacts;
   const directDiscoveryMessage = !hasAesReady
-    ? 'Unlock privacy to load Direct conversations.'
+    ? 'Locked.'
     : directDiscoveryState === 'error'
       ? !canRefreshContacts ? 'Direct Chat setup is unavailable.' : visibleSortedContacts.length > 0
         ? 'Direct conversations may be incomplete. Select Refresh to try again.'
@@ -388,7 +388,7 @@ function ContactsSidebar({
           {sortedGroups.length === 0 && groupDiscoveryState === 'loading' ? (
             <li className="contacts-empty-state" role="status">Loading groups…</li>
           ) : sortedGroups.length === 0 ? (
-            groupDiscoveryState === 'error' ? null : <li className="contacts-empty-state">{!hasAesReady ? 'Unlock privacy to load groups.' : hasOlderGroups ? 'Older groups load in the background.' : 'No groups yet.'}</li>
+            groupDiscoveryState === 'error' ? null : <li className="contacts-empty-state">{!hasAesReady ? 'Locked.' : hasOlderGroups ? 'Loading older groups…' : 'No groups yet.'}</li>
           ) : sortedGroups.map((group) => {
             const isActive = activeGroupId === group.id;
             const groupTitle = group.title || `Group ${group.id}`;

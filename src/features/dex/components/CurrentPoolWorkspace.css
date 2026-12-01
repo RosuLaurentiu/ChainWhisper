@@ -18,7 +18,7 @@
 .app-shell-dex-v2 .dex-v2-current-pool-status:disabled { opacity: 0.5; }
 .app-shell-dex-v2 .dex-v2-current-pool .dex-v2-activation-note { overflow-wrap: anywhere; }
 :root body .app-shell-dex-v2 .dex-v2-current-pool > .dex-v2-composer-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-:root body .app-shell-dex-v2 .dex-v2-current-pool .dex-v2-composer-heading h2 { margin: 0; font-size: 1.2rem; }
+:root body .app-shell-dex-v2 .dex-v2-current-pool .dex-v2-composer-heading h2 { margin: 0; font-size: 1.125rem; }
 :root body .app-shell-dex-v2 .dex-v2-pool-privacy-label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.75rem; }
 :root body .app-shell-dex-v2 .dex-v2-pool-privacy-label svg { color: var(--brand-strong); }
 :root body .app-shell-dex-v2 .dex-v2-current-pool .dex-v2-pool-section { gap: 12px; padding: 18px 0; }

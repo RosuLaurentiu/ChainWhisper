@@ -543,7 +543,7 @@
 .standalone-trades-section-head h2 {
   margin: 4px 0 0;
   font-family: "Space Grotesk", sans-serif;
-  font-size: 1.2rem;
+  font-size: 1.125rem;
 }
 
 .standalone-trade-section-actions {
@@ -746,7 +746,7 @@
 
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section > .standalone-trades-section-head h2 {
   margin: 0;
-  font: 700 1.1rem/normal "Inter", "Segoe UI", Arial, sans-serif;
+  font: 700 1.125rem/normal "Inter", "Segoe UI", Arial, sans-serif;
   letter-spacing: normal;
   color: var(--text-primary);
 }
@@ -853,7 +853,7 @@
   /* P2P side panels use the DEX side-panel title (Position details): no eyebrow line, same font. */
   :root body .app-shell-trades .p2p-trading-shell > :is(.standalone-trade-detail-section, .standalone-trade-create-panel) > .standalone-trades-section-head h2 {
     margin: 0;
-    font: 700 1.1rem/normal "Inter", "Segoe UI", Arial, sans-serif;
+    font: 700 1.125rem/normal "Inter", "Segoe UI", Arial, sans-serif;
     letter-spacing: normal;
     color: var(--text-primary);
   }
@@ -965,7 +965,7 @@
 
   .p2p-trading-shell .standalone-trade-create-panel .standalone-trades-section-head h2 {
     margin-top: 2px;
-    font-size: 1.08rem;
+    font-size: 1.125rem;
   }
 
   .p2p-trading-shell {
@@ -1125,9 +1125,9 @@
   color: #f5f2fb;
   font: 700 1.18rem "Space Grotesk", sans-serif;
 }
-.app-shell-trades .standalone-trade-detail-section > .standalone-trades-section-head h2 { font-size: 1.08rem; }
+.app-shell-trades .standalone-trade-detail-section > .standalone-trades-section-head h2 { font-size: 1.125rem; }
 .app-shell-trades .p2p-trading-shell-create .standalone-trades-section-head h2 {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
 }
 
 @media (max-width: 920px) {
@@ -2940,7 +2940,7 @@ button.p2p-carbon-price-reference:focus-visible {
   border: 1px solid rgba(74, 64, 112, 0.74);
   border-radius: 10px;
   font-family: "Space Grotesk", sans-serif;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 800;
   padding: 0 12px;
 }
@@ -9696,7 +9696,7 @@ summary:focus:not(:focus-visible),
 
 @media (max-width: 920px) {
   .standalone-trade-create-panel .trade-compose-field:has(input[inputmode='decimal']) .trade-compose-input {
-    font-size: 1.08rem;
+    font-size: 1.125rem;
   }
 }
 
@@ -10405,7 +10405,7 @@ summary:focus:not(:focus-visible),
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: "Space Grotesk", sans-serif;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
 }
 
 .p2p-counter-parent-chips {
@@ -11399,7 +11399,7 @@ summary:focus:not(:focus-visible),
   }
 
   .app-shell-trades .p2p-terminal-price-card strong {
-    font-size: 1.08rem;
+    font-size: 1.125rem;
   }
 
   .app-shell-trades .p2p-terminal-price-card small {
@@ -12026,7 +12026,7 @@ summary:focus:not(:focus-visible),
 
 .p2p-wallet-trade-grid .p2p-offer-terms-clear .p2p-offer-term strong {
   color: #f7f2ff;
-  font-size: 1.08rem;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
   line-height: 1.12;

@@ -31,6 +31,7 @@ import type { TradingPair } from './app/components/TradingProductSwitch';
 import useDirectTradeNotifications from './features/notifications/useDirectTradeNotifications';
 import ContactsSidebar from './features/chat/components/ContactsSidebar';
 import ChatReadinessState from './features/chat/components/ChatReadinessState';
+import PrivacyLockedNotice from './shared/components/PrivacyLockedNotice';
 import GroupActionControls from './features/groups/components/GroupActionControls';
 import HomePage from './app/components/HomePage';
 import { ActiveJoinCodeList, GroupInviteMenu } from './features/groups/components/GroupInviteTools';
@@ -5230,15 +5231,18 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
                 tradeToggleDisabled={creatingTrade || tipping || sending || uploadingImage || !activeContact || isSelfChat}
                 tradeToggleTitle={tradeComposerOpen ? 'Hide trade options' : 'Open trade offer'}
               />
+            ) : !hasAesReady ? (
+              // CW-236: locked Chat shows the shared Unlock privacy row, in the centre of the empty page.
+              <section className="wallet-needed-page" aria-label="Privacy locked">
+                <PrivacyLockedNotice page message="Unlock privacy to use Chat." onUnlock={unlockPrivacy} />
+              </section>
             ) : (
               <div className="chat-placeholder chat-placeholder-state" aria-labelledby="chat-empty-title">
                 <div className="chat-placeholder-card">
                   <span>Private messaging</span>
-                  <h2 id="chat-empty-title">{hasAesReady ? 'Start a conversation' : 'Unlock private chat'}</h2>
-                  <p>{hasAesReady ? 'Add a contact, create a group or use an invitation code.' : 'Unlock privacy to view messages and start a conversation.'}</p>
-                  <button type="button" onClick={hasAesReady ? handleOpenNewChat : unlockPrivacy}>
-                    {hasAesReady ? 'New chat' : 'Unlock privacy'}
-                  </button>
+                  <h2 id="chat-empty-title">Start a conversation</h2>
+                  <p>Add a contact, create a group or use an invitation code.</p>
+                  <button type="button" onClick={handleOpenNewChat}>New chat</button>
                 </div>
               </div>
             )}

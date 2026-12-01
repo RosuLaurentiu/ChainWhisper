@@ -113,7 +113,7 @@
 :root body .app-shell-dex-v2 :is(.dex-owner-index, .dex-owner-detail) > .dex-owner-heading {
   padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--border-subtle); background: transparent;
 }
-:root body .app-shell-dex-v2 :is(.dex-owner-index, .dex-owner-detail) > .dex-owner-heading h2 { font-size: 1.1rem; }
+:root body .app-shell-dex-v2 :is(.dex-owner-index, .dex-owner-detail) > .dex-owner-heading h2 { font-size: 1.125rem; }
 :root body .app-shell-dex-v2 .dex-owner-index > .dex-owner-list { border: 0; padding: 0; gap: 16px; }
 :root body .app-shell-dex-v2 .dex-owner-index > .dex-owner-footer { margin-top: auto; }
 :root body .app-shell-dex-v2 .dex-owner-index .dex-owner-item { padding: 16px 12px; min-height: 72px; border: 1px solid transparent; border-bottom-color: var(--border-subtle); }
@@ -145,7 +145,7 @@
   :root body .app-shell-dex-v2 .dex-v2-page.dex-v2-manage .dex-desktop-management-navigation.dex-v2-section-tabs button[aria-current="page"] { border-bottom-color: var(--brand-strong); color: var(--text-primary); box-shadow: none; }
   :root body .app-shell-dex-v2 .dex-owner-list-toolbar:has(.dex-owner-index-header) { align-items: center; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
   :root body .app-shell-dex-v2 .dex-owner-index-header { flex: 1; }
-  :root body .app-shell-dex-v2 .dex-owner-index-header h2 { margin: 0; color: var(--text-primary); font-size: 1.1rem; }
+  :root body .app-shell-dex-v2 .dex-owner-index-header h2 { margin: 0; color: var(--text-primary); font-size: 1.125rem; }
   :root body .app-shell-dex-v2 .dex-owner-index-header p { margin: 4px 0 0; color: var(--text-secondary); font-size: 0.75rem; }
   :root body .app-shell-dex-v2 .dex-v2-current-limit .dex-owner-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   :root body .app-shell-dex-v2 .dex-v2-manage .dex-v2-current-limit.dex-owner-workspace .dex-owner-claim-primary {

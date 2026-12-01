@@ -36,7 +36,7 @@ describe('P2P disclosures and titles', () => {
   });
 
   it('uses the CW-095 panel title on My trades', () => {
-    expect(rule('.p2p-my-trades-section > .standalone-trades-section-head h2 {').text).toContain('font: 700 1.1rem/normal "Inter"');
+    expect(rule('.p2p-my-trades-section > .standalone-trades-section-head h2 {').text).toContain('font: 700 1.125rem/normal "Inter"');
   });
 });
 

@@ -340,7 +340,7 @@
 .app-shell-dex-v2 .dex-v2-current-swap-heading p { margin: 0; }
 .app-shell-dex-v2 .dex-v2-current-swap-heading h2 {
   color: var(--approved-purple-bright);
-  font: 700 1.45rem "Space Grotesk", sans-serif;
+  font: 700 1.5rem "Space Grotesk", sans-serif;
 }
 .app-shell-dex-v2 .dex-v2-current-swap-heading p {
   color: #a5a1b4;
@@ -460,7 +460,7 @@
   background: transparent;
   color: #f1eef8;
   padding: 0;
-  font: 650 1.15rem "Space Grotesk", sans-serif;
+  font: 650 1.125rem "Space Grotesk", sans-serif;
 }
 .app-shell-dex-v2 .dex-v2-current-fields input::placeholder { color: #565261; }
 .app-shell-dex-v2 .dex-v2-current-fields input:disabled { opacity: 0.55; }
@@ -1089,7 +1089,7 @@
 
 .app-shell-dex-v2 .dex-v2-composer-heading h1,
 .app-shell-dex-v2 .dex-v2-composer-heading p { margin: 0; }
-.app-shell-dex-v2 .dex-v2-composer-heading h1 { color: var(--approved-purple-bright); font: 700 1.45rem "Space Grotesk", sans-serif; }
+.app-shell-dex-v2 .dex-v2-composer-heading h1 { color: var(--approved-purple-bright); font: 700 1.5rem "Space Grotesk", sans-serif; }
 .app-shell-dex-v2 .dex-v2-composer-heading p { margin-top: 7px; color: #a5a1b4; font-size: 0.75rem; }
 
 .app-shell-dex-v2 .dex-v2-review-button {
@@ -1130,7 +1130,7 @@
 .app-shell-dex-v2 .dex-v2-pool-section > header h2 {
   margin: 0;
   color: var(--approved-purple-bright);
-  font: 700 1.05rem "Space Grotesk", sans-serif;
+  font: 700 1.125rem "Space Grotesk", sans-serif;
 }
 .app-shell-dex-v2 .dex-v2-pool-section > header span,
 .app-shell-dex-v2 .dex-v2-pool-section > header svg { color: #918da2; font-size: 0.67rem; }
@@ -1232,7 +1232,7 @@
 }
 /* Liquidity: CW-095 panel title, one frame per amount field (section rhythm: CW-097 Pool form compact). The main button is in
    view at 1280 x 800. Recovery buttons with no class use the secondary style. */
-:root body .app-shell-dex-v2 section.dex-v2-current-pool .dex-v2-composer-heading h2 { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool .dex-v2-composer-heading h2 { font-size: 1.125rem; font-weight: 700; color: var(--text-primary); }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool :is(.dex-v2-setup, .dex-v2-current-fields) button:not([class]) {
   min-height: 44px;
   padding: 10px 16px;
@@ -1262,7 +1262,7 @@
 }
 
 @media (max-width: 920px) {
-  .app-shell-dex-v2 .dex-v2-composer-heading h1 { font-size: 1.15rem; }
+  .app-shell-dex-v2 .dex-v2-composer-heading h1 { font-size: 1.125rem; }
   .app-shell-dex-v2 .dex-v2-pool-composer {
     grid-row: auto;
     border-left: 0;
@@ -1373,7 +1373,7 @@
 .app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) :is(input, select) {
   box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--approved-border); border-radius: 4px; background: #0d101a; color: #f1eef8; font: inherit;
 }
-.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool) h2 { font-size: 1.15rem; margin: 0 0 8px; color: #b886ff; }
+.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool) h2 { font-size: 1.125rem; margin: 0 0 8px; color: #b886ff; }
 .app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool) h3 { font-size: 0.875rem; margin: 0; }
 .app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) :is(p, small) { color: #b7b2c4; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .app-shell-dex-v2 .dex-v2-panel-fields p { margin: 0; }
@@ -1868,7 +1868,7 @@
 }
 :root body .app-shell .dex-market-chart-samples { grid-template-rows: auto minmax(260px, 1fr) auto auto; }
 :root body .app-shell .dex-market-chart-legend { flex-direction: column; align-items: flex-start; gap: 6px; }
-:root body .app-shell .dex-market-chart-legend > .candle-up { color: var(--text-primary); font-weight: 650; font-size: 1.2rem; }
+:root body .app-shell .dex-market-chart-legend > .candle-up { color: var(--text-primary); font-weight: 650; font-size: 1.125rem; }
 :root body .app-shell .dex-market-chart-legend > small { margin-left: 0; color: var(--text-secondary); font-size: .875rem; }
 :root body .app-shell .dex-market-chart-actions button {
   background: var(--surface-base);
@@ -2004,7 +2004,7 @@
 }
 
 .app-shell-dex-v2 .dex-v2-activity-card { display: grid; gap: 20px; min-height: 320px; }
-.app-shell-dex-v2 .dex-v2-activity-card h2 { margin: 0; font-size: 1.2rem; color: #b886ff; }
+.app-shell-dex-v2 .dex-v2-activity-card h2 { margin: 0; font-size: 1.125rem; color: #b886ff; }
 .app-shell-dex-v2 .dex-v2-activity-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .app-shell-dex-v2 .dex-v2-activity-card button { border: 1px solid #6f4fa0; background: #1c142b; color: #eee8f6; border-radius: 4px; padding: 8px 12px; cursor: pointer; }
 .app-shell-dex-v2 .dex-v2-activity-card button:disabled { opacity: .5; cursor: default; }

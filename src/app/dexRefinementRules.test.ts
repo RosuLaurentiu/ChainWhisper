@@ -60,7 +60,7 @@ describe('compact Liquidity panel', () => {
     expect(field).toContain('padding: 0;');
     expect(field).toContain('border: 0;');
     expect(tokenRule('dex', 'section.dex-v2-current-pool .dex-v2-pool-section {')).toContain('padding: 10px 0;');
-    expect(tokenRule('dex', 'section.dex-v2-current-pool .dex-v2-composer-heading h2 {')).toContain('font-size: 1.1rem;');
+    expect(tokenRule('dex', 'section.dex-v2-current-pool .dex-v2-composer-heading h2 {')).toContain('font-size: 1.125rem;');
   });
 
   it('gives recovery buttons with no class the secondary style at the 44 px touch size', () => {

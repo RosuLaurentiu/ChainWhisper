@@ -74,7 +74,7 @@ describe('one side-panel title style', () => {
 
   it('uses the DEX side-panel title style for P2P side panels', () => {
     const title = edgeRule('p2p', ':root body .app-shell-trades .p2p-trading-shell > :is(.standalone-trade-detail-section, .standalone-trade-create-panel) > .standalone-trades-section-head h2 {');
-    expect(title).toContain('font: 700 1.1rem/normal "Inter", "Segoe UI", Arial, sans-serif;');
+    expect(title).toContain('font: 700 1.125rem/normal "Inter", "Segoe UI", Arial, sans-serif;');
     expect(title).toContain('color: var(--text-primary);');
   });
 });
