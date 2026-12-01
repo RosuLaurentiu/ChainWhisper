@@ -371,6 +371,17 @@ describe('prepared Positions owner snapshot view',()=>{
     f.button('Refresh this position').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(text(f.render())).toContain('no independent verification of the original payout');expect(text(f.render())).not.toContain('Close complete');
   });
+  it('shows the remaining recovery token without labelling the closing snapshot as paid', async () => {
+    const f = fixture();
+    f.readPosition.mockResolvedValue({
+      ...f.value, status: 4n, amounts: {...f.value.amounts, shares: 0n}, recoveryClaims: [false, true],
+    } as never);
+    await f.load();
+    const detail = text(f.render());
+    expect(detail).toContain('Pending recovery' + f.pair.tokens[1].label);
+    expect(detail).toContain(f.pair.tokens[1].label + ' closing snapshot');
+    expect(detail.toLowerCase()).not.toContain('paid out');
+  });
   it('keeps a closed position visible when private payout verification fails',async()=>{
     const f=fixture();hooks.allowNative=true;await f.load();
     f.prepareAction.mockResolvedValue({action:'close'});

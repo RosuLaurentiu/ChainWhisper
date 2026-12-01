@@ -8,6 +8,8 @@ import { CURRENT_APP_POOL_ENGINEERING_OWNERS } from '../../lib/currentDexC1SwapP
 import { CURRENT_DEX_PENDING_ATTEMPT_KEY, CURRENT_POOL_REFRESH_ATTEMPT_KEY } from '../../lib/currentDexPendingAttempt';
 import { issueCurrentDexPoolPositionCapability, assertCurrentPoolPositionPrepared, assertVerifiedCurrentPoolSnapshot, assertVerifiedSupersededPoolSnapshot, resetOwnedPositionBurnHistory } from './currentDexPoolPositionCapability';
 import { resolvePreparedDexScope } from '../../lib/currentDexPreparedScope';
+import * as preparedScope from '../../lib/currentDexPreparedScope';
+import * as deployment from '../../lib/dexV2Deployment';
 import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi } from '../../lib/currentDexPoolPosition';
 import { usesTransactionScopedPoolSnapshots } from '../../lib/currentDexSnapshotAdmission';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../lib/dexV2Deployment';
@@ -313,6 +315,38 @@ async function fixture(candidate:CurrentCheapDexCandidateKey='cheap-history',sel
   };
   return{cap,request,provider,state,values,signer,mine,revoke:()=>{active=false;},lock:()=>{aes='';},owner:(v:string)=>{nftOwner=v;},code:(v:string)=>{recipientCode=v;}};
 }
+
+it('reads the remaining CW-233 claim after NFT burn without a snapshot history lookup', async () => {
+  const scope = resolvePreparedDexScope('cheap-history');
+  const graph = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
+  const candidate = {...scope.candidate, graph};
+  const resolveCandidate = vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  const resolveScope = vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({...scope, candidate});
+  try {
+    const f = await fixture();
+    f.state.status = 4n;
+    const positionId = 43n;
+    const marketId = candidate.pairs[4].marketId;
+    const coder = AbiCoder.defaultAbiCoder();
+    const market = BigInt(keccak256(coder.encode(['bytes32', 'uint256'], [marketId, 1n])));
+    const position = BigInt(keccak256(coder.encode(['uint256', 'uint256'], [positionId, market + 15n])));
+    const original = f.provider.send.getMockImplementation()!;
+    f.provider.send.mockImplementation(async (method, params) => {
+      if (method === 'eth_getStorageAt' && params[1] === word(position + 12n)) return word(BigInt(owner));
+      if (method === 'eth_getStorageAt' && params[1] === word(position + 64n)) return word(2n);
+      return original(method, params);
+    });
+    f.provider.getLogs.mockRejectedValue(new Error('Snapshot history unavailable.'));
+    await expect(f.cap.readPosition(positionId)).resolves.toMatchObject({
+      positionId, status: 4n, graph, marketId, amounts: null, recoveryClaims: [false, true], readyToSign: false,
+    });
+    expect(f.provider.getLogs).not.toHaveBeenCalled();
+    expect(f.provider.getTransaction).not.toHaveBeenCalled();
+  } finally {
+    resolveScope.mockRestore();
+    resolveCandidate.mockRestore();
+  }
+});
 
 describe('active snapshot final signing baseline',()=>{
   afterEach(()=>vi.unstubAllGlobals());

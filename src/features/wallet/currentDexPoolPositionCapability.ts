@@ -2,7 +2,7 @@ import { AbiCoder, Interface, getAddress, keccak256, toBeHex } from '@coti-io/co
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../lib/dexV2Deployment';
 import { createDexV2ReadCapability, readCurrentSharedPoolDexGraph } from '../../lib/dexV2Chain';
 import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi, currentPoolActionId, currentPoolOwnerGasCap, encodeCurrentPoolExit,
-  checkCurrentPoolPositionValues, decodeCurrentPoolNftTransfer, type CurrentPoolOwnerAction } from '../../lib/currentDexPoolPosition';
+  checkCurrentPoolPositionValues, decodeCurrentPoolNftTransfer, readCurrentClosedPoolRecovery, usesClosedPoolRecoveryLayout, type CurrentPoolOwnerAction } from '../../lib/currentDexPoolPosition';
 import { decryptPrivateUint256Output, encryptPrivateUint128Input, encryptPrivateUint256Input } from '../../lib/privateUint256';
 import { issueOwnerCotiMetaMaskCapability, type IssueOwnerCotiMetaMaskCapabilityArgs } from './ownerCotiMetaMaskCapability';
 import { resolvePreparedDexScope } from '../../lib/currentDexPreparedScope';
@@ -164,10 +164,17 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
       if (isPrepared) {
         const block = await head(), { reader, pair } = await preparedFor(id, block);
         const pub = await publicState(id, block, true);
-        const metadata = () => Object.freeze({positionId:id,owner:ownerAddress,core:candidate.core,nft,chainId,graph:candidate.graph,
+        const recoveryClaims = pub.status === 4n && usesClosedPoolRecoveryLayout(candidate.graph)
+          ? await readCurrentClosedPoolRecovery({ graph: candidate.graph, core: candidate.core, owner: ownerAddress,
+            positionId: id, marketId: pair.marketId, blockHash: block.hash, guard,
+            rpc: (method, params) => readProvider.send(method, params) })
+          : undefined;
+        const withRecovery = <T extends object>(snapshot: T) => recoveryClaims ? Object.freeze({...snapshot, recoveryClaims}) : snapshot;
+        const metadata = () => withRecovery(Object.freeze({positionId:id,owner:ownerAddress,core:candidate.core,nft,chainId,graph:candidate.graph,
           packageSha256:candidate.packageSha256,block,...pub,amounts:null,producerKind:undefined,
-          marketId:pair.marketId,poolTokens:pair.tokens,readyToSign:false as const});
-        if (pub.status === 3n || options?.metadataOnly) {
+          marketId:pair.marketId,poolTokens:pair.tokens,readyToSign:false as const}));
+        const pendingRecovery = recoveryClaims?.some(Boolean) && !options?.producerHash;
+        if (pub.status === 3n || options?.metadataOnly || pendingRecovery) {
           if (pub.status === 3n) preparedProducers.delete(id);
           if (options?.producerHash) throw new Error('Activate this received claim before reading private amounts.');
           return metadata();
@@ -194,9 +201,9 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
           requireCurrentPoolProof(same(current.context,view.context)&&current.status===view.status&&
             [current.positionRevision,current.ownershipRevision,current.lifecycleRevision].every((v,i)=>v===view.revisions[i])&&view.revisions[3]===1n,
           'Position view differs from its authenticated snapshot.');
-          return Object.freeze({positionId:id,owner:ownerAddress,core:candidate.core,nft,chainId,graph:candidate.graph,
+          return withRecovery(Object.freeze({positionId:id,owner:ownerAddress,core:candidate.core,nft,chainId,graph:candidate.graph,
             packageSha256:candidate.packageSha256,block:view.block,...current,amounts:view.amounts,producerKind:view.kind,
-            marketId:pair.marketId,poolTokens:pair.tokens,producerHash,readyToSign:false as const});
+            marketId:pair.marketId,poolTokens:pair.tokens,producerHash,readyToSign:false as const}));
         }
         if (producerHash) {
           const proof = await reader.canonical(producerHash);
@@ -210,9 +217,9 @@ export const issueCurrentDexPoolPositionCapability = ({candidate: candidateKey =
           const issued = await reader.issue(id, kind, producerHash, kind !== 'snapshot' ? proof.data : undefined);
           if (pub.status === 4n && issued.status !== 4n) return metadata();
           const snapshot = await readPreparedAt(id, issued.block, issued, onVerifiedState);
-          preparedProducers.set(id, issued); return snapshot;
+          preparedProducers.set(id, issued); return withRecovery(snapshot);
         }
-        return readPreparedAt(id, block, undefined, onVerifiedState);
+        return withRecovery(await readPreparedAt(id, block, undefined, onVerifiedState));
       }
       return readAt(id,await head());
     };

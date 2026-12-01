@@ -35,7 +35,7 @@ type Sender=Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['acti
 type PositionResult=Awaited<ReturnType<Awaited<ReturnType<Sender['submitPoolPositionAction']>>['recover']>>;
 type ExitPreviewResult=Extract<NonNullable<PositionResult>,{status:'exit-preview-verified'}>;
 type ResultSnapshot<T>=T extends {snapshot:infer S}?S:never;
-type Snapshot=Awaited<ReturnType<Capability['readPosition']>>|ResultSnapshot<NonNullable<PositionResult>>;
+type Snapshot=(Awaited<ReturnType<Capability['readPosition']>>|ResultSnapshot<NonNullable<PositionResult>>) & { readonly recoveryClaims?: readonly [boolean, boolean] };
 export const currentPoolWithdrawalFraction=(percentage:string):readonly [bigint,bigint]=>{
   const {numerator,denominator}=parseCurrentTrialPriceLimit(percentage);
   if(numerator>=denominator*100n)throw new Error('Use Close for a full withdrawal. Enter less than 100%.');
@@ -425,6 +425,9 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
       return fraction[0]===exitPreview.value.preview.numerator&&fraction[1]===exitPreview.value.preview.denominator;}catch{return false;}})();
   const tokens=preparedCandidate&&value&&'poolTokens'in value?value.poolTokens as readonly string[]:null;
   const labels=tokens?tokens.map(token=>readCurrentDexDisplay(candidate).tokens.find(item=>item.address===token)?.label??'Unknown token'):CURRENT_DEX_POOL_LABELS;
+  const recoveryClaims = value?.recoveryClaims;
+  const pendingRecovery = recoveryClaims ? labels.filter((_label, index) => recoveryClaims[index]) : [];
+  const closedAmountLabel = recoveryClaims && (pendingRecovery.length>0 || !snapshot?.closePayoutVerified) ? 'closing snapshot' : 'paid out';
   const format=(amount:bigint,index:number)=>tokens?formatDexCandidateTokenAmount(candidate,tokens[index],amount):formatCurrentDexTokenAmount(amount);
   const token0=tokens&&readCurrentDexDisplay(candidate).tokens.find(item=>item.address===tokens[0]);
   const token1=tokens&&readCurrentDexDisplay(candidate).tokens.find(item=>item.address===tokens[1]);
@@ -434,7 +437,7 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
     formatCurrentDexAveragePrice({baseAmount:(baseIndex===0?value.amounts.amount0:value.amounts.amount1)*10n**BigInt(baseIndex===0?token1.decimals:token0.decimals),
       quoteAmount:(baseIndex===0?value.amounts.amount1:value.amounts.amount0)*10n**BigInt(baseIndex===0?token0.decimals:token1.decimals),baseToken:labels[baseIndex],quoteToken:labels[1-baseIndex]}):null;
   // CW-185: the amounts of the selected position also show in its list row. They come from its verified private read.
-  const positionSummary=value?.amounts?`${value.status===4n?'Paid out ':''}${format(value.amounts.amount0,0)} ${labels[0]} + ${format(value.amounts.amount1,1)} ${labels[1]} · ${CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}% spread`:undefined;
+  const positionSummary=value?.amounts?`${value.status===4n?(closedAmountLabel==='paid out'?'Paid out ':'Closing snapshot '):''}${format(value.amounts.amount0,0)} ${labels[0]} + ${format(value.amounts.amount1,1)} ${labels[1]} · ${CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}% spread`:undefined;
   const positionDetail = <section className="dex-owner-detail" aria-label="Position details">
     <header className="dex-owner-heading"><h2>{current?`Position #${id}`:'Position details'}</h2></header>
     {/* CW-185: the pair and the spread show under the heading. The same facts stay in the list below for screen readers. */}
@@ -458,9 +461,10 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
       <dl>{tokens?<div className="sr-only"><dt>Token pair</dt><dd>{labels[0]} / {labels[1]}</dd></div>:null}
         <div className="sr-only"><dt>Status</dt><dd>{['None','Active','Paused','Awaiting privacy activation','Closed'][Number(value.status)]}</dd></div>
         {value.status===4n?<div><dt>Private verification</dt><dd>{!value.amounts?'Closed-claim snapshot pending':snapshot?.closePayoutVerified?'Payout and zero remaining shares verified':'Closed snapshot verified. Original payout not independently verified in this session.'}</dd></div>:null}
+        {pendingRecovery.length>0?<div><dt>Pending recovery</dt><dd>{pendingRecovery.join(' and ')}</dd></div>:null}
         {value.amounts?<><div className={tokens?'sr-only':undefined}><dt>Pool spread</dt><dd>{CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}%</dd></div>
           <div><dt>Private shares</dt><dd>{value.amounts.shares.toString()}</dd></div>
-          <div className="dex-owner-amount"><dt>{labels[0]} {value.status===4n?'paid out':'entitlement'}</dt><dd>{format(value.amounts.amount0,0)}</dd></div><div className="dex-owner-amount"><dt>{labels[1]} {value.status===4n?'paid out':'entitlement'}</dt><dd>{format(value.amounts.amount1,1)}</dd></div>
+          <div className="dex-owner-amount"><dt>{labels[0]} {value.status===4n?closedAmountLabel:'entitlement'}</dt><dd>{format(value.amounts.amount0,0)}</dd></div><div className="dex-owner-amount"><dt>{labels[1]} {value.status===4n?closedAmountLabel:'entitlement'}</dt><dd>{format(value.amounts.amount1,1)}</dd></div>
           {/* CW-185: the rate is one short fact. Its limits are in the hint of the information button. */}
           {rate!==null?<div className="dex-owner-rate"><dt>Pool rate</dt><dd>≈ {rate.replace(' (rounded down)','')}<AppTooltip text={POOL_RATE_HINT}><button type="button" className="dex-owner-info" aria-label="About the Pool rate"><Info size={14} aria-hidden="true"/></button></AppTooltip></dd></div>:null}
           </>:null}</dl>{!value.amounts?<p>{pending?.scope===scope.current&&pending.snapshot?'The submitted snapshot is pending verification. Do not request another.':value.status===4n?'Private verification is pending. A separate paid snapshot checks the closed claim and zero remaining shares. It does not withdraw funds again.':value.status===3n?'Activate claim privacy to continue.':'Private amounts are unavailable. Review a paid private refresh to verify them.'}</p>:null}</aside>:null}

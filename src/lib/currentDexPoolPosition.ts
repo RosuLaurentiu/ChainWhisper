@@ -1,4 +1,4 @@
-import { AbiCoder, Interface, getAddress } from '@coti-io/coti-ethers';
+import { AbiCoder, Interface, getAddress, keccak256, toBeHex } from '@coti-io/coti-ethers';
 import { CurrentPoolProofMismatch } from './currentDexPoolProofError';
 export const CURRENT_POOL_POSITION_ABI = [
   'function poolPublicState(uint256) view returns ((uint8 status,uint256 sourceId,uint256 bucket0Id,uint256 bucket1Id,uint256 positionRevision,uint256 ownershipRevision,uint256 lifecycleRevision,uint256 termsRevision,bytes32 context))',
@@ -16,6 +16,48 @@ export const currentPoolSnapshotAbi = new Interface([
   'function poolSnapshot(uint256)',
   'event PoolSnapshotRefreshed(uint256 indexed positionId,bytes32 context,(uint256 ciphertextHigh,uint256 ciphertextLow)[10] userValues)'
 ]);
+const CW233_BUILD_2_GRAPH = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
+export const usesClosedPoolRecoveryLayout = (graph: string) => graph === CW233_BUILD_2_GRAPH;
+
+type ClosedPoolRecoveryRead = Readonly<{
+  graph: string;
+  core: string;
+  owner: string;
+  marketId: string;
+  positionId: bigint;
+  blockHash: string;
+  guard: () => Promise<void>;
+  rpc: (method: 'eth_getStorageAt', params: [string, string, {blockHash: string; requireCanonical: true}]) => Promise<unknown>;
+}>;
+
+export async function readCurrentClosedPoolRecovery({
+  graph, core, owner, marketId, positionId, blockHash, guard, rpc,
+}: ClosedPoolRecoveryRead) {
+  if (!usesClosedPoolRecoveryLayout(graph)) throw new Error('Unsupported Pool recovery layout.');
+  if (!/^0x[0-9a-f]{64}$/i.test(marketId) || !/^0x[0-9a-f]{64}$/i.test(blockHash) ||
+      positionId < 8n || positionId >= 1n << 256n) throw new Error('Invalid closed Pool recovery identity.');
+
+  // CW-233 Build 2 Core layout: _marketState at 1, Pool positions at market slot + 15.
+  const coder = AbiCoder.defaultAbiCoder();
+  const market = BigInt(keccak256(coder.encode(['bytes32', 'uint256'], [marketId, 1n])));
+  const position = BigInt(keccak256(coder.encode(['uint256', 'uint256'], [positionId, BigInt.asUintN(256, market + 15n)])));
+  const word = async (offset: bigint) => {
+    await guard();
+    const raw = await rpc('eth_getStorageAt', [core, toBeHex(BigInt.asUintN(256, position + offset), 32), {blockHash, requireCanonical: true}]);
+    await guard();
+    if (typeof raw !== 'string' || !/^0x[0-9a-f]{64}$/i.test(raw)) throw new Error('Malformed Pool recovery storage.');
+    return BigInt(raw);
+  };
+
+  const closedOwner = await word(12n);
+  if (closedOwner === 0n || closedOwner !== BigInt(getAddress(owner))) {
+    throw new Error('The connected wallet is not the closed Pool owner.');
+  }
+  const claims = await word(64n);
+  if (claims > 3n) throw new Error('Invalid Pool recovery claim flags.');
+  return Object.freeze([(claims & 1n) !== 0n, (claims & 2n) !== 0n] as const);
+}
+
 const CURRENT_POOL_OWNER_GAS_CAP = 30_000_000n;
 const small = 'tuple(uint256 ciphertext,bytes signature)', wide = 'tuple(tuple(uint256 ciphertextHigh,uint256 ciphertextLow) ciphertext,bytes signature)';
 export const encodeCurrentPoolExit = (fraction: unknown[] | null, minimums: unknown[]) => AbiCoder.defaultAbiCoder().encode(
