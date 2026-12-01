@@ -69,7 +69,7 @@ describe('Offers navigation and units', () => {
     return renderToStaticMarkup(<OtcOffersPanel actionMode="buy" linkedActionModes={{buy:false,sell:false}}
       pinnedTrade={null} pinnedTradeKey="" sellTokenSelection="custom" buyTokenSelection="custom" tokenOptions={[]}
       displayQuote={null} bestQuote={null} quoteCandidates={[]} carbonReference={null} priceDisplayInverted={false}
-      marketLabel="BCN / HBR" filtersOpen={false} filtersActive={false} filterResultSummary="" loadingOffers={false}
+      marketLabel="BCN / HBR" filtersOpen={false} filtersActive={false} filterResultSummary="0 offers" loadingOffers={false}
       offersError={offersError} typeFilter="all" typeFilterOptions={[]} onActionModeChange={noop} onToggleFilters={noop}
       onTypeFilterChange={noop} onClearFilters={noop} onRetryOffers={noop} onConnectWallet={onConnectWallet} onOpenTradeLink={noop}
       onClearPinnedOrder={noop} onCreateLimitOrder={noop} onOpenQuote={noop} formatAvailability={()=>'Unavailable'} />);
@@ -94,5 +94,14 @@ describe('Offers navigation and units', () => {
     const failed = offersMarkup('Offer book read failed.', connect);
     expect(failed).toContain('Try again');
     expect(failed).not.toContain('Connect wallet');
+  });
+  it('displays zero only for an available book', () => {
+    expect(offersMarkup('')).toContain('0 offers');
+    expect(offersMarkup('')).toContain('No offers for this pair yet');
+    for (const error of [P2P_WALLET_REQUIRED_MESSAGE, 'Offer book read failed.']) {
+      const markup = offersMarkup(error, vi.fn());
+      expect(markup).not.toContain('0 offers');
+      expect(markup).not.toContain('No offers for this pair yet');
+    }
   });
 });

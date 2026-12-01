@@ -165,7 +165,7 @@ import TradeAgentPanel from './TradeAgentPanel';
 import TradeCounterParentSummary from './TradeCounterParentSummary';
 import { DexViewTabs, TradeViewTabs } from './TradeDeskTabs';
 import TradeMarketOverviewPanel from './TradeMarketOverviewPanel';
-import { isP2PWalletRequiredMessage } from '../p2pWalletNotice';
+import { isP2PWalletRequiredMessage, P2P_WALLET_REQUIRED_MESSAGE } from '../p2pWalletNotice';
 import TradeMyTradesSection from './TradeMyTradesSection';
 import {
   type TradeOrderCardProps
@@ -1043,6 +1043,7 @@ export default function P2PTradingPage({
     loadingPublicOneOffV2Trades,
     oneOffV2DiscoverySettled,
     oneOffV2PublicDiscoverySettled,
+    publicOneOffV2TradesError,
     myOneOffV2Trades,
     oneOffV2TradesError,
     refreshOneOffV2Trades,
@@ -1318,7 +1319,10 @@ export default function P2PTradingPage({
     return () => onParticipantReadPassChange?.(participantRuntime, false);
   }, [onParticipantReadPassChange, participantRuntime, foregroundReadPassPending]);
   const myTradesError = otcV2TradesError;
-  const publicTradesError = otcV2TradesError;
+  const publicTradesError = !walletKey ? P2P_WALLET_REQUIRED_MESSAGE
+    : otcV2SetupError || publicOneOffV2TradesError || (!loadingPublicTrades && !oneOffV2PublicDiscoverySettled
+      ? onCotiNetwork ? 'The current offer book is unavailable.' : 'Switch to the COTI network to load offers.'
+      : '');
   const refreshMyTrades = useCallback(async () => {
     refreshOneOffV2Trades();
     refreshOtcTradeHistoryV2();

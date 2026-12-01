@@ -120,6 +120,7 @@ export default function OtcOffersPanel({
   };
 
   const visibleCandidates = quoteCandidates.slice(0, 8);
+  const resultsAvailable = !loadingOffers && !offersError;
   const bestPrice = bestQuote?.price ?? null;
   const baseSymbol = actionMode === 'buy'
     ? tokenOptions.find((option) => option.value === buyTokenSelection)?.symbol ?? 'BASE'
@@ -193,7 +194,7 @@ export default function OtcOffersPanel({
           >
             <SlidersHorizontal size={15} aria-hidden="true" />
             <span>Filter offers</span>
-            <small>{filterResultSummary}</small>
+            {resultsAvailable ? <small>{filterResultSummary}</small> : null}
             <ChevronDown size={15} aria-hidden="true" />
           </button>
           <div className="p2p-offers-filter-controls" id="p2p-offers-filter-controls" aria-label="Offer filters">
@@ -210,7 +211,7 @@ export default function OtcOffersPanel({
               </select>
             </label>
             <button type="button" className="p2p-offers-filter-reset" disabled={!filtersActive} onClick={onClearFilters}>Clear</button>
-            <small className="p2p-offers-filter-summary">{filterResultSummary}</small>
+            {resultsAvailable ? <small className="p2p-offers-filter-summary">{filterResultSummary}</small> : null}
           </div>
         </div>
 
@@ -235,28 +236,28 @@ export default function OtcOffersPanel({
           {/* CW-230: a missing wallet shows the shared wallet-needed row, not a load error. */}
           {visibleCandidates.length === 0 && !loadingOffers && offersError && isP2PWalletRequiredMessage(offersError)
             ? <WalletNeededNotice message={offersError} onConnect={onConnectWallet} /> : null}
-          {visibleCandidates.length === 0 && !loadingOffers && offersError && !isP2PWalletRequiredMessage(offersError) ? (
+          {!loadingOffers && offersError && !isP2PWalletRequiredMessage(offersError) ? (
             <div className="p2p-offers-empty is-error" role="alert">
-              <strong>Offers could not be loaded</strong>
+              <strong>{visibleCandidates.length ? 'Offers could not fully refresh' : 'Offers could not be loaded'}</strong>
               <span>{offersError}</span>
               <button type="button" onClick={onRetryOffers}>Try again</button>
             </div>
           ) : null}
-          {visibleCandidates.length === 0 && !loadingOffers && !offersError && selectedOfferIsMissing ? (
+          {visibleCandidates.length === 0 && resultsAvailable && selectedOfferIsMissing ? (
             <div className="p2p-offers-empty is-stale" role="status">
               <strong>This offer is not in the current public list</strong>
               <span>Review its status and terms in the trade panel.</span>
               <button type="button" onClick={onClearPinnedOrder}>Clear selected offer</button>
             </div>
           ) : null}
-          {visibleCandidates.length === 0 && !loadingOffers && !offersError && !selectedOfferIsMissing && filtersActive ? (
+          {visibleCandidates.length === 0 && resultsAvailable && !selectedOfferIsMissing && filtersActive ? (
             <div className="p2p-offers-empty is-filtered" role="status">
               <strong>No offers match these filters</strong>
               <span>Clear the filters to see the full market-priced ladder.</span>
               <button type="button" onClick={onClearFilters}>Clear filters</button>
             </div>
           ) : null}
-          {visibleCandidates.length === 0 && !loadingOffers && !offersError && !selectedOfferIsMissing && !filtersActive ? (
+          {visibleCandidates.length === 0 && resultsAvailable && !selectedOfferIsMissing && !filtersActive ? (
             <div className="p2p-offers-empty">
               <strong>No offers for this pair yet</strong>
               <span>Create the first offer at your price.</span>

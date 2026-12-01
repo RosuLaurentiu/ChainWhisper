@@ -87,6 +87,7 @@ The DEX uses shared Full Range pools, liquidity-position NFTs and plain Limit or
 The normal P2P App is people-to-people escrow trading. Offers / Create / My trades use the current contracts selected by [currentP2PBinding.ts](src/lib/currentP2PBinding.ts) and [otcV2DeploymentCatalog.ts](src/lib/otcV2DeploymentCatalog.ts).
 
 - Offers shows the public book. Create supports book offers, shared links and Direct offers to a fixed wallet. Each supports public/private ERC20 and counteroffers under its admitted token policy.
+- Offers shows a count after both public sources load. If only one source loads, the page keeps the available rows and shows the load error.
 - A shared link is a URL for a trade. It is not a recurring or automatically linked order.
 - Private-token book offers publish their price. Optional public trade-budget disclosure defaults off; wallet balances are never disclosed.
 - Private-token link/Direct terms remain encrypted on-chain. Participants review agreed terms before signing. Optional counterparty balance sharing covers only trade escrow/remaining balances and defaults off, including counters.

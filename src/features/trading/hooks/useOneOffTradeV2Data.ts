@@ -317,7 +317,7 @@ export default function useOneOffTradeV2Data({
   const [refreshRevision, setRefreshRevision] = useState(0);
   const [settledDiscovery, setSettledDiscovery] = useState<Readonly<{ scope: string; runtime: OtcV2ActionRuntime }> | null>(null);
   const [publicDiscovery, setPublicDiscovery] = useState<Readonly<{
-    scope: string; runtime: OtcV2ActionRuntime; includePublic: boolean; loading: boolean; settled: boolean
+    scope: string; runtime: OtcV2ActionRuntime; includePublic: boolean; loading: boolean; settled: boolean; error: string
   }> | null>(null);
   const activeDataScopeRef = useRef(normalizedDataScopeKey);
   const publicRouteRef = useRef({ runtime, scope: normalizedDataScopeKey, enabled: includePublicDiscovery });
@@ -601,7 +601,7 @@ export default function useOneOffTradeV2Data({
     const initialPublicRoute = publicRouteRef.current;
     setPublicDiscovery(previous => ({ scope: normalizedDataScopeKey, runtime, includePublic: initialPublicRoute.enabled,
       loading: initialPublicRoute.enabled, settled: Boolean(previous?.scope === normalizedDataScopeKey && previous.runtime === runtime &&
-        previous.includePublic === initialPublicRoute.enabled && previous.settled) }));
+        previous.includePublic === initialPublicRoute.enabled && previous.settled), error: '' }));
     let requestPublicDiscovery: (() => void) | null = null;
     void (async () => {
       const current = () => !cancelled && runtime.isCurrent();
@@ -680,7 +680,8 @@ export default function useOneOffTradeV2Data({
         failures.delete('Standard'); failures.delete('Private book');
         setError([...failures.values()].join(' '));
         setPublicDiscovery(previous => ({ scope: normalizedDataScopeKey, runtime, includePublic: true,
-          loading: true, settled: Boolean(previous?.scope === normalizedDataScopeKey && previous.runtime === runtime && previous.settled) }));
+          loading: true, settled: Boolean(previous?.scope === normalizedDataScopeKey && previous.runtime === runtime && previous.settled), error: '' }));
+        let unexpectedError = '';
         try {
           await Promise.all([
             source('Standard', async () => {
@@ -709,18 +710,20 @@ export default function useOneOffTradeV2Data({
               publish({ openPrivateIds: new Set(openIds), privateBookViews: Object.freeze(views) }, publicCurrent);
             }, publicCurrent)
           ]);
+        } catch (cause) {
+          unexpectedError = getProviderErrorMessage(cause, 'OTC V2 orders could not be loaded.');
+          if (publicCurrent()) setError(unexpectedError);
         } finally {
           if (publicCurrent()) setPublicDiscovery({ scope: normalizedDataScopeKey, runtime,
-            includePublic: true, loading: false, settled: true });
+            includePublic: true, loading: false, settled: true,
+            error: unexpectedError || [failures.get('Standard'), failures.get('Private book')].filter(Boolean).join(' ') });
         }
       };
       const startPublic = () => {
         const route = publicRouteRef.current;
         if (!route.enabled) { releaseInitialPublicWait(); return; }
         if (!current() || publicInFlight) return;
-        publicInFlight = readPublic(route).catch(cause => {
-          if (current() && publicRouteRef.current === route) setError(getProviderErrorMessage(cause, 'OTC V2 orders could not be loaded.'));
-        }).finally(() => {
+        publicInFlight = readPublic(route).finally(() => {
           publicInFlight = null;
           // A new Offers entry waits for the obsolete public read to drain,
           // then starts one current pass. The owner pass does not restart.
@@ -869,6 +872,7 @@ export default function useOneOffTradeV2Data({
     myOneOffV2Trades: projected.mine,
     oneOffV2DiscoverySettled: Boolean(runtime?.isCurrent() && settledDiscovery?.runtime === runtime && settledDiscovery.scope === normalizedDataScopeKey),
     oneOffV2PublicDiscoverySettled: Boolean(publicDiscoveryMatches && publicDiscovery.settled),
+    publicOneOffV2TradesError: publicDiscoveryMatches ? publicDiscovery.error : '',
     loadingPublicOneOffV2Trades: Boolean(runtime?.isCurrent() && includePublicDiscovery &&
       (!publicDiscoveryMatches || publicDiscovery.loading)),
     loadingOneOffV2Trades: loading,

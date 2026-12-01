@@ -88,6 +88,27 @@ function fixture() {
 beforeEach(() => { hooks.index = 0; hooks.slots = []; hooks.effects = []; });
 afterEach(() => { hooks.slots.forEach(slot => slot.cleanup?.()); });
 
+it('retains the verified Standard row and reports the failed private Book read', async () => {
+  const f = fixture();
+  vi.mocked(f.runtime.listStandard).mockResolvedValue(page(['1']));
+  vi.mocked(f.runtime.privateBook!.list).mockImplementation(async scope => {
+    if (scope === 'open') throw new Error('Public Book read failed');
+    return page();
+  });
+  f.render(); await flush();
+  expect(f.render().activeOneOffV2Trades.map(row => row.tradeId)).toEqual([1]);
+  expect(f.render().oneOffV2PublicDiscoverySettled).toBe(true);
+  expect(f.render().publicOneOffV2TradesError).toContain('Public Book read failed');
+});
+
+it('keeps book availability independent of a failed owner history read', async () => {
+  const f = fixture();
+  vi.mocked(f.runtime.listDirect).mockRejectedValue(new Error('Owner history failed'));
+  f.render(); await flush();
+  expect(f.render().oneOffV2TradesError).toContain('Owner history failed');
+  expect(f.render().publicOneOffV2TradesError).toBe('');
+});
+
 it('keeps a held owner pass through Offers to My trades without repeating or discarding it', async () => {
   const f = fixture(), held = deferred<ReturnType<typeof page>>();
   vi.mocked(f.runtime.listStandard).mockImplementation(async scope => scope === 'maker' ? held.promise : page());
