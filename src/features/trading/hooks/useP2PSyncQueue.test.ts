@@ -56,6 +56,37 @@ describe('P2P refresh queue at the reader boundary', () => {
     expect(q.balances).toHaveBeenCalledExactlyOnceWith({ reason, signer: undefined, silent: true });
   });
 
+  it('coalesces repeated affected orders and keeps identical IDs on different escrows', async () => {
+    const q = mount(), first = '0xd46cd0ab08d94cb831a82424475a8d7250673528';
+    const second = '0x2222222222222222222222222222222222222222';
+    state.walletActive = true;
+    q.scheduleP2PSync({ domains: ['trade-detail'], reason: 'chain-event', tradeId: 6, escrowContract: first,
+      affectedTrades: [{ tradeId: 7, escrowContract: first }] });
+    q.scheduleP2PSync({ domains: ['trade-detail'], reason: 'chain-event',
+      affectedTrades: [{ tradeId: 7, escrowContract: first }, { tradeId: 7, escrowContract: second }] });
+    state.walletActive = false;
+    q.flush.current();
+
+    expect(q.detail.mock.calls).toEqual([
+      [6, first, { silent: true }], [7, first, { silent: true }], [7, second, { silent: true }]
+    ]);
+    expect(q.mine).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the selected owner order after the open lists settle, even if a list fails', async () => {
+    const q = mount(), escrow = '0xd46cd0ab08d94cb831a82424475a8d7250673528';
+    let failPublic!: (error: Error) => void;
+    q.publicTrades.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { failPublic = reject; }));
+    q.scheduleP2PSync({ domains: ['public-trades', 'trade-detail'], reason: 'chain-event', tradeId: 10, escrowContract: escrow });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(q.publicTrades).toHaveBeenCalledOnce();
+    expect(q.detail).not.toHaveBeenCalled();
+    failPublic(new Error('Open lists unavailable'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(q.detail).toHaveBeenCalledExactlyOnceWith(10, escrow, { silent: true });
+    expect(q.mine).not.toHaveBeenCalled();
+  });
+
   it('keeps a queued wallet action stronger than a later automatic request', async () => {
     const q = mount(); state.walletActive = true;
     q.scheduleP2PSync({ domains: ['balances'], reason: 'wallet-action' });

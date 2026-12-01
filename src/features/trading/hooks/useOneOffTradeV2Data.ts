@@ -328,7 +328,7 @@ export default function useOneOffTradeV2Data({
     publicRouteRef.current.enabled !== includePublicDiscovery) {
     publicRouteRef.current = { runtime, scope: normalizedDataScopeKey, enabled: includePublicDiscovery };
   }
-  const requestPublicDiscoveryRef = useRef<(() => void) | null>(null);
+  const requestPublicDiscoveryRef = useRef<((requested?: boolean) => Promise<void> | undefined) | null>(null);
   const metadataLoaderRef = useRef(ensureTokenInfo);
   metadataLoaderRef.current = ensureTokenInfo;
   const referenceKey = reference ? `${reference.chainId}:${reference.contractAddress.toLowerCase()}:${reference.orderId}` : '';
@@ -361,12 +361,43 @@ export default function useOneOffTradeV2Data({
   const readReferencedTrade = useCallback(async (target: TradeHistoryV2OrderRef) => {
     const detail = await loadReference(target);
     const snapshot = projectReferencedTrade(detail, walletScopeKey, resolveReferenceMetadata);
+    const isCurrentDeployment = Object.values(runtime?.deployments ?? {}).some(deployment =>
+      deployment.chainId === detail.deployment.chainId &&
+      deployment.contractAddress === detail.deployment.contractAddress &&
+      deployment.runtimeBytecodeHash === detail.deployment.runtimeBytecodeHash);
+    if (isCurrentDeployment) {
+      setRaw(previous => {
+        if (previous.scopeKey !== normalizedDataScopeKey || !runtime?.isCurrent() ||
+            !privateReadSession.alive || activePrivateSessionRef.current !== privateReadSession) return previous;
+        const id = target.orderId;
+        if (detail.kind === 'standard' &&
+            (previous.participantStandardIds.has(id) || detail.view.maker.toLowerCase() === walletScopeKey)) {
+          return Object.freeze({ ...previous, participantStandardIds: new Set([...previous.participantStandardIds, id]),
+            standardViews: Object.freeze([...previous.standardViews.filter(view => view.tradeId !== id), detail.view]) });
+        }
+        if (detail.kind === 'book' &&
+            (previous.participantPrivateIds.has(id) || detail.view.maker.toLowerCase() === walletScopeKey)) {
+          return Object.freeze({ ...previous, participantPrivateIds: new Set([...previous.participantPrivateIds, id]),
+            privateBookViews: Object.freeze([...previous.privateBookViews.filter(view => view.orderId !== id), detail.view]) });
+        }
+        if (detail.kind === 'direct' && [detail.view.maker, detail.view.taker].some(owner => owner.toLowerCase() === walletScopeKey)) {
+          const retained = previous.directViews.filter(view => view.tradeId !== id);
+          return Object.freeze({ ...previous, directPrivateSession: privateReadsEnabled ? privateReadSession : null,
+            directViews: Object.freeze([
+              ...(previous.directPrivateSession === privateReadSession ? retained : retained.map(withoutDirectPrivateAmounts)),
+              detail.view
+            ]) });
+        }
+        return previous;
+      });
+    }
     if (`${target.chainId}:${target.contractAddress.toLowerCase()}:${target.orderId}` === referenceKey) {
       setReferenced({ key: referenceKey, scope: referenceScope, runtime, detail });
       setReferenceState({ key: referenceKey, scope: referenceScope, loading: false, error: '' });
     }
     return snapshot;
-  }, [loadReference, referenceKey, referenceScope, resolveReferenceMetadata, walletScopeKey]);
+  }, [loadReference, normalizedDataScopeKey, privateReadSession, privateReadsEnabled, referenceKey, referenceScope,
+    resolveReferenceMetadata, runtime, walletScopeKey]);
   const targetChain = reference?.chainId, targetContract = reference?.contractAddress, targetId = reference?.orderId;
   useEffect(() => {
     if (!targetChain || !targetContract || !targetId) return;
@@ -404,8 +435,7 @@ export default function useOneOffTradeV2Data({
     setDirectRevealErrorByTradeId({});
     setRefreshRevision((value) => value + 1);
   }, []);
-  // CW-152: an Offers refresh (chain event, focus, timer) reads only the open lists, not the owner history.
-  const refreshPublic = useCallback(() => { requestPublicDiscoveryRef.current?.(); }, []);
+  const refreshPublic = useCallback(async () => { await requestPublicDiscoveryRef.current?.(true); }, []);
   useEffect(() => {
     if (activeDataScopeRef.current === normalizedDataScopeKey) return;
     activeDataScopeRef.current = normalizedDataScopeKey;
@@ -605,7 +635,7 @@ export default function useOneOffTradeV2Data({
     setPublicDiscovery(previous => ({ scope: normalizedDataScopeKey, runtime, includePublic: initialPublicRoute.enabled,
       loading: initialPublicRoute.enabled, settled: Boolean(previous?.scope === normalizedDataScopeKey && previous.runtime === runtime &&
         previous.includePublic === initialPublicRoute.enabled && previous.settled), error: '' }));
-    let requestPublicDiscovery: (() => void) | null = null;
+    let requestPublicDiscovery: typeof requestPublicDiscoveryRef.current = null;
     void (async () => {
       const current = () => !cancelled && runtime.isCurrent();
       const loadedTokens = new Map<string, { loader: typeof ensureTokenInfo; result: Promise<void> }>();
@@ -677,8 +707,8 @@ export default function useOneOffTradeV2Data({
       let publicInFlight: Promise<void> | null = null;
       let releaseInitialPublicWait: () => void = () => {};
       const publicRouteLeft = new Promise<void>(resolve => { releaseInitialPublicWait = resolve; });
-      const readPublic = async (route: typeof initialPublicRoute) => {
-        const publicCurrent = () => current() && publicRouteRef.current === route && route.enabled;
+      const readPublic = async (route: typeof initialPublicRoute, requested: boolean) => {
+        const publicCurrent = () => current() && publicRouteRef.current === route && (route.enabled || requested);
         if (!publicCurrent()) return;
         failures.delete('Standard'); failures.delete('Private book');
         setError([...failures.values()].join(' '));
@@ -722,16 +752,18 @@ export default function useOneOffTradeV2Data({
             error: unexpectedError || [failures.get('Standard'), failures.get('Private book')].filter(Boolean).join(' ') });
         }
       };
-      const startPublic = () => {
+      const startPublic = (requested = false) => {
         const route = publicRouteRef.current;
-        if (!route.enabled) { releaseInitialPublicWait(); return; }
-        if (!current() || publicInFlight) return;
-        publicInFlight = readPublic(route).finally(() => {
+        if (!route.enabled && !requested) { releaseInitialPublicWait(); return; }
+        if (!current()) return;
+        if (publicInFlight) return publicInFlight;
+        publicInFlight = readPublic(route, requested).finally(() => {
           publicInFlight = null;
           // A new Offers entry waits for the obsolete public read to drain,
           // then starts one current pass. The owner pass does not restart.
           if (current() && publicRouteRef.current !== route && publicRouteRef.current.enabled) startPublic();
         });
+        return publicInFlight;
       };
       requestPublicDiscovery = startPublic;
       requestPublicDiscoveryRef.current = startPublic;

@@ -100,6 +100,7 @@ The normal P2P App is people-to-people escrow trading. Offers / Create / My trad
 - Private-token book offers publish their price. Optional public trade-budget disclosure defaults off; wallet balances are never disclosed.
 - Private-token link/Direct terms remain encrypted on-chain. Participants review agreed terms before signing. Optional counterparty balance sharing covers only trade escrow/remaining balances and defaults off, including counters.
 - My trades keeps current participant history, pending actions, cancellation, refunds and funded exits. Locked, partial and unavailable data have explicit states.
+- My trades refreshes open offers and affected orders in the background. Opening a wallet scope and pressing Refresh load the complete owner history. An update that happened while event hints were disconnected can require Refresh when there is no selected order to check.
 - The maker of an expired Private Book offer can use **Reclaim funds** while the original escrow still holds the offer funds.
 - For superseded Direct offers, My trades shows the maker whether the escrow still holds the refund or has released it. Open the offer to claim a supported refund. If confirmation is interrupted, use Check refund to recover the saved attempt.
 - Bid/ask strategies, hidden-limit matching and recurring creation are outside normal P2P. Explicit strategy/hidden-intent recovery remains under My trades. DEX owns normal Limit matching.

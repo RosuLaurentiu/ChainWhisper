@@ -3,6 +3,7 @@ import { REALTIME_SYNC_DEBOUNCE_MS } from '../../../lib/appShared';
 import {
   mergeP2PSyncRequests,
   shouldUseSilentP2PSync,
+  type P2PSyncAffectedTrade,
   type P2PSyncDomain,
   type P2PSyncReason
 } from '../../../lib/p2pSyncCoordinator';
@@ -32,6 +33,7 @@ type UseP2PSyncQueueArgs = {
 };
 
 export type ScheduleP2PSyncInput = {
+  affectedTrades?: readonly P2PSyncAffectedTrade[];
   domains: P2PSyncDomain[];
   escrowContract?: string;
   reason: P2PSyncReason;
@@ -64,6 +66,17 @@ export default function useP2PSyncQueue({
     (request: QueuedTradeDataRefresh) => {
       const domains = request.domains;
       const silent = shouldUseSilentP2PSync(request.reason);
+      const publicRead = domains.has('public-trades') ? refreshPublicTrades({ silent }) : null;
+      const selected = domains.has('trade-detail') && request.tradeId
+        ? { tradeId: request.tradeId, escrowContract: request.escrowContract }
+        : undefined;
+      const targets = [
+        ...(selected ? [selected] : []),
+        ...(request.affectedTrades ?? []).filter(trade => trade.tradeId !== selected?.tradeId ||
+          trade.escrowContract.toLowerCase() !== selected?.escrowContract?.toLowerCase())
+      ];
+      const readDetails = () => Promise.allSettled(targets.map(({ tradeId, escrowContract }) =>
+        refreshTradeDetail(tradeId, escrowContract, { silent })));
       void Promise.allSettled([
         domains.has('balances')
           ? refreshAllTradingBalances({ reason: request.reason, signer: request.signer, silent })
@@ -71,12 +84,8 @@ export default function useP2PSyncQueue({
         domains.has('wallet-trades') && walletConnected
           ? refreshMyTrades({ silent })
           : Promise.resolve(),
-        domains.has('public-trades')
-          ? refreshPublicTrades({ silent })
-          : Promise.resolve(),
-        domains.has('trade-detail') && request.tradeId
-          ? refreshTradeDetail(request.tradeId, request.escrowContract, { silent }).catch(() => null)
-          : Promise.resolve(null)
+        publicRead,
+        targets.length ? (publicRead ? publicRead.then(readDetails, readDetails) : readDetails()) : null
       ]);
     },
     [refreshAllTradingBalances, refreshMyTrades, refreshPublicTrades, refreshTradeDetail, walletConnected]
@@ -111,6 +120,7 @@ export default function useP2PSyncQueue({
       // A busy poll tick carries no missed event and must not keep refreshing itself.
       if (request.reason === 'interval' && hasActiveListRefresh()) return;
       mergeQueuedP2PSync({
+        affectedTrades: request.affectedTrades,
         domains: new Set(request.domains),
         escrowContract: request.escrowContract,
         reason: request.reason,
