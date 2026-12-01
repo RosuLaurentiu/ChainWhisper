@@ -168,5 +168,13 @@ export default tseslint.config(
         }]
       }]
     }
+  },
+  {
+    // CW-171: this file is pinned by SHA-256 in the hosted build 13 runtime, so its bytes stay equal to the host.
+    // Its one empty catch (an unreadable record gives the full check) gets a comment at the next runtime install.
+    files: ['scripts/current-dex-service-fees.cjs'],
+    rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }]
+    }
   }
 );
