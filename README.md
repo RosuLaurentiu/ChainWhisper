@@ -609,10 +609,11 @@ Store the exact `CHAT_IMAGE_CLEANUP_SECRET` value in Supabase Vault under the na
 Deployment outline:
 
 1. Generate the three independent Edge secrets above, configure the exact chain and Direct/Group Chat V2 addresses, and add the cleanup secret's duplicate Vault entry.
-2. Deploy all four hardened Edge functions: `supabase/functions/chat-image-session`, `supabase/functions/chat-image-upload`, `supabase/functions/chat-image-confirm`, and `supabase/functions/chat-image-cleanup`. Before the required migrations exist, each function fails closed on its missing service-role-only admission or cleanup-claim RPC.
+2. Deploy all four hardened Edge functions for the original hardening rollout. This includes `chat-image-cleanup`, which must replace the original cleanup function before the hardening migration. On a project with hardened functions already deployed, keep those revisions active while applying the migrations below.
 3. Apply all image migrations in chronological order through `20260810164029_chat_image_wallet_sessions.sql` (normally with the standard migration workflow). Do not deploy only the original storage migration: its temporary anonymous-insert policy is intentionally removed by the later migration. Do not apply the hardening migration first while the original unauthenticated cleanup function remains deployed. Existing unsigned rows remain authorization version 0/protocol version 1; per-upload signatures use authorization version 1, and Direct/Group Chat V2 wallet sessions use authorization version 2/protocol version 2.
-4. Apply `20261023114314_tighten_service_boundaries.sql` after its existing App Help and image prerequisites. Then deploy the matching frontend with `VITE_SUPABASE_PROJECT_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` configured only after the Edge functions and migrations are ready.
-5. Verify the `chat-image-cleanup-every-15-min` cron job receives a successful response. A missing Vault secret intentionally leaves cleanup unauthorized rather than exposing a public service-role operation.
+4. Apply `20261023114314_tighten_service_boundaries.sql` after its App Help and image prerequisites. Apply the read cursor migrations and `20261130120500_chat_image_session_work.sql` before deploying the matching `chat-image-session`, `chat-image-upload`, `chat-image-confirm`, and `chat-image-cleanup` functions.
+5. Deploy the matching frontend with `VITE_SUPABASE_PROJECT_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` after the Edge functions and migrations are ready.
+6. Verify the `chat-image-cleanup-every-15-min` cron job receives a successful response. A missing Vault secret intentionally leaves cleanup unauthorized rather than exposing a public service-role operation.
 
 ## GitHub Pages
 
