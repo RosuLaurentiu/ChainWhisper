@@ -6,7 +6,7 @@ import TokenApprovalChoice, { useTokenApprovalMode } from '../../wallet/TokenApp
 import { useRef,useState, type ReactNode } from 'react';
 import type { SharedWalletSession } from '../../../lib/walletSession';
 import { resolveBrowserWalletPrivacyState } from '../../../lib/walletSession';
-import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
+import { CW233_BUILD_2_GRAPH, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import type { CurrentLimitCreationResult,CurrentLimitOwnerResult,issueCurrentDexLimitCapability } from '../../wallet/currentDexLimitCapability';
 import { currentLimitOwnerNativeAdmission,assertCurrentLimitNativeAdmission,usesPackedLimitInputs,type CurrentLimitOwnerAction } from '../../../lib/currentDexLimit';
 import { assertCurrentAppLimitAuthority } from '../../../lib/currentDexC1SwapPolicy';
@@ -53,6 +53,7 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
   const [topUp,setTopUp]=useState(''),[editPrice,setEditPrice]=useState(''),[editMinimum,setEditMinimum]=useState('0');
   const [selectedOrder,setSelectedOrder]=useState<{id:bigint;closed:boolean;context:string}|null>(null);
   const [topUpRecovery,setTopUpRecovery]=useState<{positionId:bigint;transactionHash:string;scope:object}|null>(null),[recoveryAmount,setRecoveryAmount]=useState('');
+  const [limitRecovery,setLimitRecovery]=useState<{pendingTokens:readonly string[];scope:object}|null>(null);
   const ownedMarket=ownerPair&&preparedScope?.candidate.pairs.find(market=>market.tokens.every(address=>ownerPair.includes(address)));
   const managementPair=ownedMarket?currentDexDisplayPair(c,ownedMarket.tokens[0],ownedMarket.tokens[1]):pair;
   const fillDisplayPair=pair&&pair.marketId===managementPair?.marketId?pair:managementPair;
@@ -239,12 +240,29 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       notice(proof.privateWalletDeltaVerified===false?'Existing top-up receipt debit and remaining allowance verified. Historical wallet delta is unverified. Refresh private amounts before continuing.':'Existing top-up debit and remaining allowance verified. Refresh private amounts to continue.');
     }catch(error){setBlocked(true);fail(error,captured);}finally{inFlight.current=false;setBusy(false);}
   };
+  const checkLimitRecovery=async()=>{
+    if(c.graph!==CW233_BUILD_2_GRAPH||!connected||!getSender||busy||inFlight.current)return;
+    const captured=scope.current;inFlight.current=true;setBusy(true);setLimitRecovery(null);
+    try{
+      const sender=await getSender(BigInt(c.chainId),{candidate:candidateKey});assertScope(captured);
+      const result=await sender.readLimitRecovery(()=>assertScope(captured));assertScope(captured);
+      if(result.graph!==c.graph||result.owner!==state.owner)throw new Error('Limit recovery owner or graph changed.');
+      setLimitRecovery({pendingTokens:result.pendingTokens,scope:captured});
+    }catch(error){fail(error,captured);}finally{inFlight.current=false;setBusy(false);}
+  };
+  const pendingRecoveryTokens=limitRecovery?.scope===scope.current?limitRecovery.pendingTokens:null;
   const recovery=<>
     {busy?<p className="dex-owner-progress" role="status">Checking your order… If MetaMask opens, complete its request there. Keep this attempt open.</p>:null}
     {!busy?<p className="dex-owner-progress" role="status">{message?.scope===scope.current&&(!message.view||message.view===view)?(/another owner adapter/.test(message.text)?'Another DEX action needs a status check. Open History for its recovery.':message.text):''}</p>:null}
     <details className="dex-owner-footer" open={blocked||savedActionPending||!!pending||undefined}><summary>Status and recovery</summary>
     {savedActionPending ? <p role="alert">A saved action needs a status check before a new request.</p> : null}
     {connected ? <button type="button" disabled={!getSender||busy||state.chain!==Number(c.chainId)} onClick={()=>{void refresh();}}>Check Limit status</button> : null}
+    {view==='manage'&&c.graph===CW233_BUILD_2_GRAPH&&connected?<>
+      <button type="button" disabled={busy} onClick={()=>{void checkLimitRecovery();}}>Check queued Limit payouts</button>
+      {pendingRecoveryTokens?<p role="status">{pendingRecoveryTokens.length
+        ? `Pending payout: ${pendingRecoveryTokens.map(address=>display?.tokens.find(token=>token.address===address)?.label??address).join(', ')}`
+        : 'No queued Limit payouts.'}</p>:null}
+    </>:null}
     {recoveryTarget?<div className="dex-v2-panel-fields"><label>Expected top-up amount<input aria-label="Expected submitted Limit top-up amount" inputMode="decimal" value={recoveryAmount} disabled={busy} onChange={event=>setRecoveryAmount(event.target.value)}/></label><button type="button" disabled={!privacyReady||busy||!recoveryAmount} onClick={()=>{void reconcileTopUp();}}>Verify existing top-up</button></div>:null}
     {message?.scope===scope.current&&/another owner adapter/.test(message.text)?<p>{message.text}</p>:null}
     {hash&&message?.scope===scope.current?<p style={{overflowWrap:'anywhere'}}>Transaction {hash}</p>:null}

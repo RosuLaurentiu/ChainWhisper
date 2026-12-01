@@ -76,6 +76,8 @@ The chat app is a wallet-native encrypted messenger for COTI.
 
 The DEX uses shared Full Range pools, liquidity-position NFTs and plain Limit orders.
 
+- On the CW-233 Build 2 graph, **My Orders → Status and recovery** shows which tokens have queued Limit payouts for the connected owner, including after an order NFT burns.
+
 - Trade supports Fast pool swaps, asynchronous same-pair swaps and Limit creation. It shows the current market reference, daily chart, editable 0.5% initial slippage and exact review terms. Completed UTC days show the last verified public price update at its original time. The current live price appears separately. The daily recorder keeps its existing schedule.
 - Liquidity creates and funds current pool positions. Manage provides orders, positions, activity and required owner recovery.
 - On CW-233 Build 2, the connected owner can see which token claims are pending for a closed Pool position after its NFT burns.

@@ -15,6 +15,7 @@ import { prepareCurrentDexAcceptance } from '../../lib/currentDexQuoteReview';
 import { createCurrentPoolSubmissionAdapter } from '../../lib/currentDexPoolSubmission';
 import { createCurrentPoolPositionSubmissionAdapter } from '../../lib/currentDexPoolPositionSubmission';
 import { createCurrentLimitSubmissionAdapter } from '../../lib/currentDexLimitSubmission';
+import { readCurrentLimitRecovery } from '../../lib/currentDexLimitRecovery';
 import { resolveCurrentLimitScope } from '../../lib/currentDexLimit';
 import { verifyCurrentDexCanonicalInclusion } from '../../lib/currentDexCanonicalInclusion';
 import { issueCurrentDexReceiptCapability } from './currentDexReceiptCapability';
@@ -482,6 +483,14 @@ export const issueCurrentDexSubmissionCapability = ({ admission, candidate = 'ch
         return Object.freeze({ number: BigInt(block.number), hash: block.hash, timestamp: BigInt(block.timestamp), gasLimit: BigInt(block.gasLimit) });
       } });
     return Object.freeze({ ...cheap, ...pool, ...positions, ...limit, ...sharedFunding,
+      readLimitRecovery: async (assertCallerCurrent: () => void = () => {}) => {
+        const readScope = createBrowserWalletRuntimeReadGuard(() => { assertCallerCurrent(); assertSnapshotCurrent(); });
+        const guard = async () => { readScope.assertCurrent(); await transport.assertCurrent(); readScope.assertCurrent(); };
+        try {
+          return await readCurrentLimitRecovery({ candidate: cheapCandidate, owner: ownerAddress, guard,
+            rpc: (method, params) => sendCotiScopedRead(readProvider, readScope, method, params) });
+        } finally { readScope.close(); }
+      },
       readSharedSwapInputFunding: async (inputToken: string, outputToken: string) => {
         if (!sharedCandidate) throw new Error('Swap input funds require the selected shared candidate.');
         const scope = fundingReadScope(); await scope.assertCurrent();

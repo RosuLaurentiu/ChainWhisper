@@ -1,5 +1,5 @@
 import { AbiCoder, Interface, keccak256, toBeHex } from '@coti-io/coti-ethers';
-import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as candidate, currentCheapDexCandidateKey, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
+import { CW233_BUILD_2_GRAPH, STAGED_SHARED_HISTORY_DEX_CANDIDATE as candidate, currentCheapDexCandidateKey, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import { currentPoolNftAbi, decodeCurrentPoolNftTransfer } from './currentDexPoolPosition';
 
@@ -46,7 +46,7 @@ export const packedLimitAbi=new Interface([
 ]);
 export const PACKED_LIMIT_INPUT_GRAPH='5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239';
 // Encoding profile only; exact deployment and native signing admission are separate.
-export const usesPackedLimitInputs=(candidate:Readonly<{graph:string}>)=>candidate.graph===PACKED_LIMIT_INPUT_GRAPH;
+export const usesPackedLimitInputs=(candidate:Readonly<{graph:string}>)=>candidate.graph===PACKED_LIMIT_INPUT_GRAPH||candidate.graph===CW233_BUILD_2_GRAPH;
 export const currentLimitAbiForCandidate=(key:CurrentCheapDexCandidateKey='cheap-history')=>usesPackedLimitInputs(resolveCurrentCheapDexCandidate(key))?packedLimitAbi:exitLimitAbi;
 /** Public pair scope only. This does not grant signing or amount authority. */
 export const resolveCurrentLimitScope=(key:CurrentCheapDexCandidateKey='cheap-history',selectedPair?:readonly[string,string])=>{

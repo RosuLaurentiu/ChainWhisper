@@ -1,5 +1,6 @@
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE } from './selectedCurrentDexCandidate';
 export { STAGED_SHARED_HISTORY_DEX_CANDIDATE } from './selectedCurrentDexCandidate';
+export const CW233_BUILD_2_GRAPH = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
 // Exact shared-Pool trial deployment: unsigned package 1efdd9c5..., confirmed journal of 33 rows.
 // This is a read identity only. It does not admit a transaction.
 // Staged identity only. This record does not change the active deployment or admit writes.

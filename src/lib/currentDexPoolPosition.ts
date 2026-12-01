@@ -1,4 +1,5 @@
 import { AbiCoder, Interface, getAddress, keccak256, toBeHex } from '@coti-io/coti-ethers';
+import { CW233_BUILD_2_GRAPH } from './dexV2Deployment';
 import { CurrentPoolProofMismatch } from './currentDexPoolProofError';
 export const CURRENT_POOL_POSITION_ABI = [
   'function poolPublicState(uint256) view returns ((uint8 status,uint256 sourceId,uint256 bucket0Id,uint256 bucket1Id,uint256 positionRevision,uint256 ownershipRevision,uint256 lifecycleRevision,uint256 termsRevision,bytes32 context))',
@@ -16,7 +17,6 @@ export const currentPoolSnapshotAbi = new Interface([
   'function poolSnapshot(uint256)',
   'event PoolSnapshotRefreshed(uint256 indexed positionId,bytes32 context,(uint256 ciphertextHigh,uint256 ciphertextLow)[10] userValues)'
 ]);
-const CW233_BUILD_2_GRAPH = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
 export const usesClosedPoolRecoveryLayout = (graph: string) => graph === CW233_BUILD_2_GRAPH;
 
 type ClosedPoolRecoveryRead = Readonly<{
