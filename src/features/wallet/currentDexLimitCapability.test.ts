@@ -1,11 +1,14 @@
 import { MAX_TOKEN_ALLOWANCE } from '../../lib/tokenAllowance';
-import { Interface,toBeHex } from '@coti-io/coti-ethers';
+import { Interface,keccak256,toBeHex } from '@coti-io/coti-ethers';
 import { afterEach,describe,expect,it,vi } from 'vitest';
 import { issueCurrentDexLimitCapability,assertCurrentLimitPrepared } from './currentDexLimitCapability';
 import { currentLimitAbi as abi,currentLimitAbiForCandidate,resolveCurrentLimitScope,CURRENT_LIMIT_MARKET_FOR_POSITION,currentLimitNftAbi,currentLimitBindingAbi,currentLimitMappingSlot as slot,currentLimitAddressSlot,CURRENT_LIMIT_LAYOUT as l,CURRENT_LIMIT_OWNER_LAYOUT as ol,currentLimitTokens,readCurrentLimitOwnerState,CurrentLimitProofMismatch,type CurrentLimitOwnerAction } from '../../lib/currentDexLimit';
 import { PRIVATE_ERC20_TOKEN_VNEXT_ABI } from '../../lib/appShared/contracts';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as c, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../lib/dexV2Deployment';
 import { resolvePreparedDexScope } from '../../lib/currentDexPreparedScope';
+import * as deployment from '../../lib/dexV2Deployment';
+import * as preparedScope from '../../lib/currentDexPreparedScope';
+import * as recovery from '../../lib/currentDexLimitRecovery';
 import * as limitPolicy from '../../lib/currentDexC1SwapPolicy';
 import * as limitCodec from '../../lib/currentDexLimit';
 const mocks=vi.hoisted(()=>({issue:vi.fn(),graph:vi.fn(),registry:vi.fn(),funds:vi.fn(),small:vi.fn(),wide:vi.fn(),decrypt:vi.fn(),fills:vi.fn()}));
@@ -15,7 +18,8 @@ vi.mock('../../lib/appShared/core',async original=>({...await original<typeof im
   sendCotiScopedRead:(provider:{send:(method:string,params:readonly unknown[])=>Promise<unknown>},
     guard:{run:(read:()=>Promise<unknown>)=>Promise<unknown>},method:string,params:readonly unknown[])=>guard.run(()=>provider.send(method,params))}));
 vi.mock('../../lib/dexV2Chain',async original=>({...await original<typeof import('../../lib/dexV2Chain')>(),readCurrentSharedPoolDexGraph:mocks.graph,readPreparedDexMarketRegistry:mocks.registry}));
-vi.mock('../../lib/currentSharedDexTokenFunds',()=>({readCurrentSharedDexTokenFunds:mocks.funds}));
+vi.mock('../../lib/currentSharedDexTokenFunds',async original=>({...await original<typeof import('../../lib/currentSharedDexTokenFunds')>(),
+  readCurrentSharedDexTokenFunds:mocks.funds}));
 vi.mock('../../lib/privateUint256',()=>({encryptPrivateUint128Input:mocks.small,encryptPrivateUint256Input:mocks.wide,decryptPrivateUint256Output:mocks.decrypt}));
 const owner=`0x${'22'.repeat(20)}`,hash=toBeHex(10n,32),txHash=toBeHex(20n,32),engine=c.companions.find(([role])=>role==='ChainWhisperFixedEngine')![1];
 const transfer=new Interface(['event Transfer(address indexed from,address indexed to,(uint256 ciphertextHigh,uint256 ciphertextLow) senderValue,(uint256 ciphertextHigh,uint256 ciphertextLow) receiverValue)']);
@@ -82,6 +86,90 @@ async function ownerFixture(direction=true,candidate:CurrentCheapDexCandidateKey
   const refresh=await f.cap.prepareOwnerAction({positionId:9n,action:'refresh',confirm:async()=>true});mine(refresh!,'refresh');const result=(await refresh!.readResult(txHash))!;
   return{...f,result,ownerMine:mine,snapshot,prepare:(action:CurrentLimitOwnerAction)=>f.cap.prepareOwnerAction({positionId:9n,action,snapshot:result,expectedContext:result.context,confirm:async()=>true})};
 }
+
+it.each(['queue', 'claim'] as const)('prepares exact CW-233 Limit recovery with guarded %s authority', async kind => {
+  const scope = resolvePreparedDexScope('cheap-history');
+  const tokenCode = '0x60006000';
+  const tokens = scope.candidate.tokens.map(([token]) => [token, keccak256(tokenCode)]) as unknown as typeof scope.candidate.tokens;
+  const candidate = {...scope.candidate, graph: deployment.CW233_BUILD_2_GRAPH, tokens};
+  const overrides = [vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate),
+    vi.spyOn(deployment, 'currentCheapDexCandidateKey').mockReturnValue('cheap-history'),
+    vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({...scope, candidate})];
+  const token = candidate.tokens[2][0], parentHash = toBeHex(9n,32);
+  let pending = true;
+  let queuedTokens: readonly string[] = [];
+  const flags = vi.spyOn(recovery, 'readCurrentLimitRecovery').mockImplementation(async ({onlyToken,at}) => ({owner,
+    graph: candidate.graph, block: at ?? {number: 10n, hash}, pendingTokens: kind==='queue'?queuedTokens:
+      pending || at?.number===9n?[onlyToken??token]:[], readyToSign: false}));
+  try {
+    const f = await ownerFixture();
+    f.provider.send.mockClear();
+    const action = kind === 'queue' ? {kind, positionId: 9n, closing: true} as const : {kind, token} as const;
+    const confirm = vi.fn(async () => true);
+    const prepared = (await f.cap.prepareRecoveryAction({action, confirm}))!;
+    expect(recovery.decodeCurrentLimitRecovery(candidate, prepared.data)).toEqual(action);
+    expect(prepared).toMatchObject({from: owner, to: candidate.core, chainId: BigInt(candidate.chainId), graph: candidate.graph, readyToSign: false});
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({action}));
+    expect(() => assertCurrentLimitPrepared(prepared, f.signer)).not.toThrow();
+    expect(limitCodec.currentLimitOwnerNativeAdmission()).toMatchObject({claim:false,close:false});
+    await expect(f.cap.prepareOwnerAction({positionId:9n,action:'close',confirm})).rejects.toThrow('uses queued token recovery');
+    if (kind === 'claim') {
+      expect(f.provider.send).not.toHaveBeenCalled();
+      expect(flags.mock.calls.every(([request]) => request.onlyToken === token)).toBe(true);
+      pending = false;
+      await expect(prepared.assertAuthority({number: 10n, hash})).rejects.toThrow('no pending recovery');
+      const receipt = f.mine(prepared.data, true);
+      receipt.logs.push({address: candidate.core, ...recovery.currentLimitRecoveryAbi.encodeEventLog('LimitRecoveryClaimed', [owner, token])},
+        {address: token, ...transfer.encodeEventLog('Transfer', [candidate.core,owner,[999n,0n],[1n,7n]])});
+      const api = new Interface(PRIVATE_ERC20_TOKEN_VNEXT_ABI), original = f.provider.send.getMockImplementation()!;
+      let paidBalance = 107n;
+      const checkedTokens: string[] = [];
+      f.provider.send.mockImplementation(async (method, params) => {
+        if (method === 'eth_getBlockByNumber' && params[0] === '0x9') return {number:'0x9',hash:parentHash};
+        if (method === 'eth_getCode') { checkedTokens.push(params[0]); return tokenCode; }
+        if (method === 'eth_call') {
+          expect(params[0].to).toBe(token);
+          const call = api.parseTransaction(params[0])!;
+          return api.encodeFunctionResult(call.fragment, call.name === 'accountEncryptionAddress' ? [owner] :
+            call.name === 'balanceOf' ? [[1n,params[1].blockHash === parentHash ? 100n : paidBalance]] : [[[1n,0n],[1n,0n],[1n,0n]]]);
+        }
+        return original(method,params);
+      });
+      await expect(prepared.readResult(txHash)).resolves.toMatchObject({action,payout:7n,pendingTokens:[],privateAccountingVerified:true});
+      expect(checkedTokens).toEqual([token,token]);
+      paidBalance = 108n;
+      await expect(prepared.readResult(txHash)).rejects.toThrow('wallet credit or allowance');
+    } else {
+      f.changeOwner();
+      await expect(prepared.assertAuthority({number: 10n, hash})).rejects.toThrow('does not own this Limit NFT');
+      const beforeWords = new Map(f.words), receipt = f.ownerMine(prepared,'close');
+      const nft = candidate.companions.find(([role])=>role==='ChainWhisperDexPositionNFT')![1];
+      receipt.logs.splice(0,receipt.logs.length,...receipt.logs.filter(log=>log.address===nft),
+        {address: candidate.core, ...recovery.currentLimitRecoveryAbi.encodeEventLog('LimitRecoveryQueued', [9n,true])});
+      const api = new Interface(PRIVATE_ERC20_TOKEN_VNEXT_ABI), original = f.provider.send.getMockImplementation()!;
+      f.provider.send.mockImplementation(async (method,params)=>{
+        if (method==='eth_getBlockByNumber'&&params[0]==='0x9') return {number:'0x9',hash:parentHash};
+        const pinned = params.at(-1)?.blockHash;
+        if (method==='eth_getStorageAt'&&pinned===parentHash) return toBeHex(beforeWords.get(`${params[0]}:${BigInt(params[1])}`)??0n,32);
+        if (method==='eth_getCode'&&f.scope.poolTokens.includes(params[0])) return tokenCode;
+        if (method==='eth_call') {
+          if (f.scope.poolTokens.includes(params[0].to)) {
+            const call=api.parseTransaction(params[0])!;
+            return api.encodeFunctionResult(call.fragment,call.name==='accountEncryptionAddress'?[owner]:
+              call.name==='balanceOf'?[[1n,100n]]:[[[1n,0n],[1n,0n],[1n,0n]]]);
+          }
+          if (pinned===parentHash) return params[0].to===nft?currentLimitNftAbi.encodeFunctionResult('ownerOf',[owner]):
+            currentLimitBindingAbi.encodeFunctionResult('bindingCommitment',[toBeHex(77n,32)]);
+        }
+        return original(method,params);
+      });
+      queuedTokens = f.scope.poolTokens;
+      await expect(prepared.readResult(txHash)).resolves.toMatchObject({action,payout:null,pendingTokens:queuedTokens,privateAccountingVerified:true});
+      queuedTokens = [f.scope.poolTokens[0]];
+      await expect(prepared.readResult(txHash)).rejects.toThrow('did not retain both tokens');
+    }
+  } finally { flags.mockRestore(); overrides.forEach(override => override.mockRestore()); }
+});
 
 describe('mined Limit top-up reconciliation',()=>{
   const recoveredFixture=async()=>{

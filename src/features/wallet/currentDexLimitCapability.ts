@@ -1,16 +1,17 @@
 import { remainingTokenAllowance, MAX_TOKEN_ALLOWANCE } from '../../lib/tokenAllowance';
-import { toBeHex, Interface } from '@coti-io/coti-ethers';
-import { type CurrentCheapDexCandidateKey } from '../../lib/dexV2Deployment';
+import { toBeHex, Interface, keccak256 } from '@coti-io/coti-ethers';
+import { CW233_BUILD_2_GRAPH, type CurrentCheapDexCandidateKey } from '../../lib/dexV2Deployment';
 import { createDexV2ReadCapability, readCurrentSharedPoolDexGraph, readPreparedDexMarketRegistry } from '../../lib/dexV2Chain';
 import { sendCotiScopedRead } from '../../lib/appShared/core';
 import { createBrowserWalletRuntimeReadGuard } from '../../lib/browserWalletRuntimeScope';
-import { currentLimitAbiForCandidate,usesPackedLimitInputs,packCurrentLimitTerms,resolveCurrentLimitScope,readCurrentLimitPositionBinding,currentLimitBindingAbi,currentLimitNftAbi,currentLimitTokens,currentLimitMappingSlot as slot,CURRENT_LIMIT_LAYOUT as layout,currentLimitContext,decodeCurrentLimitMint,
+import { currentLimitAbiForCandidate,usesPackedLimitInputs,packCurrentLimitTerms,resolveCurrentLimitScope,readCurrentLimitPositionBinding,currentLimitBindingAbi,currentLimitNftAbi,currentLimitTokens,currentLimitMappingSlot as slot,currentLimitAddressSlot,CURRENT_LIMIT_LAYOUT as layout,currentLimitContext,decodeCurrentLimitMint,
   CurrentLimitProofMismatch,readCurrentLimitOwnerState,checkCurrentLimitOwnerTransition,checkCurrentLimitOwnerValues,currentLimitOwnerMethod,decodeCurrentLimitOwnerEvent,type CurrentLimitOwnerAction } from '../../lib/currentDexLimit';
 import { decodeCurrentPoolNftTransfer } from '../../lib/currentDexPoolPosition';
 import { PRIVATE_ERC20_TOKEN_VNEXT_ABI } from '../../lib/appShared/contracts';
 import { encryptPrivateUint128Input,encryptPrivateUint256Input,decryptPrivateUint256Output,decryptPrivateBoolOutput } from '../../lib/privateUint256';
 import { CURRENT_LIMIT_FILL_HISTORY_GRAPHS,readCurrentLimitFillHistoryPage } from '../../lib/currentDexLimitFillHistory';
-import { readCurrentSharedDexTokenFunds } from '../../lib/currentSharedDexTokenFunds';
+import { CURRENT_SHARED_TOKEN_FUNDS_LAYOUT, readCurrentSharedDexTokenFunds } from '../../lib/currentSharedDexTokenFunds';
+import { decodeCurrentLimitRecovery, encodeCurrentLimitRecovery, readCurrentLimitRecovery, verifyCurrentLimitRecoveryLogs, type CurrentLimitRecoveryAction } from '../../lib/currentDexLimitRecovery';
 import { verifyCurrentDexCanonicalInclusion } from '../../lib/currentDexCanonicalInclusion';
 import { readCurrentDexOwnedLimits } from '../../lib/currentDexOwnedLimits';
 import { isCurrentAppLimitTopUpRepair } from '../../lib/currentDexC1SwapPolicy';
@@ -78,6 +79,103 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
       }));
     };
     const ownerValues=(state:State)=>{const values=Array.from({length:8},(_,i)=>{const ciphertextHigh=state.snapshot[i*4+2],ciphertextLow=state.snapshot[i*4+3];if(ciphertextHigh===0n&&ciphertextLow===0n)throw new Error('Limit owner envelope is unavailable.');return decryptPrivateUint256Output(signer,{ciphertextHigh,ciphertextLow});});checkCurrentLimitOwnerValues(values);return Object.freeze(values);};
+    const recoveryFlags = (at?: Block, onlyToken?: string) => readCurrentLimitRecovery({candidate:c, owner:ownerAddress, guard,
+      rpc:(method,params)=>readProvider.send(method,params), at, onlyToken});
+    const recoveryWallet = async (address: string, block: Block) => {
+      const expected = c.tokens.find(([known]) => same(known, address));
+      await guard();
+      const runtime = await readProvider.send('eth_getCode', [address, {blockHash:block.hash, requireCanonical:true}]);
+      await guard();
+      if (!expected || typeof runtime !== 'string' || !same(keccak256(runtime), expected[1]))
+        throw new CurrentLimitProofMismatch('Limit recovery token runtime changed.');
+      const [recipient] = await call(token, address, 'accountEncryptionAddress', [ownerAddress], block);
+      if (!same(recipient, ownerAddress) && BigInt(recipient) !== 0n) throw new CurrentLimitProofMismatch('Limit recovery wallet has another encryption recipient.');
+      const [balance] = await call(token, address, 'balanceOf(address)', [ownerAddress], block);
+      const [allowance] = await call(token, address, 'allowance(address,address)', [ownerAddress, c.core], block);
+      const reveal = async (cipher: typeof balance, systemSlot: bigint) => {
+        if (cipher.ciphertextHigh !== 0n || cipher.ciphertextLow !== 0n) return decryptPrivateUint256Output(signer, cipher);
+        if (await word(address, systemSlot, block) !== 0n || await word(address, systemSlot + 1n, block) !== 0n)
+          throw new CurrentLimitProofMismatch('Limit recovery wallet envelope is unavailable.');
+        return 0n;
+      };
+      const root = CURRENT_SHARED_TOKEN_FUNDS_LAYOUT;
+      return Object.freeze({balance:await reveal(balance,currentLimitAddressSlot(ownerAddress,root.balances)),
+        allowance:await reveal(allowance.ownerCiphertext,currentLimitAddressSlot(c.core,currentLimitAddressSlot(ownerAddress,root.allowances)))});
+    };
+    const verifyRecoveryAction = async (data: string, hash: string) => {
+      const action = decodeCurrentLimitRecovery(c, data);
+      await guard();
+      const [tx, receipt] = await Promise.all([readProvider.getTransaction(hash), readProvider.getTransactionReceipt(hash)]);
+      await guard();
+      if (!tx || !receipt) return null;
+      if (!same(tx.hash,hash) || !same(receipt.hash,hash) || tx.chainId!==chainId || !same(tx.from,ownerAddress) ||
+          !same(receipt.from,ownerAddress) || !same(tx.to,c.core) || !same(receipt.to,c.core) || tx.value!==0n || !same(tx.data,data) ||
+          receipt.status!==1 || tx.blockNumber!==receipt.blockNumber || !same(tx.blockHash,receipt.blockHash) || receipt.blockNumber<1)
+        throw new CurrentLimitProofMismatch('Limit recovery receipt differs from its reviewed call.');
+      await canonical(tx,receipt);
+      const block = Object.freeze({number:BigInt(receipt.blockNumber),hash:receipt.blockHash});
+      const payout = verifyCurrentLimitRecoveryLogs({candidate:c, owner:ownerAddress, nft, action, logs:receipt.logs,
+        decrypt:cipher=>decryptPrivateUint256Output(signer,cipher)});
+      const number = block.number-1n;
+      const raw = await readProvider.send('eth_getBlockByNumber', [`0x${number.toString(16)}`,false]);
+      await guard();
+      if (!raw || typeof raw.number!=='string' || BigInt(raw.number)!==number || !/^0x[0-9a-f]{64}$/i.test(raw.hash))
+        throw new Error('Limit recovery parent block is unavailable.');
+      const parent = {number,hash:raw.hash as string};
+      const onlyToken = action.kind==='claim'?action.token:undefined;
+      const afterFlags = await recoveryFlags(block,onlyToken);
+      if (action.kind==='queue') {
+        const before = await ownerState(action.positionId,parent), after = await ownerState(action.positionId,block,action.closing);
+        checkCurrentLimitOwnerTransition({action:action.closing?'close':'claim',before,after});
+        if (!scope.poolTokens.every(address=>afterFlags.pendingTokens.includes(address)))
+          throw new CurrentLimitProofMismatch('Limit recovery queue did not retain both tokens.');
+      } else {
+        const beforeFlags = await recoveryFlags(parent,action.token);
+        if (!beforeFlags.pendingTokens.includes(action.token) || afterFlags.pendingTokens.includes(action.token))
+          throw new CurrentLimitProofMismatch('Selected Limit recovery flag did not clear.');
+      }
+      for (const address of action.kind==='claim'?[action.token]:scope.poolTokens) {
+        const before = await recoveryWallet(address,parent), after = await recoveryWallet(address,block);
+        if (after.balance!==before.balance+(payout??0n) || after.allowance!==before.allowance)
+          throw new CurrentLimitProofMismatch('Limit recovery wallet credit or allowance differs from the receipt.');
+      }
+      await canonical(tx,receipt);await guard();
+      const result = Object.freeze({action, data, transactionHash:hash, block, owner:ownerAddress, core:c.core, chainId,
+        graph:c.graph, packageSha256:c.packageSha256, payout, pendingTokens:afterFlags.pendingTokens,
+        privateAccountingVerified:true as const,readyToSign:false as const});
+      sessions.set(result,signer);
+      return result;
+    };
+    const prepareRecoveryAction = async ({action:requested,confirm}:{action:CurrentLimitRecoveryAction;
+      confirm:(review:Readonly<{action:CurrentLimitRecoveryAction; marketId?:string}>)=>Promise<boolean>}) => {
+      if (typeof confirm!=='function') throw new Error('Review the exact Limit recovery action first.');
+      const data = encodeCurrentLimitRecovery(c,requested), action = decodeCurrentLimitRecovery(c,data);
+      const onlyToken = action.kind==='claim'?action.token:undefined;
+      const origin = await recoveryFlags(undefined,onlyToken);
+      const before = action.kind==='queue'?await ownerState(action.positionId,origin.block):null;
+      const checkPending = (pending: readonly string[], address: string) => {
+        if (!pending.includes(address)) throw new Error('This token has no pending recovery.');
+      };
+      const assertAuthority = async (at:Block) => {
+        if (action.kind==='claim') {
+          checkPending((await recoveryFlags(at,action.token)).pendingTokens,action.token);
+        } else {
+          const current = await ownerState(action.positionId,at);
+          if (current.status===2n || !equal(before,current)) throw new Error('Limit owner state changed. Review recovery again.');
+        }
+      };
+      if (action.kind==='claim') checkPending(origin.pendingTokens,action.token);
+      else if (before?.status===2n) throw new Error('Pending Limit requires recipient activation, outside this owner scope.');
+      if (await confirm(Object.freeze({action,marketId:action.kind==='queue'?scope.marketId:undefined}))!==true) {await guard();return null;}
+      const reviewed = await recoveryFlags(undefined,onlyToken);
+      if (action.kind==='claim') checkPending(reviewed.pendingTokens,action.token);
+      else await assertAuthority(reviewed.block);
+      const prepared = Object.freeze({phase:'limit-recovery' as const, action, data, from:ownerAddress, to:c.core, chainId, value:0n as const,
+        graph:c.graph,packageSha256:c.packageSha256,assertCurrent:guard,assertAuthority,
+        readResult:(hash:string)=>verifyRecoveryAction(data,hash),readyToSign:false as const});
+      sessions.set(prepared,signer);
+      return prepared;
+    };
     const verifyTopUpTokenReceipt=(rows:readonly{topics:readonly string[];data:string}[],debit:bigint,remainingAllowance:bigint)=>{
             // The token keeps max allowance unchanged and omits its Approval event.
             const debits=rows.filter(row=>same(row.topics[0],transfer.getEvent('Transfer')!.topicHash)),approvals=rows.filter(row=>same(row.topics[0],approvalEvent.getEvent('Approval')!.topicHash));
@@ -118,6 +216,7 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
     const prepareOwnerAction=async(request:{positionId:bigint;action:CurrentLimitOwnerAction;snapshot?:CurrentLimitOwnerResult;expectedContext?:string;topUpAmount?:bigint;newTerms?:CurrentLimitIntent['terms'];confirm:(review:{positionId:bigint;action:CurrentLimitOwnerAction;snapshot:CurrentLimitOwnerResult|null;context:string;status:bigint;topUpAmount?:bigint;fundingToken?:string;newTerms?:CurrentLimitIntent['terms']})=>Promise<boolean>}):Promise<CurrentLimitPreparedOwner|null>=>{
       request=Object.freeze({...request,...(request.newTerms?{newTerms:Object.freeze([...request.newTerms])as CurrentLimitIntent['terms']}:{})});
       const {positionId:id,action,topUpAmount,newTerms}=request;if(!['refresh','claim','pause','resume','close','topup','reprice'].includes(action)||typeof request.confirm!=='function')throw new Error('Invalid Limit owner action or confirmation.');
+      if(c.graph===CW233_BUILD_2_GRAPH&&(action==='claim'||action==='close'))throw new Error('This Limit uses queued token recovery.');
       if(Object.keys(request).some(k=>!['positionId','action','snapshot','expectedContext','topUpAmount','newTerms','confirm'].includes(k))||action!=='topup'&&topUpAmount!==undefined||action!=='reprice'&&newTerms!==undefined)throw new Error('Unexpected Limit owner intent fields.');
       if(action==='topup'||action==='reprice'){if(action==='topup')uint(topUpAmount!,256,true);else{if(!newTerms||newTerms.length!==5)throw new Error('Invalid exact Limit price witness.');newTerms.forEach(v=>uint(v,128));const [n,d,,u,v]=newTerms;if(n===0n||d===0n||n*u-d*v!==1n)throw new Error('Invalid exact Limit price witness.');}}
       const origin=await head(),before=await ownerState(id,origin);if(before.status===2n)throw new Error('Pending Limit requires recipient activation, outside this owner scope.');
@@ -230,7 +329,7 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
         await check();return Object.freeze({...page,head:block,fills:Object.freeze(page.fills.filter(fill=>fill.positionId===positionId))});
       }finally{readScope.close();}
     };
-    return Object.freeze({prepareOwnerAction,verifyMinedTopUp,prepareFundingReview,readClosedOrder,readFills,readOwnedOrders:async(assertCallerCurrent:()=>void=()=>{})=>{
+    return Object.freeze({prepareOwnerAction,verifyMinedTopUp,prepareFundingReview,readClosedOrder,readFills,prepareRecoveryAction,verifyRecoveryAction,readOwnedOrders:async(assertCallerCurrent:()=>void=()=>{})=>{
       const readScope=createBrowserWalletRuntimeReadGuard(()=>{assertCallerCurrent();assertSnapshotCurrent();});
       const check=async()=>{readScope.assertCurrent();await guard();readScope.assertCurrent();};
       const rpc=async(method:string,params:readonly unknown[])=>{

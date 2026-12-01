@@ -66,9 +66,11 @@ export const CURRENT_LIMIT_OWNER_GAS_CAPS=Object.freeze({refresh:10_000_000n,cla
 // Evidence: reports/owned-limit-2026-10-13/{POSITIVE_REFUND_RESULT,EDIT_NATIVE_RESULT}.json.
 // Technical phase proof does not lift connected-wallet authority holds.
 const exitOwnerAdmission=Object.freeze({refresh:true,claim:true,pause:true,resume:true,close:true,topup:true,reprice:true});
+const queuedRecoveryOwnerAdmission=Object.freeze({...exitOwnerAdmission,claim:false,close:false});
 // 7b67 controls plus exact 7bed source reuse and native create/reprice/Close:
 // reports/limit-input-signatures-2026-11-12/app-admission/RESULT.md. Wallet holds are separate.
-export const currentLimitOwnerNativeAdmission=(_key?:CurrentCheapDexCandidateKey)=>exitOwnerAdmission;
+export const currentLimitOwnerNativeAdmission=(key:CurrentCheapDexCandidateKey='cheap-history')=>
+  resolveCurrentCheapDexCandidate(key).graph===CW233_BUILD_2_GRAPH?queuedRecoveryOwnerAdmission:exitOwnerAdmission;
 /** Technical phase proof only; the shared send boundary retains wallet holds. */
 export const assertCurrentLimitNativeAdmission=(key:CurrentCheapDexCandidateKey,phase:'limit-create'|'limit-snapshot'|'limit-owner',action?:CurrentLimitOwnerAction)=>{
   if(key==='cheap-history'&&(phase==='limit-create'||phase==='limit-snapshot'))return;

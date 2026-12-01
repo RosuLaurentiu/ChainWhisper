@@ -2,12 +2,15 @@ import { Interface, keccak256 } from '@coti-io/coti-ethers';
 import { describe, expect, it, vi } from 'vitest';
 import { CW233_BUILD_2_GRAPH } from './dexV2Deployment';
 import { usesPackedLimitInputs } from './currentDexLimit';
-import { readCurrentLimitRecovery } from './currentDexLimitRecovery';
+import { currentLimitRecoveryAbi, decodeCurrentLimitRecovery, encodeCurrentLimitRecovery, readCurrentLimitRecovery, verifyCurrentLimitRecoveryLogs } from './currentDexLimitRecovery';
+import { currentPoolNftAbi } from './currentDexPoolPosition';
+import { currentDexOwnerTransferAbi } from './currentDexOwnerTokenProof';
 
 const graph = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
 const address = (byte: string) => `0x${byte.repeat(20)}`;
 const hash = (byte: string) => `0x${byte.repeat(32)}`;
 const owner = address('11'), core = address('22'), a = address('33'), b = address('44');
+const nft = address('55'), outsider = address('66');
 const code = '0x60006000';
 const api = new Interface(['function hasPendingLimitRecovery(address token) view returns (bool)']);
 const hashes = { '0x0': hash('89'), '0x5': hash('90'), '0xa': hash('ab') };
@@ -66,5 +69,57 @@ describe('CW-233 Limit recovery discovery', () => {
     f.input.rpc.mockImplementation((method, params) => method === 'eth_getBlockByNumber' && params[0] === '0xa'
       ? Promise.resolve({ number: '0xa', hash: hash('42') }) : original(method, params));
     await expect(readCurrentLimitRecovery(f.input)).rejects.toThrow(/canonical block/i);
+  });
+
+  it('pins a historical recovery read and checks only the requested token', async () => {
+    const f = fixture();
+    const at = {number: 10n, hash: hashes['0xa']};
+    await expect(readCurrentLimitRecovery({...f.input, at, onlyToken: b})).resolves.toMatchObject({block: at, pendingTokens: [b]});
+    expect(f.input.rpc.mock.calls.filter(([method])=>method==='eth_call')).toEqual([['eth_call', [
+      {from: owner, to: core, data: api.encodeFunctionData('hasPendingLimitRecovery', [b])},
+      {blockHash: at.hash, requireCanonical: true},
+    ]]]);
+    f.input.rpc.mockClear();
+    await expect(readCurrentLimitRecovery({...f.input, onlyToken: outsider})).rejects.toThrow('admitted token');
+    expect(f.input.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('CW-233 Limit recovery calls and canonical receipt logs', () => {
+  const {candidate} = fixture().input;
+  const queue = {kind: 'queue', positionId: 43n, closing: true} as const;
+  const claim = {kind: 'claim', token: a} as const;
+  const queued = {address: core, ...new Interface(['event LimitRecoveryQueued(uint256 indexed positionId,bool closed)'])
+    .encodeEventLog('LimitRecoveryQueued', [queue.positionId, true])};
+  const burn = {address: nft, ...currentPoolNftAbi.encodeEventLog('Transfer', [owner, address('00'), queue.positionId])};
+  const claimed = {address: core, ...new Interface(['event LimitRecoveryClaimed(address indexed owner,address indexed token)'])
+    .encodeEventLog('LimitRecoveryClaimed', [owner, a])};
+  const credit = {address: a, ...currentDexOwnerTransferAbi.encodeEventLog('Transfer', [core, owner, [1n, 7n], [1n, 7n]])};
+  const decrypt = vi.fn(() => 7n);
+
+  it('round-trips the exact queue and one-token claim and denies old graphs, unknown tokens and trailing input', () => {
+    const queued = encodeCurrentLimitRecovery(candidate, queue), claimed = encodeCurrentLimitRecovery(candidate, claim);
+    expect(queued).toBe(currentLimitRecoveryAbi.encodeFunctionData('queueLimitRecovery', [43n, true]));
+    expect(claimed).toBe(currentLimitRecoveryAbi.encodeFunctionData('claimLimitRecovery', [a]));
+    expect(decodeCurrentLimitRecovery(candidate, queued)).toEqual(queue);
+    expect(decodeCurrentLimitRecovery(candidate, claimed)).toEqual(claim);
+    expect(() => decodeCurrentLimitRecovery(candidate, `${queued}00`)).toThrow('Non-canonical');
+    expect(() => encodeCurrentLimitRecovery(candidate, {...claim, token: outsider})).toThrow('admitted token');
+    expect(() => encodeCurrentLimitRecovery({...candidate, graph: 'old'}, queue)).toThrow('graph');
+  });
+
+  it('proves a closing queue from its Core event and NFT burn with no token movement', () => {
+    expect(verifyCurrentLimitRecoveryLogs({candidate, owner, nft, action: queue, logs: [queued, burn], decrypt})).toBeNull();
+    expect(() => verifyCurrentLimitRecoveryLogs({candidate, owner, nft, action: queue, logs: [queued, burn, credit], decrypt}))
+      .toThrow('token movement');
+    expect(() => verifyCurrentLimitRecoveryLogs({candidate, owner, nft, action: queue, logs: [queued], decrypt})).toThrow('NFT');
+  });
+
+  it('proves the owner credit for one token and rejects extra movement or a different recipient', () => {
+    expect(verifyCurrentLimitRecoveryLogs({candidate, owner, nft, action: claim, logs: [credit, claimed], decrypt})).toBe(7n);
+    expect(() => verifyCurrentLimitRecoveryLogs({candidate, owner, nft, action: claim, logs: [credit, claimed, {...credit, address: b}], decrypt}))
+      .toThrow('selected token');
+    const diverted = {address: a, ...currentDexOwnerTransferAbi.encodeEventLog('Transfer', [core, outsider, [1n, 7n], [1n, 7n]])};
+    expect(() => verifyCurrentLimitRecoveryLogs({candidate, owner, nft, action: claim, logs: [diverted, claimed], decrypt})).toThrow('recipient');
   });
 });
