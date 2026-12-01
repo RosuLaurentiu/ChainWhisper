@@ -176,7 +176,6 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
   const inFlight = useRef(false);
   if ((Object.keys(context) as (keyof typeof context)[]).some(key => context[key] !== scope.current[key])) scope.current = context;
   const { confirmation, requestConfirmation, resolveConfirmation } = useTradeActionConfirmationState(scope.current);
-  const approvalIndex = confirmation?.summaryRows.find(row=>row.label==='Token')?.value===tokenLabels[1]?1:0;
   const validPreview = preview?.scope === scope.current;
   const validFunding = funding?.scope === scope.current;
   const previewWalletCurrent = preview && ['candidateKey', 'graph', 'core', 'marketId', 'pair', 'owner', 'chainId', 'provider', 'getPool', 'getSender', 'walletId', 'source', 'privacyReady', 'onboard', 'health'].every(
@@ -240,9 +239,9 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
   const fail = (cause: unknown, captured: object) => setMessage(released(cause, captured) ? CURRENT_UNSENT_RELEASED_MESSAGE : captured !== scope.current
     ? 'Pool terms or wallet session changed. Request a new preview.'
     : cause instanceof Error ? cause.message : 'Pool action failed. Check its status before another request.');
-  const confirm = (title: string, rows: { label: string; value: string }[]) => requestConfirmation({ title, primaryLabel: 'Continue',
-    fundingMoves: [], summaryRows: rows, stats: [{ label: 'Ownership', value: 'Position NFT' }],
-    message: 'Only your wallet can read these amounts. A transaction can cost network gas.' });
+  const confirm = (title: string, rows: { label: string; value: string }[], exit?: string) => requestConfirmation({ title, primaryLabel: exit ?? 'Continue to wallet',
+    ...(exit ? { tone: 'danger' as const, secondaryLabel: 'Back' } : {}), fundingMoves: [], summaryRows: rows, stats: [],
+    message: 'Only your wallet can read these amounts.' });
   const assertPoolAuthority = (action: 'create' | 'approve-create' | 'clear-create', intent: { classId: bigint; budgets: readonly [bigint, bigint];
     terms: readonly [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint] }) =>
     preparedScope?.key === 'cheap-history' ? undefined : assertCurrentAppPoolAuthority(candidate.graph, { owner: context.owner!, action, budgets: intent.budgets, classId: intent.classId,
@@ -317,8 +316,7 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       const next = await currentSender(captured);
       const prepared = funding && validFunding ? funding.value : await preview!.value.prepareFunding(async values => {
         const accepted = await confirm(values.operation === 'initialize' ? 'Initialize this Pool' : 'Add to this Pool', [...rows(values),
-          { label: 'Private-input signatures for funding', value: String(usesPackedPoolInputs(candidate) ? 8 : 13) },
-          { label: 'Token approvals and deposit', value: 'Separate wallet requests; network fees apply' }]);
+          { label: 'Wallet requests', value: `${usesPackedPoolInputs(candidate) ? 8 : 13} signatures, then the approvals and the deposit` }]);
         assertScope(captured);
         if (accepted) setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for funding. Token approvals and the deposit are separate.`);
         return accepted;
@@ -373,14 +371,8 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
         setApprovals(existing);
         if (existing[index]) { setMessage(`Exact ${tokenLabels[index]} allowance verified.`); return; }
       }
-      const review = async (values: { amount: bigint; previousAllowance: bigint; spender: string }) => {
-        const accepted = await confirm(cleanup ? 'Clear unused Pool approval' : preparedCandidate ? 'Approve Pool token' : 'Approve exact Pool funding', [
-          { label: 'Token', value: tokenLabels[index] }, { label: cleanup ? 'New allowance' : 'Deposit amount', value: format(values.amount, index) },
-          { label: 'Previous allowance', value: format(values.previousAllowance, index) },
-          { label: 'Spender', value: values.spender }
-        ]);
-        assertScope(captured); return accepted;
-      };
+      // CW-219: an approval or its removal has no App window. The approval mode is in Settings.
+      const review = async () => { assertScope(captured); return true; };
       setMessage(cleanup ? 'Preparing approval cleanup. Complete wallet requests when they appear.' : 'Preparing the exact token approval. Complete wallet requests when they appear.');
       const sent = await (async () => {
         // decision-034 (CW-140.12): the fa71 native Pool approval path was removed.
@@ -406,13 +398,7 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       if (preparedScope?.key !== 'cheap-history') assertCurrentAppPoolAllowanceCleanupAuthority(candidate.graph, context.owner!);
       const next = await currentSender(captured);
       const prepared = await next.prepareSharedPoolAllowanceCleanup({ marketId: pair.marketId, canonicalIndex: index,
-        confirm: async values => {
-          const accepted = await confirm('Clear unused Pool approval', [
-            { label: 'Token', value: tokenLabels[index] }, { label: 'Approval', value: values.amount === MAX_TOKEN_ALLOWANCE ? 'Unlimited until revoked' : format(values.amount, index) },
-            { label: 'Previous allowance', value: format(values.previousAllowance, index) }, { label: 'Spender', value: values.spender }
-          ]);
-          assertScope(captured); return accepted;
-        } });
+        confirm: async () => { assertScope(captured); return true; } });
       assertScope(captured);
       if (!prepared) { setMessage('No cleanup transaction was prepared.'); return; }
       setBlocked(true);
@@ -431,11 +417,11 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
     const captured = scope.current; inFlight.current = true; setBusy(true);
     try {
       const review = async (review: { allowances: readonly [bigint, bigint] }) => {
-        const accepted = await confirm('Stop this unfunded Pool deposit', [
+        const accepted = await confirm('Stop this deposit', [
           { label: `${tokenLabels[0]} unused approval`, value: format(review.allowances[0], 0) },
           { label: `${tokenLabels[1]} unused approval`, value: format(review.allowances[1], 1) },
           { label: 'Next action', value: candidateKey === 'cheap-history' ? 'Keep approvals for reuse, or revoke them separately. This deposit cannot restart.' : 'Clear only the remaining approvals. This deposit cannot be funded or restarted.' }
-        ]);
+        ], 'Stop deposit');
         assertScope(captured); return accepted;
       };
       const result = await funding.value.abandonUnfunded(review);
@@ -644,6 +630,10 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       </section>
       <details className="dex-v2-setup dex-v2-pool-settings"><summary><Settings2 size={18} aria-hidden="true" /><strong>Settings</strong><span>Tolerance {tolerance}%</span><ChevronDown size={16} aria-hidden="true" /></summary><div>
           <label><span>Funding tolerance (%)</span><input aria-label="Pool funding tolerance" inputMode="decimal" value={tolerance} disabled={fieldsDisabled} onChange={event => setTolerance(event.target.value)} /></label>
+          {preparedCandidate ? <>
+            <TokenApprovalChoice token={tokenLabels[0]} spender={context.core} value={approvalMode0} onChange={setApprovalMode0} disabled={busy || blocked || savedActionPending} />
+            <TokenApprovalChoice token={tokenLabels[1]} spender={context.core} value={approvalMode1} onChange={setApprovalMode1} disabled={busy || blocked || savedActionPending} />
+          </> : null}
       </div></details>
       </div>
       {preview && previewWalletCurrent ? <aside className="dex-v2-strategy-preview" aria-label="Authenticated Pool preview">
@@ -702,8 +692,6 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
         <button type="button" onClick={() => { void navigator.clipboard?.writeText(transactionHash); }} aria-label="Copy transaction hash">Copy</button></p> : null}
       {nftId !== null && nftScope.current === scope.current ? <p className="dex-v2-activation-note">Verified position NFT ID: {nftId.toString()}. {attemptComplete ? 'The claim exit is complete.' : 'Use this ID and funding transaction in Your liquidity to refresh and exit the claim.'}</p> : null}
     </section>
-    <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)}
-      details={confirmation?.title==='Approve Pool token'?<TokenApprovalChoice token={tokenLabels[approvalIndex]} spender={context.core}
-        value={approvalIndex===0?approvalMode0:approvalMode1} onChange={approvalIndex===0?setApprovalMode0:setApprovalMode1}/>:null} />
+    <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)} />
   </>;
 }

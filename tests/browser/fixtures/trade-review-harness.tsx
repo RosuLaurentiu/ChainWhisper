@@ -48,12 +48,12 @@ const reviews: Record<string, TradeActionConfirmModel> = {
     stats: [{ label: 'Quote fee limit', value: '0.0105 COTI' }, { label: 'Accept fee limit', value: '0.021 COTI' }]
   },
   'Recover swap': {
-    title: 'Recover private swap', primaryLabel: 'Recover swap', secondaryLabel: 'Back', fundingMoves: [],
+    title: 'Recover swap', primaryLabel: 'Recover swap', secondaryLabel: 'Back', fundingMoves: [],
     message: 'Return remaining input. Verify the refund after confirmation. Network gas applies.',
     summaryRows: [{ label: 'Operation', value: '1024' }, { label: 'Public state', value: 'expired' }], stats: []
   },
   'Cancel swap': {
-    title: 'Cancel private swap', primaryLabel: 'Cancel swap', secondaryLabel: 'Back', fundingMoves: [],
+    title: 'Cancel swap', primaryLabel: 'Cancel swap', secondaryLabel: 'Back', tone: 'danger', fundingMoves: [],
     message: 'Cancel this swap. Network gas applies.',
     summaryRows: [{ label: 'Operation', value: '1024' }, { label: 'Public state', value: 'quote-prepared' }], stats: []
   },

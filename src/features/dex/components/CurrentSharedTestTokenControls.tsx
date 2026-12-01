@@ -7,11 +7,8 @@ import { readCurrentSharedDexTestTokens } from '../../../lib/appChain';
 import { CURRENT_SHARED_DEX_TOKENS, resolveCurrentSharedTokenDistribution } from '../../../lib/currentSharedDexTokenDistribution';
 import { OFFICIAL_COTI_TESTNET_FAUCET_URL } from '../../../lib/officialTestnetFaucet';
 import type { CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
-import { assertCurrentSharedTokenFundingAppAuthority, type CurrentSharedTokenFundingReview } from '../../../lib/currentSharedDexTokenFunding';
+import { assertCurrentSharedTokenFundingAppAuthority } from '../../../lib/currentSharedDexTokenFunding';
 import { currentDexPendingStorage, readCurrentDexPendingAttempt, currentDexOwnerRecovery, type CurrentDexOwnerRecoveryView } from '../../../lib/currentDexPendingAttempt';
-import type { TradeActionConfirmModel } from '../../../lib/tradeActionConfirm';
-import TradeActionConfirmModal from '../../trading/components/TradeActionConfirmModal';
-import useTradeActionConfirmationState from '../../trading/hooks/useTradeActionConfirmationState';
 import { AppTooltip } from '../../../shared/ui/AppTooltip';
 
 type Snapshot = Awaited<ReturnType<typeof readCurrentSharedDexTestTokens>>;
@@ -19,16 +16,6 @@ type Token = Snapshot['tokens'][number];
 type Funds = Awaited<ReturnType<Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentSharedDexTokenFundsCapability']>>>['read']>>;
 type Sender = Awaited<ReturnType<NonNullable<NonNullable<SharedWalletSession['actions']>['getCurrentDexSubmissionCapability']>>>;
 type Recover = Awaited<ReturnType<Sender['submitSharedTokenFunding']>>['recover'];
-export const sharedTokenFundingConfirmation = (review: CurrentSharedTokenFundingReview): TradeActionConfirmModel => {
-  const symbol = CURRENT_SHARED_DEX_TOKENS.find(token => token.address.toLowerCase() === review.token.toLowerCase())?.symbol ?? review.token;
-  return {
-    title: `${review.action === 'initial' ? 'Claim' : 'Refill'} ${symbol}`, primaryLabel: 'Continue to wallet', fundingMoves: [], stats: [],
-    summaryRows: [{ label: 'Amount', value: `${formatUnits(review.amount, review.decimals)} ${symbol}` },
-      { label: 'Estimated network fee', value: `${formatUnits(review.gasEstimate * review.gasPrice, 18)} Test COTI` },
-      { label: 'Maximum network fee', value: `${formatUnits(review.gasLimit * review.gasPrice, 18)} Test COTI` }],
-    message: 'Private Testnet tokens. Your DEX allowance stays unchanged.'
-  };
-};
 const fundingAdmitted = (scope:Parameters<typeof assertCurrentSharedTokenFundingAppAuthority>[0]) => { try { if(scope && typeof scope==='object' && 'candidate' in scope && scope.candidate==='cheap-history')return true; assertCurrentSharedTokenFundingAppAuthority(scope); return true; } catch { return false; } };
 const sharedTestTokenRefillText = (token: Token) => {
   switch (token.refillAvailability) {
@@ -71,7 +58,6 @@ export default function CurrentSharedTestTokenControls({ sharedWalletSession, di
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false), [recoveryHash, setRecoveryHash] = useState('');
   const [pending, setPending] = useState<{ scope: object; recover: Recover } | null>(null);
-  const { confirmation, requestConfirmation, resolveConfirmation } = useTradeActionConfirmationState(scope.current);
   let hasPending = true;
   let otherAction = '', ownerRecovery: ReturnType<typeof currentDexOwnerRecovery> = null;
   const readOwnerRecovery = (saved: ReturnType<typeof readCurrentDexPendingAttempt>) => currentDexOwnerRecovery(saved,
@@ -127,8 +113,9 @@ export default function CurrentSharedTestTokenControls({ sharedWalletSession, di
     running.current = true; setBusy(true); setResult(null);
     try {
       const sender = await getSender(7082400n, { candidate: candidateKey }); assertCurrent();
-      const prepared = await sender.prepareSharedTokenFunding({ action, token, confirm: async review => {
-        assertCurrent(); const yes = await requestConfirmation(sharedTokenFundingConfirmation(review)); assertCurrent(); return yes;
+      const prepared = await sender.prepareSharedTokenFunding({ action, token, confirm: async () => {
+        // CW-219: a claim or refill has no App window; the wallet request follows.
+        assertCurrent(); return true;
       } }); assertCurrent();
       if (!prepared) { setResult({ scope: captured, message: 'Beta token claim cancelled. Check funds before another action.' }); return; }
       setBlocked(true);
@@ -260,6 +247,5 @@ export default function CurrentSharedTestTokenControls({ sharedWalletSession, di
       <a href={OFFICIAL_COTI_TESTNET_FAUCET_URL} target="_blank" rel="noopener noreferrer">Get Test COTI for gas</a>
     </div>
     <p role="status">{current?.message || (busy ? 'Checking test tokens…' : '')}</p>
-    <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)} />
   </section>;
 }

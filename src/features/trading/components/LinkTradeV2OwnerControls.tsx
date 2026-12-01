@@ -49,7 +49,8 @@ export default function LinkTradeV2OwnerControls({ runtime, reference, tokenInfo
     let completed: LinkTradeV2OwnerResult | undefined;
     try {
       await runWalletFlow(async () => {
-        await confirmFunding({ actionLabel: kind === 'cancel' ? 'cancel shared trade' : 'remove unused approval', confirmationPolicy: 'always',
+        // CW-219: removing an unused approval has no App window; it sets the allowance to zero.
+        if (kind === 'cancel') await confirmFunding({ actionLabel: kind === 'cancel' ? 'cancel shared trade' : 'remove unused approval', confirmationPolicy: 'always',
           confirmTitle: kind === 'cancel' ? 'Cancel shared trade' : 'Remove unused approval', confirmButtonLabel: kind === 'cancel' ? 'Cancel trade' : 'Remove approval',
           confirmMessage: kind === 'cancel' ? `Return all remaining ${token!.symbol} to your wallet. No new deposit.`
             : `Set this trade contract's ${token!.symbol} allowance to zero. No tokens move.`, requirements: [] });

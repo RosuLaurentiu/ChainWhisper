@@ -405,13 +405,11 @@ describe('private partial withdrawal consumer',()=>{
       f.button('Check position status').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));};
     return{...f,prepared,preview,recover,submit,run};
   }
-  it.each([false,true])('shows the preview signature count (packed=%s)',async packed=>{
+  it.each([false,true])('sends the preview with no App window (packed=%s)',async packed=>{
     const profile=vi.spyOn(poolInputs,'usesPackedPoolInputs').mockReturnValue(packed);
     try {
       const f=await previewFixture();await f.run();
-      expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({summaryRows:expect.arrayContaining([
-        {label:'Private-input signatures for preview',value:packed?'1':'2'}
-      ])}));
+      expect(hooks.confirm).not.toHaveBeenCalled();expect(f.submit).toHaveBeenCalledWith(f.prepared);
     } finally {profile.mockRestore();}
   });
   it('requires live position capability before withdrawal preview preparation',async()=>{
@@ -452,16 +450,6 @@ describe('private partial withdrawal consumer',()=>{
     f.getSender.mockResolvedValue({submitPoolPositionAction:vi.fn(async()=>({transactionHash:hash,recover:proof})),waitForCurrentCheapReceipt:vi.fn(async()=>true)});
     f.button('Review private amount verification').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(proof).toHaveBeenCalledOnce();expect(text(f.render())).toContain('Withdrawal complete: exact private payouts and remaining shares verified');
-  });
-  it('does not acquire a sender after a cancelled preview',async()=>{
-    const f=await previewFixture();hooks.confirm.mockResolvedValueOnce(false);
-    f.button('Review private withdrawal preview').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
-    expect(f.getSender).not.toHaveBeenCalled();expect(f.submit).not.toHaveBeenCalled();expect(text(f.render())).toContain('preview cancelled');
-  });
-  it('rejects changed inputs during private preview review',async()=>{
-    const f=await previewFixture();hooks.confirm.mockImplementationOnce(async()=>{hooks.states[1]='25';f.render();return true;});
-    f.button('Review private withdrawal preview').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
-    expect(text(f.render())).toContain('inputs changed during review');expect(f.getSender).not.toHaveBeenCalled();
   });
   it.each(['percentage','position','owner'] as const)('hides old preview after %s changes',async change=>{
     const f=await previewFixture();await f.run();f.getPositions.mockClear();f.getSender.mockClear();

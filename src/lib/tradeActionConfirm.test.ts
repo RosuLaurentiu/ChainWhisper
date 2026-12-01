@@ -62,11 +62,7 @@ describe('tradeActionConfirm', () => {
     expect(model.title).toBe('Confirm new trade');
     expect(model.primaryLabel).toBe('Move funds and create trade');
     expect(model.fundingMoves).toHaveLength(1);
-    expect(model.stats).toEqual([
-      { label: 'Owner prompts', value: '1' },
-      { label: 'Transfers', value: '1' },
-      { label: 'Then', value: 'create trade' }
-    ]);
+    expect(model.stats).toEqual([]);
     expect(model.summaryRows).toEqual([{ label: 'You sell', value: '100 COTI' }]);
   });
 

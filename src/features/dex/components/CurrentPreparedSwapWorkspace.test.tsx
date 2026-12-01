@@ -672,7 +672,7 @@ describe('prepared candidate swap view', () => {
     expect(f.sender.submitSharedSwapApproval).toHaveBeenCalledOnce();
     expect(f.prepareQuote).toHaveBeenCalledWith(expect.objectContaining({ graph: expect.objectContaining({ blockNumber: 99n, blockHash: f.sharedFunds.head.hash }) }));
     expect(f.sender.readCurrentTokenFunding).not.toHaveBeenCalled(); expect(f.sender.prepareCurrentTokenFunding).not.toHaveBeenCalled(); expect(f.sender.submitCurrentTokenFunding).not.toHaveBeenCalled();
-    expect(hooks.confirm.mock.calls[0][0].summaryRows).toContainEqual({ label: 'Swap amount', value: '1.234567' });
+    expect(hooks.confirm).not.toHaveBeenCalled(); // CW-219: an approval has no App window.
   });
   it.each(['insufficient', 'excess', 'exact'] as const)('handles %s private funding without automatic claims or allowance replacement', async state => {
     const f = admittedFundingFixture(), input = f.sharedTokens.find(token => token.address.toLowerCase() === addresses[1].toLowerCase())!;
@@ -696,18 +696,6 @@ describe('prepared candidate swap view', () => {
     f.sender.submitSharedSwapApproval.mockRejectedValue(new Error('Unknown wallet result. Do not resend.'));f.click('Get Quote');
     await vi.waitFor(()=>expect(f.status()).toContain('Unknown wallet result'));
     expect(f.sender.submitSharedSwapApproval).toHaveBeenCalledOnce();expect(f.submitQuote).not.toHaveBeenCalled();
-  });
-  it('does not submit approval or Quote after review cancel', async () => {
-    const f = admittedFundingFixture(); hooks.confirm.mockResolvedValue(false); f.click('Get Quote');
-    await vi.waitFor(() => expect(f.status()).toContain('Token approval cancelled'));
-    expect(f.sender.submitSharedSwapApproval).not.toHaveBeenCalled(); expect(f.prepareQuote).toHaveBeenCalledOnce();
-  });
-  it('rejects changed selected pair during approval review', async () => {
-    const f = admittedFundingFixture(); let resolve!: (value: boolean) => void;
-    hooks.confirm.mockImplementationOnce(() => new Promise<boolean>(done => { resolve = done; })); f.click('Get Quote');
-    await vi.waitFor(() => expect(hooks.confirm).toHaveBeenCalled()); f.props.selectedPair = ['ORBT', 'EMBR'] as TradingPair; f.render(); resolve(true);
-    await vi.waitFor(() => expect(f.status()).toContain('changed during input funding'));
-    expect(f.sender.submitSharedSwapApproval).not.toHaveBeenCalled(); expect(f.prepareQuote).toHaveBeenCalledOnce();
   });
   it('uses maintained selected labels, six-decimal amounts and ordered balance tokens', () => {
     const f = fixture();

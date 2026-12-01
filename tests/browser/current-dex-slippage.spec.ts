@@ -170,7 +170,7 @@ test('funded async owner recovery verifies a zero-charge full refund', async ({ 
   await dialog.getByRole('button', { name: 'Accept quote', exact: true }).click();
   await expect(status(swap)).toHaveText('Accept is mined; settlement remains pending.');
   await swap.getByRole('button', { name: 'Recover swap', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Recover private swap' }).getByRole('button', { name: 'Recover swap', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Recover swap' }).getByRole('button', { name: 'Recover swap', exact: true }).click();
   await expect(status(swap)).toHaveText('Released with a private refund receipt.');
   await expect(swap).toContainText('refunded 0.00002 HBR');
   expect((await control(page).snapshot()).sends.map(row => row.name)).toEqual(['quoteCheapAsync', 'acceptPrivateSwapV1', 'recoverSwap']);

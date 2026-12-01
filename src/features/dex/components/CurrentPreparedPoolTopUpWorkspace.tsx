@@ -81,7 +81,6 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
   const setStopped = () => setStopState(scope.current);
   const setApprovals = (values: readonly boolean[]) => setApprovalState({ scope: scope.current, values });
   const labels = position.poolTokens.map(token => readCurrentDexDisplay(candidate).tokens.find(value => value.address === token)!.label);
-  const approvalIndex = confirmation?.summaryRows.find(row=>row.label==='Token')?.value===labels[1]?1:0;
   const format = (value: bigint, index: number) => formatDexCandidateTokenAmount(candidate, position.poolTokens[index], value);
   const assertScope = (captured: object) => { if (scope.current !== captured) throw new Error('Top-up position, inputs or wallet session changed.'); };
   const appAuthority = (action: CurrentAppPoolScope['action']): CurrentAppPoolScope => {
@@ -93,8 +92,8 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
     return { ...base, budgets, tolerance: [parsed.terms[8], parsed.terms[9]] };
   };
   const show = (value: string) => { messageScope.current = scope.current; setMessage(value); };
-  const confirm = (title: string, rows: { label: string; value: string }[]) => requestConfirmation({ title, primaryLabel: 'Continue',
-    fundingMoves: [], summaryRows: rows, stats: [], message: 'Only your owner wallet can read these amounts. Each transaction can cost network gas.' });
+  const confirm = (title: string, rows: { label: string; value: string }[], exit?: string) => requestConfirmation({ title, primaryLabel: exit ?? 'Continue to wallet',
+    ...(exit ? { tone: 'danger' as const, secondaryLabel: 'Back' } : {}), fundingMoves: [], summaryRows: rows, stats: [], message: 'Only your wallet can read these amounts.' });
   const sender = async (captured: object): Promise<Sender> => {
     if (!getSender) throw new Error('Connect the owner wallet.');
     const value = await getSender(BigInt(candidate.chainId), { candidate: key }); assertScope(captured); return value;
@@ -196,10 +195,10 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
   const fund = () => run(async captured => {
     const value = current(preview); if (!value || stopped || current(managed)) return;
     const prepared = current(funding) ?? await value.prepareFunding(async amounts => {
-      const accepted = await confirm('Review exact top-up amounts', [ ...[amounts.used0, amounts.used1].map((v, i) => ({ label: `${labels[i]} debit`, value: format(v, i) })),
+      const accepted = await confirm('Review top-up', [ ...[amounts.used0, amounts.used1].map((v, i) => ({ label: `${labels[i]} debit`, value: format(v, i) })),
         ...[amounts.unused0, amounts.unused1].map((v, i) => ({ label: `${labels[i]} unused from entered budget`, value: format(v, i) })),
         { label: 'Added shares', value: amounts.mintedShares.toString() },
-        { label: 'Private-input signatures for funding', value: String(usesPackedPoolInputs(candidate) ? 3 : 4) },
+        { label: 'Wallet requests', value: `${usesPackedPoolInputs(candidate) ? 3 : 4} signatures, then the deposit` },
         { label: 'After signing', value: 'If token approvals are ready, your wallet will request the top-up transaction. Otherwise, approve the remaining token amounts first.' },
         { label: 'Token approvals, top-up and snapshot', value: 'Separate wallet requests; network fees apply' } ]); assertScope(captured);
       if (accepted) show(`Complete ${usesPackedPoolInputs(candidate) ? 3 : 4} private-input signatures for funding. Token approvals and transactions are separate.`);
@@ -226,8 +225,7 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
       if (existing[index]) { show(`Exact ${labels[index]} allowance verified.`); return; }
     }
     const prepared = await next.prepareSharedPoolApproval({ funding: value, canonicalIndex: index, cleanup, approvalMode: index === 0 ? getApprovalMode0 : getApprovalMode1,
-      confirm: async review => { const accepted = await confirm(cleanup ? 'Clear unused top-up approval' : 'Approve top-up token', [
-        { label: 'Token', value: labels[index] }, { label: cleanup ? 'New allowance' : 'Top-up amount', value: format(review.amount, index) }, { label: 'Spender', value: review.spender } ]); assertScope(captured); return accepted; } });
+      confirm: async () => { assertScope(captured); return true; } }); // CW-219: no App window for an approval or its removal.
     assertScope(captured); if (!prepared) { show('Approval cancelled.'); return; }
     const sent = await next.submitSharedPoolApproval(prepared); assertScope(captured);
     const submitted: PendingAction = { phase: cleanup ? index ? 'clear-1' : 'clear-0' : index ? 'approval-1' : 'approval-0', recover: sent.recover, scope: captured };
@@ -236,8 +234,8 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
   }, false, () => appAuthority(cleanup ? 'clear-top-up' : 'approve-top-up'), false, 2);
   const stop = () => run(async captured => {
     const value = current(funding); if (!value || current(managed)) return;
-    const result = await value.abandonUnfunded(async review => { const accepted = await confirm('Stop this unfunded top-up',
-      review.allowances.map((v, i) => ({ label: `${labels[i]} remaining approval`, value: format(v, i) }))); assertScope(captured); return accepted; });
+    const result = await value.abandonUnfunded(async review => { const accepted = await confirm('Stop this top-up',
+      review.allowances.map((v, i) => ({ label: `${labels[i]} remaining approval`, value: format(v, i) })), 'Stop top-up'); assertScope(captured); return accepted; });
     assertScope(captured); if (!result) return; setStopped(); setApprovals(result.cleanupRequired);
     show(result.cleanupRequired.some(Boolean) ? 'Top-up stopped. Keep approvals for later use or revoke them separately.' : 'Top-up stopped. Both allowances are zero.');
     if (!result.cleanupRequired.some(Boolean)) onReleased();
@@ -245,9 +243,7 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
   const snapshot = () => run(async captured => {
     const topUp = current(managed); if (!topUp || !getPositions) return;
     const cap = await getPositions(BigInt(candidate.chainId), { candidate: key }); assertScope(captured);
-    const prepared = await cap.prepareSnapshot({ positionId: position.positionId, confirm: async review => {
-      const accepted = await confirm('Verify liquidity after top-up', [{ label: 'Position NFT', value: review.positionId.toString() },
-        { label: 'Maximum network fee', value: `${review.gasCap * 50_000_000n} wei` } ]); assertScope(captured); return accepted; } });
+    const prepared = await cap.prepareSnapshot({ positionId: position.positionId, confirm: async () => { assertScope(captured); return true; } }); // CW-219: a paid check with no choice has no App window.
     assertScope(captured); if (!prepared) return;
     const sent = await (await sender(captured)).submitPoolPositionAction(prepared, topUp); assertScope(captured);
     const submitted: PendingAction = { phase: 'snapshot', recover: sent.recover, scope: captured };
@@ -340,6 +336,8 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
     {current(preview) && !approvedFunding && !funded && !stopped ? <button type="button" disabled={locked}
       onClick={() => { setStopped(); onReleased(); show('Top-up ended before approvals or funding.'); }}>Finish without funding</button> : null}
     {approvedFunding && !funded ? <>
+      {!stopped ? ([0, 1] as const).map(i => approvals[i] ? null : <TokenApprovalChoice key={`mode-${i}`} token={labels[i]} spender={candidate.core}
+        value={i === 0 ? approvalMode0 : approvalMode1} onChange={i === 0 ? setApprovalMode0 : setApprovalMode1} disabled={locked} />) : null}
       {([0, 1] as const).map(i => <button key={i} type="button" disabled={locked || !approvals[i] && stopped || approvals[i] && !stopped}
         onClick={() => { void approve(i, stopped); }}>{stopped ? 'Clear' : 'Approve'} {labels[i]} top-up amount</button>)}
       {!stopped ? <button type="button" disabled={locked} onClick={() => { void stop(); }}>Stop unfunded top-up</button> : null}
@@ -357,8 +355,6 @@ export default function CurrentPreparedPoolTopUpWorkspace({ session, position, d
       'Top-up keeps the current Pool spread. Only the exact previewed amounts can be charged.'}</p>
     {/* CW-136: the App checks each result itself. This fallback shows only for a pending or saved action. */}
     {pending || held ? <button type="button" disabled={busy} onClick={() => { void recover(); }}>Check status</button> : null}
-    <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)}
-      details={confirmation?.title==='Approve top-up token'?<TokenApprovalChoice token={labels[approvalIndex]} spender={candidate.core}
-        value={approvalIndex===0?approvalMode0:approvalMode1} onChange={approvalIndex===0?setApprovalMode0:setApprovalMode1}/>:null}/>
+    <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)}/>
   </section>;
 }

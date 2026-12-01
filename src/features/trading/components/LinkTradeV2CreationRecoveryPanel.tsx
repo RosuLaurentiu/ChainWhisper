@@ -90,7 +90,8 @@ export default function LinkTradeV2CreationRecoveryPanel({ runtime, ownerAddress
         if (!ready(offer)) throw new Error('Token details unavailable.');
         await runWalletFlow(async () => {
           const cancellation = operation === 'retry' && status.ownerAction?.kind === 'cancel';
-          await confirmFunding({ actionLabel: cancellation ? 'cancel shared trade' : 'remove unused approval', confirmationPolicy: 'always',
+          // CW-219: removing an unused approval has no App window; it sets the allowance to zero.
+          if (cancellation) await confirmFunding({ actionLabel: cancellation ? 'cancel shared trade' : 'remove unused approval', confirmationPolicy: 'always',
             confirmTitle: cancellation ? 'Cancel shared trade' : 'Remove unused approval', confirmButtonLabel: cancellation ? 'Cancel trade' : 'Remove approval',
             confirmMessage: cancellation ? `Return all remaining ${offer.symbol} to your wallet.` : `Set this trade contract's ${offer.symbol} allowance to zero. No tokens move.`, requirements: [] });
           if (active.current !== session) throw new Error('Wallet session changed.');

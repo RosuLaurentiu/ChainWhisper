@@ -5,31 +5,6 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/tests/browser/fixtures/trade-review-harness.html');
 });
 
-test('approval switch stays in the existing confirmation and uses the selected mode', async ({ page }, info) => {
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({width,height:800});
-    await page.reload();
-    await expect(page.getByRole('switch')).toHaveCount(0);
-    await page.getByRole('button',{name:'Token approval',exact:true}).click();
-    const dialog=page.getByRole('dialog',{name:'Approve swap token'});
-    const toggle=dialog.getByRole('switch',{name:'Unlimited HBR approval'});
-    await expect(toggle).toHaveAttribute('aria-checked','false');
-    await toggle.focus();await page.keyboard.press('Space');
-    await expect(toggle).toHaveAttribute('aria-checked','true');
-    await expect(dialog.getByText('Allows future spending until revoked. Use may be visible on-chain.')).toBeVisible();
-    await expect.poll(async()=>(await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:info.outputPath(`approval-switch-${width}.png`),animations:'disabled'});
-    await dialog.getByRole('button',{name:'Continue',exact:true}).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText('unlimited approval selected. No transaction sent.',{exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Token approval',exact:true}).click();
-    await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','false');
-    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
-    await expect(page.getByText('Review closed. No transaction sent.',{exact:true})).toBeVisible();
-  }
-});
-
 test('partial Activity exposes one keyboard-triggered bounded older-page action', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 620 });
   await page.goto('/tests/browser/fixtures/trade-review-harness.html?activity');
@@ -77,15 +52,6 @@ test('Escape and Cancel close without confirming and return focus', async ({ pag
   await expect(opener).toBeFocused();
 });
 
-test('protection review has only its dismiss action', async ({ page }) => {
-  await page.getByRole('button', { name: 'Protection review', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Quote cannot be accepted' });
-  await expect(dialog).toContainText('Below your minimum output of 26.0 BCN. No swap was sent.');
-  await expect(dialog.getByRole('button')).toHaveCount(1);
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-});
-
 test('Quote and recovery reviews keep their facts and explicit actions', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -110,15 +76,18 @@ test('Quote and recovery reviews keep their facts and explicit actions', async (
   await expect(page.getByText('Review confirmed. Local preview only; no transaction sent.', { exact: true })).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Preview states' }).getByRole('button', { name: 'Recover swap', exact: true }).click();
-  const recover = page.getByRole('dialog', { name: 'Recover private swap' });
+  const recover = page.getByRole('dialog', { name: 'Recover swap' });
   await expect(recover).toContainText('Verify the refund after confirmation.');
   await expect(recover.locator('.trade-action-confirm-stats')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('recovery.png'), animations: 'disabled' });
   await recover.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('navigation', { name: 'Preview states' }).getByRole('button', { name: 'Cancel swap', exact: true }).click();
-  const cancel = page.getByRole('dialog', { name: 'Cancel private swap' });
+  const cancel = page.getByRole('dialog', { name: 'Cancel swap' });
   await expect(cancel.getByRole('button', { name: 'Cancel swap', exact: true })).toBeVisible();
   await expect(cancel.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+  // CW-219: the main button of an exit window has the red tint.
+  await expect(cancel.getByRole('button', { name: 'Cancel swap', exact: true })).toHaveClass(/trade-action-confirm-danger/);
+  await page.screenshot({ path: info.outputPath('cancel.png'), animations: 'disabled' });
   expect(errors).toEqual([]);
 });
 

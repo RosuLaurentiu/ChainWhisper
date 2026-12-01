@@ -370,7 +370,7 @@ describe('prepared Pool creation view', () => {
       f.button('Review funding').props.onClick!();
       await vi.waitFor(() => expect(text(f.render())).toContain('Pool funding cancelled.'));
       expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({ summaryRows: expect.arrayContaining([
-        { label: 'Private-input signatures for funding', value: packed ? '8' : '13' }
+        { label: 'Wallet requests', value: `${packed ? 8 : 13} signatures, then the approvals and the deposit` }
       ]) }));
       expect(f.sender.submitPoolFunding).not.toHaveBeenCalled();
     } finally { profile.mockRestore(); }

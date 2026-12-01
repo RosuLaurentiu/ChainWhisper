@@ -74,10 +74,7 @@ export default function PrivateBookV2RecoveryPanel({ runtime, ownerAddress, priv
       if (operation === 'discard') await book.discardPreparation(status.id);
       else if (operation === 'check') confirmed = await book.reconcile();
       else if (operation === 'cleanup') await runWalletFlow(async () => {
-        assertCurrent();
-        await confirmFunding({ actionLabel: 'remove unused approval', confirmTitle: cleanupRetry ? 'Retry removing approval' : 'Remove unused approval',
-          confirmButtonLabel: 'Remove approval', confirmationPolicy: 'always', requirements: [],
-          confirmMessage: 'Set this Book token allowance to zero. No tokens move.' });
+        // CW-219: removing an unused approval has no App window; it sets the allowance to zero.
         assertCurrent(); await book.cleanupPreparation(status.id);
       });
       else await runWalletFlow(async () => {

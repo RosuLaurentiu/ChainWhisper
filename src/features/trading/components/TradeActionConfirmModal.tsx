@@ -81,7 +81,7 @@ export default function TradeActionConfirmModal({
               {confirmation.secondaryLabel ?? 'Cancel'}
             </button>
           ) : null}
-          <button type="button" className="connect-btn wallet-primary-action" onClick={onConfirm}>
+          <button type="button" className={`connect-btn wallet-primary-action${confirmation.tone === 'danger' ? ' trade-action-confirm-danger' : ''}`} onClick={onConfirm}>
             {confirmation.primaryLabel}
           </button>
         </div>

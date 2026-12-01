@@ -76,11 +76,10 @@ export default function TradeBalanceDisclosureV2({ runtime, orderId, actionInPro
       } else {
         if (!state || kind === 'grant' && (!own || !recipientChecked) || kind === 'snapshot' && !own && !state.grant?.allowed) throw new Error('Balance permission is unavailable.');
         await runWalletFlow(async () => {
-          await confirmFunding({ actionLabel: kind === 'snapshot' ? 'refresh escrow balance' : allowed ? 'share escrow balance' : 'stop balance sharing',
-            confirmTitle: kind === 'snapshot' ? 'Refresh escrow balance' : allowed ? 'Share escrow balance' : 'Stop sharing',
-            confirmButtonLabel: kind === 'snapshot' ? 'Refresh balance' : allowed ? 'Confirm sharing' : 'Stop sharing', confirmationPolicy: 'always', requirements: [],
-            confirmMessage: kind === 'snapshot' ? 'Record the current trade balance for your wallet. No tokens move.'
-              : allowed ? `Allow ${state.recipient} to read this trade’s escrowed balance. Your wallet-token balances stay private.` : 'Block new balance reads. Previously received copies cannot be erased.' });
+          // CW-219: only a new disclosure has an App window. A balance refresh and a stop go to the wallet request.
+          if (kind === 'grant' && allowed) await confirmFunding({ actionLabel: 'share escrow balance', confirmTitle: 'Share escrow balance',
+            confirmButtonLabel: 'Confirm sharing', confirmationPolicy: 'always', requirements: [],
+            confirmMessage: `Allow ${state.recipient} to read this trade’s escrowed balance. Your wallet-token balances stay private.` });
           if (active.current !== session) throw new Error('Wallet session changed.');
           await runtime.execute({ orderId: id, kind, ...(kind === 'grant' ? { recipient: state.recipient, allowed } : {}) });
           if (active.current === session && kind === 'grant' && !state.taker && state.recipient) {

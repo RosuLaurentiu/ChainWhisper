@@ -14,12 +14,12 @@ export type DirectTradeV2ConfirmationAction =
 export type DirectTradeV2ApprovalKind = 'none' | 'erc20' | 'private-erc20';
 
 const actionCopy: Record<DirectTradeV2ConfirmationAction, { title: string; primary: string; verb: string }> = {
-  create: { title: 'Confirm Direct V2 offer', primary: 'Create offer', verb: 'create this offer' },
-  counter: { title: 'Confirm Direct V2 counter', primary: 'Create counter', verb: 'create this counter offer' },
-  replace: { title: 'Confirm Direct V2 replacement', primary: 'Replace offer', verb: 'replace this offer' },
-  accept: { title: 'Confirm Direct V2 purchase', primary: 'Buy', verb: 'accept this offer' },
-  decline: { title: 'Confirm refusal', primary: 'Refuse offer', verb: 'refuse this offer' },
-  cancel: { title: 'Confirm cancellation', primary: 'Cancel offer', verb: 'cancel this offer' }
+  create: { title: 'Review offer', primary: 'Create offer', verb: 'create this offer' },
+  counter: { title: 'Review counter-offer', primary: 'Create counter', verb: 'create this counter offer' },
+  replace: { title: 'Replace offer', primary: 'Replace offer', verb: 'replace this offer' },
+  accept: { title: 'Review purchase', primary: 'Buy', verb: 'accept this offer' },
+  decline: { title: 'Refuse offer', primary: 'Refuse offer', verb: 'refuse this offer' },
+  cancel: { title: 'Cancel offer', primary: 'Cancel offer', verb: 'cancel this offer' }
 };
 
 const privateInputCount = (
@@ -54,20 +54,18 @@ export const buildDirectTradeV2ActionConfirmation = ({
 }): TradeActionConfirmModel => {
   const copy = actionCopy[action];
   const cotiInputs = privateInputCount(action, privateTerms);
+  const exit = action === 'decline' || action === 'cancel';
+  // CW-219: plain words, no rows the user cannot act on, and the exit tone for refuse and cancel.
   return Object.freeze({
     title: copy.title,
-    message: `Review the exact Direct Trade V2 operation before the wallet request. The escrow event updates the chat card; no parsed trade message is sent.`,
+    message: exit ? 'The trade card in the chat updates after the transaction.' : 'Check the terms. The trade card in the chat updates after the transaction.',
     primaryLabel: copy.primary,
+    ...(exit ? { tone: 'danger' as const, secondaryLabel: 'Back' } : {}),
     summaryRows: [...summaryRows],
     fundingMoves: [],
     stats: [
-      {
-        label: 'COTI private inputs',
-        value: cotiInputs === 0 ? '0 confirmations' : `${cotiInputs} confirmation${cotiInputs === 1 ? '' : 's'}`
-      },
-      { label: 'On-chain action', value: `1 transaction to ${copy.verb}` },
-      { label: 'Token approval', value: approvalLabel(approvalKind, approvalSymbol) },
-      { label: 'Chat notification', value: '0 transactions' }
+      { label: 'Wallet requests', value: `${cotiInputs === 0 ? '' : `${cotiInputs} signature${cotiInputs === 1 ? '' : 's'}, then `}1 transaction to ${copy.verb}` },
+      ...(approvalKind === 'none' ? [] : [{ label: 'Token approval', value: approvalLabel(approvalKind, approvalSymbol) }])
     ]
   });
 };

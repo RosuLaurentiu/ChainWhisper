@@ -28,7 +28,14 @@ export type TradeActionConfirmModel = {
   stats: TradeActionConfirmStat[];
   summaryRows: TradeActionConfirmSummaryRow[];
   title: string;
+  /** CW-219: 'danger' marks an action that ends or removes something. Its main button has the red tint. */
+  tone?: 'danger';
 };
+
+/** CW-219: a window with a title, one sentence and two buttons, for an action outside a trade (for example in Chat). */
+export const buildPlainConfirmModel = (input: { title: string; message: string; primaryLabel: string; tone?: 'danger' }): TradeActionConfirmModel => ({
+  ...input, secondaryLabel: 'Back', fundingMoves: [], stats: [], summaryRows: []
+});
 
 export type TradeFundingPreflightInput = {
   actionLabel: string;
@@ -74,10 +81,8 @@ export const buildTradeActionConfirmModel = ({
   confirmMessage,
   confirmationStats,
   confirmTitle,
-  estimatedFundingPrompts,
   fundingMoves,
-  tradeSummary = [],
-  transferTransactionCount
+  tradeSummary = []
 }: {
   actionLabel: string;
   confirmationPolicy?: TradeActionConfirmationPolicy;
@@ -92,35 +97,13 @@ export const buildTradeActionConfirmModel = ({
 }): TradeActionConfirmModel => {
   const normalizedAction = actionLabel.trim() || 'continue';
   const hasFundingMoves = fundingMoves.length > 0;
-  const stats: TradeActionConfirmStat[] = confirmationStats?.length
-    ? [...confirmationStats]
-    : hasFundingMoves
-      ? [
-        {
-          label: 'Owner prompts',
-          value: `${estimatedFundingPrompts}`
-        },
-        {
-          label: 'Transfers',
-          value: `${transferTransactionCount}`
-        },
-        {
-          label: 'Then',
-          value: normalizedAction
-        }
-        ]
-      : [
-        {
-          label: 'Next',
-          value: 'wallet approval'
-        },
-        {
-          label: 'Action',
-          value: normalizedAction
-        }
-        ];
+  // CW-219: no filler rows. The funding list, the message and the button already name the steps.
+  const stats: TradeActionConfirmStat[] = confirmationStats?.length ? [...confirmationStats] : [];
+  // An action that ends something has the red button and "Back", so that "Cancel" has one meaning in the window.
+  const exit = !hasFundingMoves && /^(cancel|refuse|decline)\b/i.test(confirmButtonLabel?.trim() || normalizedAction);
 
   return {
+    ...(exit ? { tone: 'danger' as const, secondaryLabel: 'Back' } : {}),
     fundingMoves,
     message:
       confirmMessage?.trim() ||
