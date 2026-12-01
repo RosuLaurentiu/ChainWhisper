@@ -11,6 +11,19 @@ test('graph cutover retains only checked assets and keeps the new graph and HTML
 test('missing current entry assets fail closed',t=>{const f=fixture(t);fs.unlinkSync(path.join(f.build,'assets/current-12345678.js'));assert.throws(()=>prepareStaticSite(f),/PAGES_ENTRY_ASSET/);assert(!fs.existsSync(f.output));});
 test('an existing output is never replaced',t=>{const f=fixture(t);fs.mkdirSync(f.output);fs.writeFileSync(path.join(f.output,'pending.json'),'preserve');assert.throws(()=>prepareStaticSite(f),/PAGES_OUTPUT_EXISTS/);assert.equal(fs.readFileSync(path.join(f.output,'pending.json'),'utf8'),'preserve');});
 test('missing or mismatched resolved build identity cannot be labelled as the requested graph',t=>{for(const kind of ['missing','graph','schema']){const f=fixture(t),file=path.join(f.build,'DEX_BUILD_IDENTITY.json');if(kind==='missing')fs.unlinkSync(file);else fs.writeFileSync(file,JSON.stringify({schema:kind==='schema'?'wrong':'CURRENT_DEX_BUILD_V1',graph:kind==='graph'?'c'.repeat(64):graph}));assert.throws(()=>prepareStaticSite(f),/PAGES_BUILD_IDENTITY/);assert(!fs.existsSync(f.output));}});
+test('the Pages build rejects a graph outside the App selection', async t => {
+  const { resolveConfig } = await import('vite');
+  const previous = process.env.VITE_LOW_RPC_TRIAL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.VITE_LOW_RPC_TRIAL;
+    else process.env.VITE_LOW_RPC_TRIAL = previous;
+  });
+  process.env.VITE_LOW_RPC_TRIAL = 'f'.repeat(64);
+  await assert.rejects(resolveConfig({
+    root: path.resolve(__dirname, '..'),
+    mode: 'coti-testnet-candidate'
+  }, 'build'), /Unknown current DEX target/);
+});
 // A hosted site as the previous release: its manifest and files come over HTTPS. The fake fetch records each request.
 function hosted(files,{served=files,status=()=>null}={}) {
  const manifest={schema:'CHECKED_BETA_APP_STATIC_TREE_V1',graph,files:Object.fromEntries(Object.entries(files).map(([name,bytes])=>[name,sha(bytes)]))},calls=[];

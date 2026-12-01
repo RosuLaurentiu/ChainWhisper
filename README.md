@@ -17,11 +17,12 @@ wallet credentials or validation reports. Local engineering can still use
 update the committed public settings when adopting another candidate. Never put
 keys, private inputs or server credentials in `VITE_*` values.
 
-The Pages workflow publishes `release.json` with the deployed source commit and
-network. `404.html` restores direct App links. Keeper, matching, C1, price services
-and Supabase functions run separately; a frontend push does not start or deploy
-them. Hosting this candidate does not close the beta acceptance or production
-security gates. Existing service and wallet holds remain in force.
+The Pages build checks the configured DEX graph against the App's contract selection
+before it emits `DEX_BUILD_IDENTITY.json`. The Pages workflow publishes
+`release.json` with the deployed source commit and network. `404.html` restores
+direct App links. Keeper, matching, C1, price services and Supabase functions
+run separately from the Pages deployment. Beta acceptance, production security
+gates and existing service and wallet holds remain in force.
 
 `npm run test:ci` runs self-contained App tests. It excludes the 45 test files that
 load exact contract candidates or private/local evidence from the full workspace;

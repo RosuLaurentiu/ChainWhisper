@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { selectCurrentDexCandidate } from './src/lib/selectCurrentDexCandidate';
 
 export default defineConfig(({ mode }) => {
   let graph: string;
@@ -8,9 +9,11 @@ export default defineConfig(({ mode }) => {
     name: 'current-dex-build-identity',
     apply: 'build',
     configResolved(config) {
-      graph = config.env.VITE_LOW_RPC_TRIAL;
-      if (mode === 'coti-testnet-candidate' && !/^[0-9a-f]{64}$/.test(graph ?? ''))
+      if (mode !== 'coti-testnet-candidate') return;
+      const requestedGraph = config.env.VITE_LOW_RPC_TRIAL;
+      if (!/^[0-9a-f]{64}$/.test(requestedGraph ?? ''))
         throw new Error('Testnet build requires an explicit current DEX graph.');
+      graph = selectCurrentDexCandidate(requestedGraph).graph;
     },
     generateBundle() {
       if (mode === 'coti-testnet-candidate') this.emitFile({ type: 'asset', fileName: 'DEX_BUILD_IDENTITY.json',
