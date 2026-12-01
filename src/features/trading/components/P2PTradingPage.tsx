@@ -70,6 +70,7 @@ import { mergeTradeSnapshotEnrichment } from '../hooks/useP2PTradeData';
 import useP2PTradeActions from '../hooks/useP2PTradeActions';
 import useP2PTradeComposerActions from '../hooks/useP2PTradeComposerActions';
 import useP2PRealtimeSync from '../hooks/useP2PRealtimeSync';
+import { p2pSyncTradeKey } from '../../../lib/p2pSyncCoordinator';
 import useP2PTradeSigner from '../hooks/useP2PTradeSigner';
 import useP2PTradeTokenData, {
   OTC_V2_BACKGROUND_TOKEN_INFO_LOAD_OPTIONS
@@ -1062,10 +1063,12 @@ export default function P2PTradingPage({
     ensureTokenInfo: ensureOtcV2TokenInfo,
     reference: routeOneOffReference
   });
-  const selectedMineHistoryContract = route.view === 'mine'
-    ? myOneOffV2Trades
-      .find(trade => getSnapshotKey(trade) === selectedMyTradeDetailKey)?.escrowContract
+  const selectedMineTrade = route.view === 'mine'
+    ? myOneOffV2Trades.find(trade => getSnapshotKey(trade) === selectedMyTradeDetailKey)
     : undefined;
+  const selectedMineHistoryContract = selectedMineTrade?.escrowContract;
+  const knownOwnerTrades = useMemo(() => new Set(myOneOffV2Trades.flatMap(({ escrowContract, tradeId }) =>
+    escrowContract ? [p2pSyncTradeKey({ escrowContract, tradeId })] : [])), [myOneOffV2Trades]);
   const historyContractAddresses = useMemo(() => {
     const catalog = OTC_V2_DEPLOYMENT_CATALOG;
     if (catalog.status !== 'active') return undefined;
@@ -1323,10 +1326,7 @@ export default function P2PTradingPage({
     refreshOneOffV2Trades();
     refreshOtcTradeHistoryV2();
   }, [refreshOneOffV2Trades, refreshOtcTradeHistoryV2]);
-  // CW-152: Offers refreshes read only the open lists; own actions call refreshMyTrades for the owner history.
-  const refreshPublicTrades = useCallback(async () => {
-    refreshPublicOneOffV2Trades();
-  }, [refreshPublicOneOffV2Trades]);
+  const refreshPublicTrades = refreshPublicOneOffV2Trades;
   const readTradeDetail = useCallback(async (tradeId: number, escrowContract?: string) => {
     if (!isSupportedOtcV2Contract(escrowContract) || !chainId) return null;
     return readReferencedTrade({ chainId: String(chainId), contractAddress: escrowContract!, orderId: String(tradeId) });
@@ -1759,8 +1759,9 @@ export default function P2PTradingPage({
   useP2PRealtimeSync({
     chainId,
     getTradeWalletFlowInput,
-    routeEscrowContract: routeUsesOtcV2 ? routeEscrowContract : undefined,
-    routeTradeId: routeUsesOtcV2 ? routeTradeId : null,
+    knownOwnerTrades,
+    routeEscrowContract: selectedMineTrade?.escrowContract ?? (routeUsesOtcV2 ? routeEscrowContract : undefined),
+    routeTradeId: selectedMineTrade?.tradeId ?? (routeUsesOtcV2 ? routeTradeId : null),
     routeView,
     scheduleP2PSync,
     walletAddress

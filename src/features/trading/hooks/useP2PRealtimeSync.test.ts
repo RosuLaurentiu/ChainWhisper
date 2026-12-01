@@ -3,7 +3,10 @@ import type { CotiEventHintSubscription } from '../../../lib/appShared/cotiEvent
 
 const state = vi.hoisted(() => ({ cleanup: undefined as (() => void) | undefined, walletActive: false,
   configuredChain: 7082400, subscribe: vi.fn(), stop: vi.fn(), request: undefined as CotiEventHintSubscription | undefined }));
-vi.mock('react', () => ({ useEffect: (effect: () => () => void) => { state.cleanup = effect(); } }));
+vi.mock('react', () => ({
+  useEffect: (effect: () => () => void) => { state.cleanup = effect(); },
+  useRef: (current: unknown) => ({ current })
+}));
 vi.mock('../../../lib/appShared/cotiEventHints', () => ({ subscribeCotiEventHints: state.subscribe }));
 vi.mock('../../../lib/appShared', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../lib/appShared')>();
@@ -25,12 +28,17 @@ vi.mock('../components/P2PTradingPage.helpers', () => ({ P2P_VISIBLE_SYNC_INTERV
 
 import useP2PRealtimeSync from './useP2PRealtimeSync';
 import { CURRENT_P2P_BINDING } from '../../../lib/currentP2PBinding';
+import { getTradeHistoryV2EventInterface } from '../../../lib/tradeHistoryV2Events';
 
-const mount = (routeView = 'trade', chainId = Number(CURRENT_P2P_BINDING.chainId)) => {
+const owner = '0x1111111111111111111111111111111111111111';
+const other = '0x2222222222222222222222222222222222222222';
+const selectedEscrow = CURRENT_P2P_BINDING.deployments['standard-v2'].contractAddress;
+const mount = (routeView = 'trade', chainId = Number(CURRENT_P2P_BINDING.chainId), selectedTradeId = routeView === 'trade' ? 1 : null) => {
   const schedule = vi.fn();
   // The local harness invokes the hook and controls its effect lifetime.
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  useP2PRealtimeSync({ chainId, walletAddress: 'owner', routeTradeId: 1,
+  useP2PRealtimeSync({ chainId, walletAddress: owner, routeTradeId: selectedTradeId,
+    routeEscrowContract: selectedTradeId ? selectedEscrow : undefined,
     routeView, getTradeWalletFlowInput: () => ({}),
     scheduleP2PSync: schedule });
   return schedule;
@@ -48,7 +56,7 @@ beforeEach(() => {
 afterEach(() => { state.cleanup?.(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('P2P automatic refresh admission', () => {
-  it('does not repeat owner discovery every five seconds while the socket is unavailable', async () => {
+  it('refreshes open lists without requesting owner discovery during fallback polling', async () => {
     state.subscribe.mockImplementation(async (request: CotiEventHintSubscription) => {
       state.request = request; request.onStatus?.('reconnecting'); return state.stop;
     });
@@ -57,12 +65,12 @@ describe('P2P automatic refresh admission', () => {
     expect(schedule).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(schedule).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-      reason: 'interval', domains: ['balances', 'wallet-trades']
+      reason: 'interval', domains: ['balances', 'public-trades']
     }));
   });
 
   it.each([
-    ['mine', ['balances', 'wallet-trades']],
+    ['mine', ['balances', 'public-trades']],
     ['public', ['balances', 'public-trades']],
     ['trade', ['balances', 'trade-detail']]
   ])('limits %s socket refresh to the visible domains', async (routeView, domains) => {
@@ -107,6 +115,37 @@ describe('P2P automatic refresh admission', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(displayed).toEqual(['Active', 'Superseded']);
     expect(schedule.mock.calls[1][0]).toMatchObject({ reason: 'interval', domains: ['balances', 'trade-detail'], tradeId: 1 });
+  });
+
+  it('refreshes the selected My trades order on a hint and a fallback tick', async () => {
+    const schedule = mount('mine', Number(CURRENT_P2P_BINDING.chainId), 41);
+    await Promise.resolve();
+    state.request?.onHint({});
+    await vi.advanceTimersByTimeAsync(30_000);
+    const expected = { domains: ['balances', 'public-trades', 'trade-detail'], tradeId: 41, escrowContract: selectedEscrow };
+    expect(schedule).toHaveBeenNthCalledWith(1, { ...expected, reason: 'chain-event' });
+    expect(schedule).toHaveBeenNthCalledWith(2, { ...expected, reason: 'interval' });
+  });
+
+  it('preserves both affected orders from wallet-addressed Direct events without an owner scan', async () => {
+    const schedule = mount('mine'); await Promise.resolve();
+    const direct = CURRENT_P2P_BINDING.deployments['direct-v2'];
+    const topic = getTradeHistoryV2EventInterface('direct-v2').getEvent('DirectTradeOpened')!.topicHash;
+    const indexed = (value: string) => '0x' + value.slice(2).padStart(64, '0');
+    const hint = (id: number, recipient = owner, address = direct.contractAddress) => ({
+      address, topics: [topic, '0x' + id.toString(16).padStart(64, '0'), indexed(other), indexed(recipient)]
+    });
+    state.request?.onHint(hint(7));
+    state.request?.onHint(hint(8));
+    state.request?.onHint(hint(8));
+    state.request?.onHint(hint(9, other));
+    state.request?.onHint(hint(10, owner, other));
+    await vi.advanceTimersByTimeAsync(10_000);
+    const requests = schedule.mock.calls.map(([input]) => input);
+    expect(requests.flatMap(input => input.affectedTrades ?? [])).toEqual([
+      { escrowContract: direct.contractAddress, tradeId: 7 }, { escrowContract: direct.contractAddress, tradeId: 8 }
+    ]);
+    expect(requests.every(input => !input.domains.includes('wallet-trades'))).toBe(true);
   });
 
   it('queues a wallet-held event hint while leaving interval ticks held', async () => {

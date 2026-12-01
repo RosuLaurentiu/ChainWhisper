@@ -111,6 +111,67 @@ it('keeps a held owner pass through Offers to My trades without repeating or dis
   } finally { held.resolve(page()); await flush(); }
 });
 
+it('refreshes both open lists past 100 on My trades without re-reading owner indexes', async () => {
+  const f = fixture();
+  f.args.includePublicDiscovery = false;
+  const first = Array.from({ length: 100 }, (_, index) => String(index + 1));
+  const openPage = (offset: bigint) => offset === 0n ? { ...page(first), nextOffset: '100' } : page(['101']);
+  vi.mocked(f.runtime.listStandard).mockImplementation(async (scope, offset = 0n) => scope === 'open' ? openPage(offset) : page());
+  vi.mocked(f.runtime.privateBook!.list).mockImplementation(async (scope, offset = 0n) => scope === 'open' ? openPage(offset) : page());
+  vi.mocked(f.runtime.readStandard).mockImplementation(async id => ({ ...standard, tradeId: String(id) }) as never);
+  vi.mocked(f.runtime.privateBook!.read).mockImplementation(async id => ({ ...bookOrder, orderId: String(id) }) as never);
+  f.render(); await flush();
+  vi.mocked(f.runtime.listStandard).mockClear();
+  vi.mocked(f.runtime.privateBook!.list).mockClear();
+  vi.mocked(f.runtime.listDirect).mockClear();
+
+  f.render().refreshPublicOneOffV2Trades();
+  await flush();
+
+  expect(f.runtime.listStandard).toHaveBeenNthCalledWith(1, 'open', 0n, 100n);
+  expect(f.runtime.listStandard).toHaveBeenNthCalledWith(2, 'open', 100n, 100n);
+  expect(f.runtime.privateBook!.list).toHaveBeenNthCalledWith(1, 'open', 0n, 100n);
+  expect(f.runtime.privateBook!.list).toHaveBeenNthCalledWith(2, 'open', 100n, 100n);
+  expect(f.runtime.listStandard).toHaveBeenCalledTimes(2);
+  expect(f.runtime.privateBook!.list).toHaveBeenCalledTimes(2);
+  expect(f.runtime.listDirect).not.toHaveBeenCalled();
+  const last = f.render().activeOneOffV2Trades.filter(row => row.tradeId === 101);
+  expect(last).toHaveLength(2);
+});
+
+it('refreshes just the selected owner order while keeping its wallet index', async () => {
+  const f = fixture();
+  f.args.includePublicDiscovery = false;
+  f.render(); await flush();
+  expect(f.render().myOneOffV2Trades[0]?.status).toBe('open');
+  vi.mocked(f.runtime.listStandard).mockClear();
+  vi.mocked(f.runtime.readStandard).mockClear();
+  vi.mocked(f.runtime.readStandard).mockResolvedValueOnce({ ...standard, status: 'cancelled', revision: '2' } as never);
+  await f.render().readReferencedTrade({ chainId: CURRENT_P2P_BINDING.chainId,
+    contractAddress: CURRENT_P2P_BINDING.deployments['standard-v2'].contractAddress, orderId: '1' });
+  expect(f.runtime.readStandard).toHaveBeenCalledExactlyOnceWith('1');
+  expect(f.runtime.listStandard).not.toHaveBeenCalled();
+  expect(f.render().myOneOffV2Trades[0]?.status).toBe('cancelled');
+});
+
+it('publishes an incoming Direct order from one current read, without owner discovery', async () => {
+  const f = fixture();
+  f.args.includePublicDiscovery = false;
+  f.render(); await flush();
+  vi.mocked(f.runtime.listDirect).mockClear();
+  const offer = { tradeId: '3', maker: '0x5555555555555555555555555555555555555555', taker: owner,
+    amountMode: 'public', offerAmount: '1', requestAmount: '2', createdAt: '10', expiresAt: '0',
+    offerAsset: { assetType: 'native', token: owner }, requestAsset: { assetType: 'native', token: owner },
+    status: 'open', parentTradeId: '0', replacementTradeId: '0', replacesTradeId: '0' };
+  vi.mocked(f.runtime.readDirect).mockResolvedValueOnce(offer as never);
+  const target = { chainId: CURRENT_P2P_BINDING.chainId,
+    contractAddress: CURRENT_P2P_BINDING.deployments['direct-v2'].contractAddress, orderId: '3' };
+  await f.render().readReferencedTrade(target);
+  expect(f.runtime.readDirect).toHaveBeenCalledExactlyOnceWith('3', false);
+  expect(f.runtime.listDirect).not.toHaveBeenCalled();
+  expect(f.render().myOneOffV2Trades.some(row => row.tradeId === 3 && row.taker === owner)).toBe(true);
+});
+
 it('loads public Offers on route entry without restarting the pending My trades pass', async () => {
   const f = fixture(), ownerHeld = deferred<ReturnType<typeof page>>(), publicHeld = deferred<ReturnType<typeof page>>();
   f.args.includePublicDiscovery = false;
