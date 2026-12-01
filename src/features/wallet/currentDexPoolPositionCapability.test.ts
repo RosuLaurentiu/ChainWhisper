@@ -348,6 +348,71 @@ it('reads the remaining CW-233 claim after NFT burn without a snapshot history l
   }
 });
 
+it.each([0, 1] as const)('prepares just the selected CW-233 recovery leg %i and rechecks it before signing', async index => {
+  const scope = resolvePreparedDexScope('cheap-history');
+  const candidate = {...scope.candidate, graph: deployment.CW233_BUILD_2_GRAPH};
+  const resolveCandidate = vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  const resolveScope = vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({...scope, candidate});
+  try {
+    const f = await fixture();
+    f.state.status = 4n;
+    const positionId = 43n;
+    const marketId = candidate.pairs[4].marketId;
+    const coder = AbiCoder.defaultAbiCoder();
+    const market = BigInt(keccak256(coder.encode(['bytes32', 'uint256'], [marketId, 1n])));
+    const position = BigInt(keccak256(coder.encode(['uint256', 'uint256'], [positionId, market + 15n])));
+    const original = f.provider.send.getMockImplementation()!;
+    const paidBlock = {number: 11n, hash: word(31)};
+    const marketTokens = candidate.pairs[4].tokens;
+    const paidToken = marketTokens[index];
+    const canonical = vi.fn();
+    const remaining = 1n << BigInt(1 - index);
+    let paidBalance = 107n;
+    const wallets = vi.fn(async (block: {hash: string}) => candidate.tokens.map(([token]) => ({
+      token, balance: token === paidToken && block.hash === paidBlock.hash ? paidBalance : 100n, allowance: 0n,
+    })));
+    mocks.reader.mockReturnValue({canonical, wallets});
+    let claims = 3n;
+    f.provider.send.mockImplementation(async (method, params) => {
+      if (method === 'eth_getBlockByNumber' && params[0] === '0xa') return {number: '0xa', hash};
+      if (method === 'eth_getStorageAt' && params[1] === word(position + 12n)) return word(BigInt(owner));
+      if (method === 'eth_getStorageAt' && params[1] === word(position + 64n)) return word(params[2].blockHash === paidBlock.hash ? remaining : claims);
+      if (method === 'eth_call' && params[1].blockHash === paidBlock.hash)
+        return abi.encodeFunctionResult('poolPublicState', [{...f.state, positionRevision: 2n, context: word(51)}]);
+      return original(method, params);
+    });
+    const confirm = vi.fn(async () => true);
+    const prepared = await f.cap.prepareRecoveryClaim({positionId, expectedContext: context, tokenIndex: index, confirm});
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({positionId, token: candidate.pairs[4].tokens[index]}));
+    expect(abi.decodeFunctionData('managePoolPosition', prepared!.data).toArray()).toEqual([positionId, context, 14n + BigInt(index), '0x']);
+    expect(() => assertCurrentPoolPositionPrepared(prepared, f.signer)).not.toThrow();
+    expect(mocks.wide).not.toHaveBeenCalled();
+    await expect(prepared!.assertBeforeSend()).resolves.toBeUndefined();
+    const payout = transfer.encodeEventLog(transfer.getEvent('Transfer')!, [candidate.core, owner, [1n, 7n], [1n, 7n]]);
+    canonical.mockResolvedValue({block: paidBlock, data: prepared!.data, logs: [{address: paidToken, ...payout}]});
+    await expect(prepared!.readResult(txHash)).resolves.toMatchObject({positionId, token: paidToken, payout: 7n, recoveryClaims: [index === 1, index === 0]});
+    paidBalance = 108n;
+    await expect(prepared!.readResult(txHash)).rejects.toThrow('Pool recovery wallet accounting differs');
+    canonical.mockResolvedValue({block: paidBlock, data: prepared!.data, logs: [{address: marketTokens[1 - index], ...payout}]});
+    await expect(prepared!.readResult(txHash)).rejects.toThrow('Pool recovery token movement differs');
+    claims = remaining;
+    await expect(prepared!.assertBeforeSend()).rejects.toThrow('Selected Pool recovery claim is unavailable');
+    expect(f.provider.getLogs).not.toHaveBeenCalled();
+  } finally {
+    resolveScope.mockRestore();
+    resolveCandidate.mockRestore();
+  }
+});
+
+it('keeps individual Pool recovery claims unavailable on the selected Build 13 graph', async () => {
+  const f = await fixture();
+  const confirm = vi.fn(async () => true);
+  await expect(f.cap.prepareRecoveryClaim({positionId: 43n, expectedContext: context, tokenIndex: 0, confirm}))
+    .rejects.toThrow('Unsupported Pool recovery action');
+  expect(f.provider.send).not.toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
+});
+
 describe('active snapshot final signing baseline',()=>{
   afterEach(()=>vi.unstubAllGlobals());
   it('defers the full post-review snapshot baseline to the final signing check',async()=>{
