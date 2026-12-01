@@ -17,6 +17,7 @@ type TradeTerminalOpenPanelProps = {
   onOpenDesk: () => void;
   onCreateOffer: () => void;
   persistentOffers?: boolean;
+  showOfferSelectionHint: boolean;
   tradeDirection?: 'buy' | 'sell';
   tradeDirectionEnabled?: Record<'buy' | 'sell', boolean>;
   onTradeDirectionChange?: (direction: 'buy' | 'sell') => void;
@@ -59,18 +60,19 @@ export function TradeTerminalOpenPanel({
   onOpenDesk,
   onCreateOffer,
   persistentOffers = false,
+  showOfferSelectionHint,
   tradeDirection,
   tradeDirectionEnabled,
   onTradeDirectionChange
 }: TradeTerminalOpenPanelProps) {
   return (
     <div className="p2p-terminal-open-panel">
-      <div className="p2p-terminal-open-copy">
+      {!persistentOffers || showOfferSelectionHint ? <div className="p2p-terminal-open-copy">
         <strong>{persistentOffers ? 'Select an offer' : 'Paste a shared offer link'}</strong>
         <p>{persistentOffers
             ? 'Choose from the list to review its terms.'
             : 'Use an offer link, code or ID.'}</p>
-      </div>
+      </div> : null}
       {persistentOffers && tradeDirection && tradeDirectionEnabled ? (
         <AppTabList
           className="p2p-swap-side-switch p2p-terminal-direction-switch"

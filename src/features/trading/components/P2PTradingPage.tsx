@@ -3058,6 +3058,7 @@ export default function P2PTradingPage({
                 navigateTradeView('/otc/limit');
               }}
               persistentOffers={offersTerminalEmpty}
+              showOfferSelectionHint={filteredOfferQuoteCandidates.length > 0}
               tradeDirection={offersTerminalEmpty
                 ? resolveDisplayedTradeActionSide(swapActionMode, swapPriceDisplayInverted)
                 : undefined}
