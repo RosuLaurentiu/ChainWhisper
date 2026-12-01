@@ -14,7 +14,7 @@ import { resolveBrowserWalletPrivacyState } from '../../../lib/walletSession';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
 import { resolvePreparedDexScope } from '../../../lib/currentDexPreparedScope';
 import type { issueCurrentDexPoolPositionCapability } from '../../wallet/currentDexPoolPositionCapability';
-import type { CurrentPoolOwnerAction } from '../../../lib/currentDexPoolPosition';
+import { currentPoolClaimActions, isCurrentPoolClaimAction, usesClosedPoolRecoveryLayout, type CurrentPoolOwnerAction } from '../../../lib/currentDexPoolPosition';
 import { assertCurrentPoolPositionNativeAdmission } from '../../../lib/currentDexPoolPositionSubmission';
 import { usesPackedPoolInputs } from '../../../lib/currentDexPoolFunding';
 import { assertCurrentAppPoolAuthority } from '../../../lib/currentDexC1SwapPolicy';
@@ -202,18 +202,30 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
   };
   const action=async(action:CurrentPoolOwnerAction)=>{
     if(!connected||inFlight.current||busy||blocked||savedActionPending||!current||!snapshot||topUpOpen)return;
+    const claim=isCurrentPoolClaimAction(action);
+    const tokenIndex=action==='claim-token1'?1:0;
+    if(claim&&(!privacyReady||!usesClosedPoolRecoveryLayout(candidate.graph)||!snapshot.value.recoveryClaims?.[tokenIndex]||selectedReview))return;
     const captured=scope.current,terms=actionTerms.current,before=snapshot.value;inFlight.current = true; setBusy(true);
     try{
       if(preparedCandidate){assertCurrentPoolPositionNativeAdmission(candidate,action,false,action==='withdraw'&&exitCandidate?'withdrawal':undefined);
         if(candidateKey!=='cheap-history')assertCurrentAppPoolAuthority(candidate.graph,{owner:context.owner!,action,positionId:before.positionId,...(action==='transfer'?{recipient}:{})});
-        if(action!=='close'&&!(exitCandidate&&['withdraw','transfer','activate','resume'].includes(action)))throw new Error('This prepared Pool action is awaiting integration.');}
+        if(!claim&&action!=='close'&&!(exitCandidate&&['withdraw','transfer','activate','resume'].includes(action)))throw new Error('This prepared Pool action is awaiting integration.');}
       if(exitCandidate&&action==='withdraw'&&!validExitPreview)throw new Error('Check a private preview for this position and withdrawal percentage first.');
       const minimums=action==='close'||action==='withdraw'?(preparedCandidate&&before.poolTokens?
           [parseDexCandidateTokenAmount(candidate,before.poolTokens[0],minimum0,'Minimum payout'),parseDexCandidateTokenAmount(candidate,before.poolTokens[1],minimum1,'Minimum payout')]as const:
           [parseCurrentDexTokenAmount(minimum0,'Minimum payout'),parseCurrentDexTokenAmount(minimum1,'Minimum payout')]as const):undefined;
       const fraction=action==='withdraw'?currentPoolWithdrawalFraction(percentage):undefined;
       const capability=preparedCandidate?await getPositions!(BigInt(candidate.chainId),{candidate:preparedScope!.key}):await getPositions!(BigInt(candidate.chainId));assertScope(captured);
-      const prepared=await capability.prepareAction({positionId:before.positionId,expectedContext:before.context,action,fraction,minimums,
+      const prepared=claim?await capability.prepareRecoveryClaim({positionId:before.positionId,expectedContext:before.context,tokenIndex,
+        confirm:async({token})=>{
+          assertScope(captured);
+          if(token.toLowerCase()!==before.poolTokens?.[tokenIndex]?.toLowerCase())throw new Error('The selected recovery token changed. Refresh this position.');
+          const label=labels[tokenIndex];
+          const accepted=await requestConfirmation({title:`Claim ${label}`,primaryLabel:'Claim token',fundingMoves:[],stats:[],
+            summaryRows:[{label:'Position',value:`#${before.positionId}`},{label:'Token',value:label}],
+            message:'This transaction claims the selected token from the closed position into your connected wallet.'});
+          assertScope(captured);return accepted;
+        }}):await capability.prepareAction({positionId:before.positionId,expectedContext:before.context,action,fraction,minimums,
         ...(action==='transfer'?{recipient}:{}),
         ...(preparedCandidate&&producerHash.trim()?{producerHash:producerHash.trim()}:{}),
         confirm:async review=>{
@@ -238,13 +250,15 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const sent=await sender.submitPoolPositionAction(prepared);
       assertScope(captured);
       setPending({recover:sent.recover,scope:captured});setTransactionHash(sent.transactionHash);setMessage('Position action submitted. Check its authenticated result before another action.');
-      if(action==='close'&&preparedCandidate){
-        setMessage('Close submitted. Checking confirmation.');
+      if((action==='close'&&preparedCandidate)||claim){
+        setMessage(claim?'Claim submitted. Checking confirmation.':'Close submitted. Checking confirmation.');
         const mined=await sender.waitForCurrentCheapReceipt(sent.transactionHash);assertScope(captured);
-        if(!mined){setMessage('Close confirmation is pending. Check position status.');return;}
-        const metadata=await capability.readPosition(before.positionId,{metadataOnly:true});assertScope(captured);
-        if(metadata.status===4n){
-          setSnapshot({value:metadata,scope:captured});setOwnedRefresh(sent.transactionHash);setProducerHash('');
+        if(!mined){setMessage(claim?'Claim confirmation is pending. Check position status.':'Close confirmation is pending. Check position status.');return;}
+        if(!claim){
+          const metadata=await capability.readPosition(before.positionId,{metadataOnly:true});assertScope(captured);
+          if(metadata.status===4n){
+            setSnapshot({value:metadata,scope:captured});setOwnedRefresh(sent.transactionHash);setProducerHash('');
+          }
         }
         const result=await sent.recover();assertScope(captured);
         if(!acceptPrivateResult(result,captured))setMessage('Check position status to finish verifying the transaction.');
@@ -262,6 +276,11 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       setMessage('Private withdrawal preview verified. Review both payouts and minimums before withdrawal. No tokens have moved.');return true;
     }
     setExitPreview(null);
+    if('status' in result&&result.status==='recovery-claim-verified'){
+      const label=readCurrentDexDisplay(candidate).tokens.find(item=>item.address.toLowerCase()===result.token.toLowerCase())?.label??'Token';
+      setProducerHash('');setOwnedRefresh(result.transactionHash);
+      setMessage(`${label} claim verified. Received ${formatDexCandidateTokenAmount(candidate,result.token,result.payout)} ${label}.`);return true;
+    }
     if(result.action==='transfer'||result.action==='activate'||result.action==='resume'){
       setOwnedRefresh(result.transactionHash);setProducerHash(result.action==='transfer'?'':result.transactionHash);
       setMessage(result.action==='transfer'?'Position transferred. The recipient must activate privacy, then resume.':
@@ -318,6 +337,12 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const result=latestHash&&latestHash.toLowerCase()!==hash.toLowerCase()
         ?await capability.verifySupersededPlainSnapshot(positionId,hash,latestHash):await capability.verifyPlainSnapshot(positionId,hash);
       assertScope(captured);return result;}:undefined;
+  const claimVerifier=(captured:object)=>privacyReady&&getPositions&&usesClosedPoolRecoveryLayout(candidate.graph)?
+    async(request:Parameters<Capability['verifyRecoveryClaim']>[0],hash:string)=>{
+      assertScope(captured);
+      const capability=await getPositions(BigInt(candidate.chainId),{candidate:candidateKey});assertScope(captured);
+      const result=await capability.verifyRecoveryClaim(request,hash);assertScope(captured);return result;
+    }:undefined;
   const topUpReview=(captured:object)=>async(facts:{positionId:bigint;fundingHash:string;snapshotHash:string;shares:bigint;totalShares:bigint})=>{
     assertScope(captured);
     const confirmed=await requestConfirmation({
@@ -358,7 +383,9 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       const sender=await getSender(BigInt(candidate.chainId),preparedCandidate?{candidate:preparedScope!.key}:undefined);assertScope(captured);
       if(!snapshotHeld&&!ownerHeld&&preparedCandidate){const result=await sender.recoverCurrentPreparedPoolPositionResult();assertScope(captured);if(acceptPrivateResult(result,captured))return;}
       const verifySnapshot=snapshotVerifier(captured),reviewTopUpHold=topUpReview(captured);
-      const observed=await sender.recoverPendingPoolPositionAttempt(verifySnapshot,reviewTopUpHold);assertScope(captured);
+      const verifyClaim=claimVerifier(captured);
+      const observed=await (verifyClaim?sender.recoverPendingPoolPositionAttempt(verifySnapshot,reviewTopUpHold,verifyClaim):
+        sender.recoverPendingPoolPositionAttempt(verifySnapshot,reviewTopUpHold));assertScope(captured);
       if(observed?.status==='released-unsent'){setPending(null);setBlocked(hasCurrentDexPendingAction(recordScope));setMessage(CURRENT_UNSENT_RELEASED_MESSAGE);return;}
       // CW-140.02: the mined top-up moved to its position's review list; the rest of the DEX is free again.
       if(observed?.status==='moved-to-position-review'){
@@ -374,6 +401,9 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
       if(observed&&'action'in observed){if(acceptPrivateResult(observed,captured))return;}
       if(!observed){setBlocked(false);setMessage('No pending position attempt was found.');return;}
       if('transactionHash' in observed&&observed.transactionHash)setTransactionHash(observed.transactionHash);
+      if(observed.status==='awaiting-private-verification'){
+        setBlocked(true);setMessage(privacyReady?'Claim mined. Its private accounting is still pending.':'Unlock privacy to verify the mined claim.');return;
+      }
       if(observed.status==='manual-reconciliation-required'&&'verificationBlocked' in observed&&observed.verificationBlocked){
         setBlocked(true);setMessage(`Private accounting needs manual reconciliation before a new deposit. ${currentPoolVerificationMessage(saved?.verificationFailure)}`);return;
       }
@@ -426,6 +456,7 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
   const tokens=preparedCandidate&&value&&'poolTokens'in value?value.poolTokens as readonly string[]:null;
   const labels=tokens?tokens.map(token=>readCurrentDexDisplay(candidate).tokens.find(item=>item.address===token)?.label??'Unknown token'):CURRENT_DEX_POOL_LABELS;
   const recoveryClaims = value?.recoveryClaims;
+  const closedRecovery = usesClosedPoolRecoveryLayout(candidate.graph) ? recoveryClaims : undefined;
   const pendingRecovery = recoveryClaims ? labels.filter((_label, index) => recoveryClaims[index]) : [];
   const closedAmountLabel = recoveryClaims && (pendingRecovery.length>0 || !snapshot?.closePayoutVerified) ? 'closing snapshot' : 'paid out';
   const format=(amount:bigint,index:number)=>tokens?formatDexCandidateTokenAmount(candidate,tokens[index],amount):formatCurrentDexTokenAmount(amount);
@@ -453,21 +484,24 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
     {poolFundingPending&&!topUpOpen?<p className="dex-owner-progress" role="note">A saved liquidity attempt needs a status check. For a top-up, select its position and open Add liquidity. For a new position, return to the pool creation form.</p>:
       (blocked||savedActionPending)&&!topUpOpen?<p role="note">{value?.status===4n?'Position closed. Use Check position status to reconcile the outstanding transaction before another verification request.':independentRefresh?'The old verification hold remains. You may review a new paid private refresh; spending actions stay locked. The old transaction will not be resent.':'A transaction is pending or needs verification. Actions remain locked. Do not resend.'}</p>:null}
     {!id?<p className="dex-owner-selection-empty">Select a position to see its details.</p>:null}
-    {signedSnapshot&&(!ownedDiscovery||id)?<>{!ownedDiscovery?<p>{preparedCandidate?'Use an owned claim NFT and its confirmed funding or snapshot transaction. Private reads require its current owner proof.':'Use the new NFT ID from Add liquidity. Only that admitted claim can refresh or exit in this trial.'}</p>:null}
+    {signedSnapshot&&(!ownedDiscovery||id)&&!closedRecovery?<>{!ownedDiscovery?<p>{preparedCandidate?'Use an owned claim NFT and its confirmed funding or snapshot transaction. Private reads require its current owner proof.':'Use the new NFT ID from Add liquidity. Only that admitted claim can refresh or exit in this trial.'}</p>:null}
       <AppTooltip text="Refresh private amounts"><button type="button" className="dex-owner-private-refresh" data-compact={value?.amounts&&value.status===1n?'':undefined} disabled={!connected||busy||(blocked||savedActionPending)&&!independentRefresh||topUpOpen||!id||(current&&(snapshot?.value.status===3n||snapshot?.value.status===4n&&!!snapshot.value.amounts))} onClick={()=>{void produceSnapshot();}}>
         <RefreshCw size={16} aria-hidden="true"/><span>{current&&snapshot?.value.status===4n?'Review closed-claim verification':exitCandidate&&current&&snapshot?.value.status===1n&&!snapshot.value.amounts?'Review private amount verification':'Refresh this position'}</span></button></AppTooltip></>:null}
     {value?<aside className="dex-v2-strategy-preview dex-owner-summary" aria-label="Owner private liquidity claim">
       {topUpOpen&&value.amounts?<p>Amounts from the last verified snapshot</p>:null}
       <dl>{tokens?<div className="sr-only"><dt>Token pair</dt><dd>{labels[0]} / {labels[1]}</dd></div>:null}
         <div className="sr-only"><dt>Status</dt><dd>{['None','Active','Paused','Awaiting privacy activation','Closed'][Number(value.status)]}</dd></div>
-        {value.status===4n?<div><dt>Private verification</dt><dd>{!value.amounts?'Closed-claim snapshot pending':snapshot?.closePayoutVerified?'Payout and zero remaining shares verified':'Closed snapshot verified. Original payout not independently verified in this session.'}</dd></div>:null}
+        {value.status===4n&&!closedRecovery?<div><dt>Private verification</dt><dd>{!value.amounts?'Closed-claim snapshot pending':snapshot?.closePayoutVerified?'Payout and zero remaining shares verified':'Closed snapshot verified. Original payout not independently verified in this session.'}</dd></div>:null}
         {pendingRecovery.length>0?<div><dt>Pending recovery</dt><dd>{pendingRecovery.join(' and ')}</dd></div>:null}
         {value.amounts?<><div className={tokens?'sr-only':undefined}><dt>Pool spread</dt><dd>{CURRENT_POOL_SPREADS[Number(value.amounts.classId)]}%</dd></div>
           <div><dt>Private shares</dt><dd>{value.amounts.shares.toString()}</dd></div>
           <div className="dex-owner-amount"><dt>{labels[0]} {value.status===4n?closedAmountLabel:'entitlement'}</dt><dd>{format(value.amounts.amount0,0)}</dd></div><div className="dex-owner-amount"><dt>{labels[1]} {value.status===4n?closedAmountLabel:'entitlement'}</dt><dd>{format(value.amounts.amount1,1)}</dd></div>
           {/* CW-185: the rate is one short fact. Its limits are in the hint of the information button. */}
           {rate!==null?<div className="dex-owner-rate"><dt>Pool rate</dt><dd>≈ {rate.replace(' (rounded down)','')}<AppTooltip text={POOL_RATE_HINT}><button type="button" className="dex-owner-info" aria-label="About the Pool rate"><Info size={14} aria-hidden="true"/></button></AppTooltip></dd></div>:null}
-          </>:null}</dl>{!value.amounts?<p>{pending?.scope===scope.current&&pending.snapshot?'The submitted snapshot is pending verification. Do not request another.':value.status===4n?'Private verification is pending. A separate paid snapshot checks the closed claim and zero remaining shares. It does not withdraw funds again.':value.status===3n?'Activate claim privacy to continue.':'Private amounts are unavailable. Review a paid private refresh to verify them.'}</p>:null}</aside>:null}
+          </>:null}</dl>{closedRecovery?
+          pendingRecovery.length?currentPoolClaimActions.map((claimAction,index)=>closedRecovery[index]&&<button key={claimAction} type="button"
+            disabled={!connected||!privacyReady||busy||blocked||savedActionPending||topUpOpen||!!selectedReview} onClick={()=>{void action(claimAction);}}>Claim {labels[index]}</button>):<p>No token claims pending.</p>:
+          !value.amounts?<p>{pending?.scope===scope.current&&pending.snapshot?'The submitted snapshot is pending verification. Do not request another.':value.status===4n?'Private verification is pending. A separate paid snapshot checks the closed claim and zero remaining shares. It does not withdraw funds again.':value.status===3n?'Activate claim privacy to continue.':'Private amounts are unavailable. Review a paid private refresh to verify them.'}</p>:null}</aside>:null}
     {value&&preparedCandidate&&!exitCandidate?<p>{
       'Partial withdrawal and transfer integration is incomplete.'} Close and top-up require exact accounting checks and a separate paid snapshot.</p>:null}
     {value&&preparedCandidate&&value.status===1n&&value.amounts&&producerHash&&value.poolTokens&&sharedWalletSession?<details className="dex-owner-action" name="pool-owner-actions" open={topUpOpen||undefined}><summary>Add liquidity</summary><CurrentPreparedPoolTopUpWorkspace

@@ -1,10 +1,12 @@
 
-import { toBeHex, Interface } from '@coti-io/coti-ethers';
+import { toBeHex, Interface, keccak256 } from '@coti-io/coti-ethers';
 import { POOL_EXIT_PREVIEW_ABI } from './currentDexPoolExitPreview';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCurrentPoolPositionSubmissionAdapter, assertCurrentPoolPositionNativeAdmission } from './currentDexPoolPositionSubmission';
 import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi } from './currentDexPoolPosition';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as c, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
+import * as deployment from './dexV2Deployment';
+import * as preparedScope from './currentDexPreparedScope';
 import { CURRENT_DEX_PENDING_ATTEMPT_KEY as key, CURRENT_POOL_REFRESH_ATTEMPT_KEY } from './currentDexPendingAttempt';
 import { CurrentPoolProofMismatch } from './currentDexPoolProofError';
 import { currentPoolSnapshotAbi } from './currentDexPoolPosition';
@@ -33,6 +35,8 @@ vi.mock('../features/wallet/currentDexPoolPositionCapability',()=>({assertCurren
   if(brands.get(value)!==signer)throw new Error('Unverified snapshot result');
 },assertVerifiedSupersededPoolSnapshot:(value:object,signer:object)=>{
   if(brands.get(value)!==signer)throw new Error('Unverified recovery result');
+},assertVerifiedCurrentPoolRecoveryClaim:(value:object,signer:object)=>{
+  if(brands.get(value)!==signer)throw new Error('Unverified claim result');
 }}));
 vi.mock('../features/wallet/currentDexPoolFundingCapability',()=>({assertCurrentPoolFundingPrepared:(value:object,signer:object)=>{
   if(brands.get(value)!==signer)throw new Error('Wrong top-up owner session');
@@ -76,6 +80,72 @@ function fixture(selectedOwner=owner){
 // Only local sender-mechanics tests may bypass the connected-App hold.
 // The real hold stays active in admission-boundary tests and by default.
 function allowLocalTechnicalSubmission(){localSubmissionAuthority.allowed=true;}
+
+it.each(['verified', 'missing', 'forged', 'changed-call'] as const)('checks a reloaded CW-233 claim without another send: %s', async fault => {
+  const f = fixture();
+  const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
+  vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({key: 'cheap-history', candidate});
+  const data = abi.encodeFunctionData('managePoolPosition', [8n, context, 15n, '0x']);
+  const record = JSON.stringify({version: 1, chainId: String(chainId), graph: `0x${candidate.graph}`, core: candidate.core,
+    owner, phase: 'pool-owner', nonce: 4, callHash: keccak256(data), txHash});
+  f.storage.set(key, record);
+  f.receipt.logs = [];
+  f.transport.readTransaction.mockResolvedValue({chainId, from: owner, to: candidate.core, value: 0n, nonce: 4,
+    gasLimit: 5_000_000n, data, hash: txHash, blockNumber: 10, blockHash: hash});
+  const signer = {}, adapter = f.make(signer);
+  const result = {positionId: 8n, action: 'claim-token1', tokenIndex: 1, transactionHash: txHash, block: {number: 10n, hash},
+    snapshot: {chainId, owner, core: candidate.core, graph: candidate.graph, packageSha256: candidate.packageSha256},
+    data: fault === 'changed-call' ? '0x' : data};
+  if (fault !== 'forged') brands.set(result, signer);
+  const verify = vi.fn(async () => result);
+  const check = () => adapter.recoverPendingPoolPositionAttempt(undefined, undefined, fault === 'missing' ? undefined : verify as never);
+  if (fault === 'verified') {
+    await expect(check()).resolves.toBe(result);
+    expect(verify).toHaveBeenCalledWith({positionId: 8n, expectedContext: context, tokenIndex: 1}, txHash);
+    expect(f.storage.has(key)).toBe(false);
+  } else {
+    if (fault === 'missing') await expect(check()).resolves.toMatchObject({status: 'awaiting-private-verification', transactionHash: txHash});
+    else await expect(check()).rejects.toThrow(fault === 'forged' ? 'Unverified claim result' : 'differs from the saved action');
+    expect(f.storage.get(key)).toBe(record);
+  }
+  expect(f.transport.send).not.toHaveBeenCalled();
+});
+
+it('requires the selected successor and connected browser signer for a single claim send', async () => {
+  const f = fixture();
+  const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
+  vi.resetModules();
+  vi.doMock('./selectedCurrentDexCandidate', () => ({STAGED_SHARED_HISTORY_DEX_CANDIDATE: candidate}));
+  vi.doMock('./currentDexC1SwapPolicy', async original => await original<typeof import('./currentDexC1SwapPolicy')>());
+  try {
+    const {createCurrentPoolPositionSubmissionAdapter: make} = await import('./currentDexPoolPositionSubmission');
+    const adapter = make({signer: f.signer, ownerAddress: owner, chainId, transport: f.transport as never,
+      attest: async () => {}, now: () => 100n});
+    const data = abi.encodeFunctionData('managePoolPosition', [8n, context, 14n, '0x']);
+    Object.assign(f.prepared, {graph: candidate.graph, action: 'claim-token0', tokenIndex: 0, token: candidate.pairs[0].tokens[0], data});
+    f.receipt.logs = [];
+    f.prepared.readResult.mockResolvedValue({...f.result, action: 'claim-token0'});
+    await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('signing hold');
+    expect(f.transport.send).not.toHaveBeenCalled();
+    browserContexts.set(f.signer, {owner});
+    f.storage.set(currentDexNormalUseReloadKey({owner, graph: candidate.graph, chainId}), JSON.stringify({
+      budget: {version: 2, owner, candidateGraph: candidate.graph, start: '1', committedWei: '0', activeSwap: null, charges: []}, authentication: hash,
+    }));
+    Object.assign(f.transport, {admitOwnerRecord: vi.fn(async () => {})});
+    const sent = await adapter.submitPoolPositionAction(f.prepared as never);
+    expect(f.transport.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({data, gasLimit: 5_000_000n, nonce: 4}), expect.any(Function));
+    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({phase: 'pool-owner', graph: `0x${candidate.graph}`, callHash: keccak256(data), txHash});
+    await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('pending');
+    await expect(sent.recover()).resolves.toMatchObject({action: 'claim-token0'});
+    expect(f.transport.send).toHaveBeenCalledOnce();
+    expect(f.storage.has(key)).toBe(false);
+  } finally {
+    vi.doUnmock('./currentDexC1SwapPolicy');
+    vi.doUnmock('./selectedCurrentDexCandidate');
+    vi.resetModules();
+  }
+});
 
 // Synthetic sender wiring only. The real prepared admission remains held.
 function preparedFixture(candidateKey:CurrentCheapDexCandidateKey='cheap-history',selectedOwner=owner){

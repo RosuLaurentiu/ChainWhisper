@@ -69,16 +69,23 @@ export const checkCurrentPoolPositionValues = (values: bigint[]) => {
   }
   return Object.freeze({ amount0: values[0], amount1: values[1], shares: values[2], totalShares: values[3], classId: values[9] });
 };
-export type CurrentPoolOwnerAction = 'withdraw' | 'close' | 'activate' | 'resume' | 'transfer';
+export const currentPoolClaimActions = ['claim-token0', 'claim-token1'] as const;
+export type CurrentPoolClaimAction = typeof currentPoolClaimActions[number];
+export const isCurrentPoolClaimAction = (action: string): action is CurrentPoolClaimAction =>
+  action === currentPoolClaimActions[0] || action === currentPoolClaimActions[1];
+export type CurrentPoolOwnerAction = 'withdraw' | 'close' | 'activate' | 'resume' | 'transfer' | CurrentPoolClaimAction;
 // Frozen 04ea/c7a EOA trial: app-owner-proof/ROOT_NATIVE_CHECKPOINT.md.
 // These diagnostic limits are not measured gas or production certification.
 export const currentPoolOwnerGasCap = (action: CurrentPoolOwnerAction) => {
   const limits = { withdraw: 100_000_000n, transfer: 10_000_000n,
-    activate: CURRENT_POOL_OWNER_GAS_CAP, resume: CURRENT_POOL_OWNER_GAS_CAP, close: CURRENT_POOL_OWNER_GAS_CAP };
+    activate: CURRENT_POOL_OWNER_GAS_CAP, resume: CURRENT_POOL_OWNER_GAS_CAP, close: CURRENT_POOL_OWNER_GAS_CAP,
+    'claim-token0': 5_000_000n, 'claim-token1': 5_000_000n };
   if (!Object.prototype.hasOwnProperty.call(limits, action)) throw new Error('Unknown Pool owner action.');
   return limits[action];
 };
-export const currentPoolActionId = (action: Exclude<CurrentPoolOwnerAction, 'transfer'>) => ({ withdraw: 1n, close: 7n, activate: 6n, resume: 5n })[action];
+export const currentPoolActionId = (action: Exclude<CurrentPoolOwnerAction, 'transfer'>) => ({
+  withdraw: 1n, close: 7n, activate: 6n, resume: 5n, 'claim-token0': 14n, 'claim-token1': 15n,
+})[action];
 export const decodeCurrentPoolNftTransfer = (logs: readonly {address:string;topics:readonly string[];data:string}[],
   nft: string, from: string, to: string, id: bigint) => {
   const matches = logs.filter(log => log.address.toLowerCase() === nft.toLowerCase() &&

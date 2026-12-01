@@ -5,6 +5,8 @@ import CurrentPoolPositionsWorkspace from './CurrentPoolPositionsWorkspace';
 import CurrentPreparedPoolTopUpWorkspace from './CurrentPreparedPoolTopUpWorkspace';
 import CurrentOwnedPoolPositions from './CurrentOwnedPoolPositions';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
+import * as deployment from '../../../lib/dexV2Deployment';
+import * as preparedScope from '../../../lib/currentDexPreparedScope';
 import { readCurrentDexDisplay } from '../../../lib/currentDexDisplay';
 import { CURRENT_DEX_PENDING_ATTEMPT_KEY, CURRENT_POOL_REFRESH_ATTEMPT_KEY } from '../../../lib/currentDexPendingAttempt';
 import { keccak256 } from '@coti-io/coti-ethers';
@@ -56,7 +58,36 @@ function fixture(pairIndex=0){
   const load=async()=>{button('Load private position').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));};
   return{props,render,button,load,value,pair,getPositions,getSender,request,readPosition,prepareSnapshot,prepareAction,prepareExitPreview,restoreExitPreview,store};
 }
-afterEach(()=>{hooks.states=[];hooks.refs=[];hooks.allowNative=false;vi.clearAllMocks();vi.unstubAllGlobals();});
+afterEach(()=>{hooks.states=[];hooks.refs=[];hooks.allowNative=false;vi.clearAllMocks();vi.restoreAllMocks();vi.unstubAllGlobals();});
+
+it('offers only the remaining CW-233 claim and submits it after owner review', async () => {
+  const successor = {...candidate, graph: deployment.CW233_BUILD_2_GRAPH};
+  vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(successor);
+  vi.spyOn(deployment, 'currentCheapDexCandidateKey').mockReturnValue(key);
+  vi.spyOn(preparedScope, 'resolvePreparedDexScope').mockReturnValue({key, candidate: successor});
+  const f = fixture();
+  hooks.allowNative = true;
+  Object.assign(f.props.sharedWalletSession!, {sessionOnboardInfo: {[owner]: {aesKey: 'fixture-only'}}, walletAesHealthByAddress: {}});
+  const closed = {...f.value, status: 4n, amounts: null, recoveryClaims: [false, true]};
+  f.readPosition.mockResolvedValue(closed as never);
+  const prepared = {action: 'claim-token1'};
+  const prepareRecoveryClaim = vi.fn(async request => await request.confirm({token: f.pair.tokens[1].address}) ? prepared : null);
+  const cap = {...await f.getPositions(), prepareRecoveryClaim};
+  f.getPositions.mockResolvedValue(cap);
+  const recover = vi.fn(async () => ({status: 'recovery-claim-verified', action: 'claim-token1', positionId: f.value.positionId,
+    token: f.pair.tokens[1].address, tokenIndex: 1, payout: 2n, transactionHash: hash, snapshot: {...closed, recoveryClaims: [false, false]}}));
+  const submitPoolPositionAction = vi.fn(async () => ({transactionHash: hash, recover}));
+  f.getSender.mockResolvedValue({submitPoolPositionAction, waitForCurrentCheapReceipt: vi.fn(async () => true)});
+  await f.load();
+  expect(f.button(`Claim ${f.pair.tokens[0].label}`)).toBeUndefined();
+  f.button(`Claim ${f.pair.tokens[1].label}`).props.onClick!();
+  await vi.waitFor(() => expect(hooks.states[5]).toBe(false));
+  expect(prepareRecoveryClaim).toHaveBeenCalledWith(expect.objectContaining({positionId: f.value.positionId, expectedContext: hash, tokenIndex: 1}));
+  expect(submitPoolPositionAction).toHaveBeenCalledExactlyOnceWith(prepared);
+  expect(recover).toHaveBeenCalledOnce();
+  expect(text(f.render())).toContain(`${f.pair.tokens[1].label} claim verified`);
+  expect(f.button(`Claim ${f.pair.tokens[1].label}`)).toBeUndefined();
+});
 
 describe('prepared Positions owner snapshot view',()=>{
   if(usesTransactionScopedPoolSnapshots(candidate))it.each(['success','owner-change'] as const)('recovers the saved initial-claim refresh without another wallet action: %s',async outcome=>{

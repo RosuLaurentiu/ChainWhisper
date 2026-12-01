@@ -5,7 +5,7 @@ import { isCurrentDexBrowserSigner, assertCurrentDexBrowserWindow } from './curr
 import { assertCurrentNativeSwapIntent, currentNativeSwapCheckpoint, validateCurrentNativeSwapCheckpoint, hasCurrentNativeSigningBudget } from './currentDexNativeSwapPolicy';
 import { assertCurrentD06AppAuthority, assertCurrentAppInitialClaimAuthority, assertCurrentAppSharedFundingAuthority, assertCurrentAppLimitAuthority, assertCurrentAppPoolAuthority, assertCurrentAppPoolAllowanceCleanupAuthority, hasCurrentHistoryReplacementProof, hasCurrentHistoryFastProof } from './currentDexC1SwapPolicy';
 import { assertCurrentPoolFundingPrepared, type CurrentPoolPreparedPreview, type CurrentPoolPreparedFunding, type CurrentPoolPreparedTopUpPreview, type CurrentPoolPreparedTopUpFunding } from '../features/wallet/currentDexPoolFundingCapability';
-import { assertCurrentPoolPositionPrepared, type CurrentPoolPreparedPositionAction, type CurrentPoolPreparedSnapshot, type CurrentPoolPreparedExitPreview } from '../features/wallet/currentDexPoolPositionCapability';
+import { assertCurrentPoolPositionPrepared, type CurrentPoolPreparedPositionAction, type CurrentPoolPreparedSnapshot, type CurrentPoolPreparedExitPreview, type CurrentPoolPreparedRecoveryClaim } from '../features/wallet/currentDexPoolPositionCapability';
 import { assertCurrentSharedPoolApprovalPrepared, type CurrentSharedPoolApprovalPrepared } from './currentSharedDexTokenFunding';
 import { currentPoolOwnerGasCap } from './currentDexPoolPosition';
 import { assertCurrentLimitPrepared, type CurrentLimitPrepared, type CurrentLimitPreparedSnapshot, type CurrentLimitPreparedOwner, type CurrentLimitFundingReview } from '../features/wallet/currentDexLimitCapability';
@@ -108,7 +108,7 @@ export type CurrentNativeResources = Readonly<{ owner: string; chainId: bigint; 
   latestNonce: number; pendingNonce: number; gasPrice: bigint; baseFeePerGas: bigint; balance: bigint; code: string }>;
 type CurrentAppPoolSigning = Readonly<{ signer: object }> & (
   { kind: 'funding'; prepared: CurrentPoolPreparedPreview | CurrentPoolPreparedFunding | CurrentPoolPreparedTopUpPreview | CurrentPoolPreparedTopUpFunding } |
-  { kind: 'position'; prepared: CurrentPoolPreparedPositionAction | CurrentPoolPreparedSnapshot | CurrentPoolPreparedExitPreview } |
+  { kind: 'position'; prepared: CurrentPoolPreparedPositionAction | CurrentPoolPreparedSnapshot | CurrentPoolPreparedExitPreview | CurrentPoolPreparedRecoveryClaim } |
   { kind: 'approval'; prepared: CurrentSharedPoolApprovalPrepared });
 export type CurrentTransport = CurrentDexSubmissionTransport & Readonly<{ readHead(): Promise<CurrentHead>;
   readNonce(): Promise<number>;

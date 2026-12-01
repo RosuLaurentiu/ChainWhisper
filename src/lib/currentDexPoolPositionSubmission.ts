@@ -1,5 +1,5 @@
 import { getAddress, keccak256 } from '@coti-io/coti-ethers';
-import { assertCurrentPoolPositionPrepared, assertVerifiedCurrentPoolSnapshot, assertVerifiedSupersededPoolSnapshot, type CurrentPoolPreparedPositionAction, type CurrentPoolPreparedSnapshot, type CurrentPoolPreparedExitPreview, type issueCurrentDexPoolPositionCapability } from '../features/wallet/currentDexPoolPositionCapability';
+import { assertCurrentPoolPositionPrepared, assertVerifiedCurrentPoolSnapshot, assertVerifiedSupersededPoolSnapshot, assertVerifiedCurrentPoolRecoveryClaim, type CurrentPoolPreparedPositionAction, type CurrentPoolPreparedSnapshot, type CurrentPoolPreparedExitPreview, type CurrentPoolPreparedRecoveryClaim, type issueCurrentDexPoolPositionCapability } from '../features/wallet/currentDexPoolPositionCapability';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as currentCandidate } from './selectedCurrentDexCandidate';
 import { decodePoolExitPreviewEvent } from './currentDexPoolExitPreview';
 import { type CurrentTransport } from './currentDexSendBoundary';
@@ -10,7 +10,7 @@ import { resolveCurrentCheapDexCandidate, rejectUnprovenNativeAdmission, STAGED_
 import { assertCurrentAppPoolAuthority } from './currentDexC1SwapPolicy';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi, currentPoolOwnerGasCap, currentPoolSnapshotAbi,
-  decodeCurrentPoolNftTransfer, type CurrentPoolOwnerAction } from './currentDexPoolPosition';
+  currentPoolActionId, isCurrentPoolClaimAction, usesClosedPoolRecoveryLayout, decodeCurrentPoolNftTransfer, type CurrentPoolOwnerAction } from './currentDexPoolPosition';
 import { isKnownCurrentPoolProofMismatch, CurrentPoolProofMismatch, isReviewableTopUpFailure } from './currentDexPoolProofError';
 import { addCurrentPositionReview, readCurrentPositionReviews, releaseCurrentPositionReview } from './currentDexPositionReview';
 import { assertCurrentPoolFundingPrepared, type CurrentPoolTopUpResult } from '../features/wallet/currentDexPoolFundingCapability';
@@ -20,6 +20,10 @@ import { assertCurrentPoolFundingPrepared, type CurrentPoolTopUpResult } from '.
 // Packed preview/withdrawal: reports/pool-input-signatures-2026-11-12/WITHDRAW_NATIVE_RESULT.json.
 // This admits the proved phases only; connected-wallet authority stays separate.
 export const assertCurrentPoolPositionNativeAdmission=(candidate:CurrentCheapDexCandidate,action:'snapshot'|CurrentPoolOwnerAction,closed=false,exitPhase?:'preview'|'withdrawal')=>{
+  if(isCurrentPoolClaimAction(action)){
+    if(usesClosedPoolRecoveryLayout(candidate.graph)&&resolvePreparedDexScope(candidate).key==='cheap-history')return;
+    rejectUnprovenNativeAdmission();
+  }
   if(candidate.graph===STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph&&resolvePreparedDexScope(candidate).key==='cheap-history'&&
       (action==='snapshot'&&!closed||action==='snapshot'&&closed||['transfer','activate','resume','close'].includes(action)||action==='withdraw'&&(exitPhase==='preview'||exitPhase==='withdrawal')))return;
   rejectUnprovenNativeAdmission();
@@ -38,15 +42,17 @@ const submitted=new WeakMap<object,Set<string>>();
 // decision-033: the exact in-memory key of the latest send attempt for each phase and call hash. A snapshot key has
 // suffixes that the pending record does not carry, so a later release in recovery needs this to free the right key.
 const attemptKeys=new WeakMap<object,Map<string,string>>();
-type NativeOwnerResult=Awaited<ReturnType<CurrentPoolPreparedPositionAction['readResult']>>|Awaited<ReturnType<CurrentPoolPreparedSnapshot['readResult']>>|Awaited<ReturnType<CurrentPoolPreparedExitPreview['readResult']>>;
+type PreparedAction=CurrentPoolPreparedPositionAction|CurrentPoolPreparedSnapshot|CurrentPoolPreparedExitPreview|CurrentPoolPreparedRecoveryClaim;
+type NativeOwnerResult=Awaited<ReturnType<PreparedAction['readResult']>>;
 type SnapshotCapability = Awaited<ReturnType<typeof issueCurrentDexPoolPositionCapability>>;
 type SnapshotVerifier = (id: bigint, hash: string) => Promise<Awaited<ReturnType<SnapshotCapability['verifyPlainSnapshot'] | SnapshotCapability['verifySupersededPlainSnapshot']>>>;
+type ClaimVerifier = SnapshotCapability['verifyRecoveryClaim'];
 const ownerRecoveries=new WeakMap<object,Map<string,()=>Promise<NativeOwnerResult>>>();
 const same=(a:string|null,b:string)=>typeof a==='string'&&a.toLowerCase()===b.toLowerCase();
 // CW-135: the owner reviews a held top-up snapshot before its record is released. Values stay in memory only.
 export type CurrentPoolTopUpHoldReview = (facts: Readonly<{ positionId: bigint; fundingHash: string; snapshotHash: string;
   shares: bigint; totalShares: bigint }>) => Promise<boolean>;
-const shape=(phase:string,data:string,owner:string,preparedCandidate=false,exitCandidate=false)=>{
+const shape=(phase:string,data:string,owner:string,preparedCandidate=false,exitCandidate=false,claimCandidate=false)=>{
   if(phase==='pool-snapshot') { const values=currentPoolSnapshotAbi.decodeFunctionData('poolSnapshot',data);
     if(values[0]<(preparedCandidate?8n:20n)||currentPoolSnapshotAbi.encodeFunctionData('poolSnapshot',values).toLowerCase()!==data.toLowerCase())throw new Error('Non-canonical native Pool snapshot.');return values; }
   const host=phase==='pool-transfer'?nftAbi:abi,method=phase==='pool-transfer'?'safeTransferFrom':'managePoolPosition';
@@ -54,8 +60,12 @@ const shape=(phase:string,data:string,owner:string,preparedCandidate=false,exitC
   if (!same(host.encodeFunctionData(method,values),data)) throw new Error('Non-canonical position calldata.');
   if (phase==='pool-transfer') {
     if (!same(values[0],owner)||BigInt(values[1])===0n||same(values[1],owner)||values[2]<8n) throw new Error('Invalid owner NFT transfer.');
-  } else if (values[0]<8n||BigInt(values[1])===0n||!(exitCandidate?[5n,6n,7n,11n,12n]:[1n,5n,6n,7n]).includes(values[2])||
-    ([5n,6n].includes(values[2])&&values[3]!=='0x')) throw new Error('Invalid current Pool owner action.');
+  } else {
+    const claim=values[2]===14n||values[2]===15n;
+    if (values[0]<8n||BigInt(values[1])===0n||
+        (claim?!claimCandidate:!(exitCandidate?[5n,6n,7n,11n,12n]:[1n,5n,6n,7n]).includes(values[2]))||
+        ((claim||[5n,6n].includes(values[2]))&&values[3]!=='0x')) throw new Error('Invalid current Pool owner action.');
+  }
   return values;
 };
 export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,chainId,transport,attest,candidate: candidateKey='cheap-history',
@@ -66,6 +76,7 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
   if (chainId!==BigInt(candidate.chainId)||BigInt(owner)===0n) throw new Error('Wrong position owner or chain.');
   const preparedCandidate=!!resolvePreparedDexScope(candidate);
   const exitCandidate=preparedCandidate;
+  const claimCandidate=preparedCandidate&&usesClosedPoolRecoveryLayout(candidate.graph);
   // decision-033: a position action reserves only its pending slot and an in-memory key. The release step frees that exact key.
   // A top-up snapshot and a held refresh are refused by the boundary itself.
   const boundary=createCurrentAttemptBoundary({storage,c:candidate,core,owner,chainId,transport,attest,now,historical:false,canonicalIndexProof:preparedCandidate,
@@ -98,7 +109,7 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
       await transport.verifyCanonicalInclusion(tx,after);await transport.assertCurrent();}
   };
   let keys=submitted.get(signer);if(!keys){keys=new Set();submitted.set(signer,keys);}
-  const submitPoolPositionAction=async(prepared:CurrentPoolPreparedPositionAction|CurrentPoolPreparedSnapshot|CurrentPoolPreparedExitPreview,topUp?:CurrentPoolTopUpResult,options?:{refreshHeldSnapshot:true})=>{
+  const submitPoolPositionAction=async(prepared:PreparedAction,topUp?:CurrentPoolTopUpResult,options?:{refreshHeldSnapshot:true})=>{
     // CW-140.02: a position that waits for the owner's review accepts no new transaction until it is released.
     if(readCurrentPositionReviews(storage,{chainId:chainId.toString(),owner,core}).some(row=>row.positionId===String(prepared.positionId)))
       throw new Error('This position waits for your review. Confirm its shares first. Nothing was sent.');
@@ -120,7 +131,7 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
     // Reject forged/cross-candidate objects before accessing live financial authority.
     assertCurrentPoolPositionPrepared(prepared,signer);await prepared.assertCurrent();
     if(prepared.graph!==candidate.graph||prepared.packageSha256!==candidate.packageSha256)throw new Error('Position preparation differs from this owner candidate.');
-    if(preparedCandidate&&!snapshot&&prepared.action!=='close'&&!(exitCandidate&&
+    if(preparedCandidate&&!snapshot&&prepared.action!=='close'&&!(claimCandidate&&isCurrentPoolClaimAction(prepared.action))&&!(exitCandidate&&
       (['transfer','activate','resume'].includes(prepared.action)||prepared.action==='withdraw'&&
         (exitPhase==='preview'||exitPhase==='withdrawal'))))throw new Error('Prepared Pool action integration is incomplete.');
     // The in-memory snapshot key keeps its active/closed suffix.
@@ -137,10 +148,10 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
       }
       if(prepared.chainId!==chainId||!same(prepared.from,owner)||!same(prepared.to,phase==='pool-transfer'?nft:core)||prepared.value!==0n||
         prepared.graph!==candidate.graph||prepared.packageSha256!==candidate.packageSha256||prepared.readyToSign!==false) throw new Error('Position preparation differs from this owner candidate.');
-      const decoded=shape(phase,prepared.data,owner,preparedCandidate,exitCandidate);
+      const decoded=shape(phase,prepared.data,owner,preparedCandidate,exitCandidate,claimCandidate);
       if(snapshot?decoded[0]!==prepared.positionId:phase==='pool-transfer' ? decoded[2]!==prepared.positionId||!prepared.recipient||!same(decoded[1],prepared.recipient) :
         decoded[0]!==prepared.positionId||decoded[2]!==(exitCandidate&&exitPhase?(exitPhase==='preview'?11n:12n):
-          ({withdraw:1n,close:7n,activate:6n,resume:5n} as Record<string,bigint>)[prepared.action])) {
+          currentPoolActionId(prepared.action as Exclude<CurrentPoolOwnerAction,'transfer'>))) {
         throw new Error('Position calldata differs from its prepared action.');
       }
     };
@@ -201,7 +212,7 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
     const recover=ownerRecoveries.get(signer)?.get(`${refresh?'refresh:':''}${pending.phase}:${pending.callHash}`);
     if(!recover)return null;return recover();
   };
-  const inspectPending=async(boundary:ReturnType<typeof createCurrentAttemptBoundary>,storage:ReturnType<typeof currentDexPendingStorage>,retain=false,verifySnapshot?:SnapshotVerifier,reviewTopUpHold?:CurrentPoolTopUpHoldReview)=>{
+  const inspectPending=async(boundary:ReturnType<typeof createCurrentAttemptBoundary>,storage:ReturnType<typeof currentDexPendingStorage>,retain=false,verifySnapshot?:SnapshotVerifier,reviewTopUpHold?:CurrentPoolTopUpHoldReview,verifyClaim?:ClaimVerifier)=>{
     await transport.assertCurrent();const pending=boundary.pending();if(!pending)return null;
     if(pending.chainId!==chainId.toString()||!same(pending.owner,owner)||!same(pending.core,core)||pending.graph!==`0x${candidate.graph}`||
       !['pool-owner','pool-transfer','pool-snapshot'].includes(pending.phase))throw new Error('Pending action belongs to another owner or adapter.');
@@ -212,8 +223,8 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
     const tx=await transport.readTransaction(pending.txHash),receipt=await transport.waitForReceipt(pending.txHash);await transport.assertCurrent();
     if(!tx||!receipt)return Object.freeze({status:'awaiting-chain-confirmation' as const,readyToSign:false as const});
     if(keccak256(tx.data).toLowerCase()!==pending.callHash)throw new Error('Pending position calldata changed.');
-    const decoded=shape(pending.phase,tx.data,owner,preparedCandidate,exitCandidate);
-    const action=pending.phase==='pool-snapshot'?'snapshot':pending.phase==='pool-transfer'?'transfer':({1:'withdraw',5:'resume',6:'activate',7:'close',11:'withdraw',12:'withdraw'} as const)[Number(decoded[2]) as 1|5|6|7|11|12];
+    const decoded=shape(pending.phase,tx.data,owner,preparedCandidate,exitCandidate,claimCandidate);
+    const action=pending.phase==='pool-snapshot'?'snapshot':pending.phase==='pool-transfer'?'transfer':({1:'withdraw',5:'resume',6:'activate',7:'close',11:'withdraw',12:'withdraw',14:'claim-token0',15:'claim-token1'} as const)[Number(decoded[2]) as 1|5|6|7|11|12|14|15];
     const cap=action==='snapshot'?30_000_000n:currentPoolOwnerGasCap(action);
     const request=Object.freeze({chainId,from:owner,to:pending.phase==='pool-transfer'?nft:core,value:0n,
       data:tx.data,nonce:pending.nonce,gasLimit:cap});
@@ -230,6 +241,22 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
       if(!same(encoded.data,log.data)||encoded.topics.length!==log.topics.length||encoded.topics.some((v,i)=>!same(v,log.topics[i])))throw new Error('Snapshot metadata event is non-canonical.');
     }
     await recheck(request,pending.txHash,canonical,true);
+    if(canonical.status===1&&isCurrentPoolClaimAction(action)){
+      const awaiting=Object.freeze({status:'awaiting-private-verification' as const,transactionHash:pending.txHash,readyToSign:false as const});
+      if(!verifyClaim)return awaiting;
+      const tokenIndex=action==='claim-token0'?0:1;
+      const result=await verifyClaim({positionId:decoded[0],expectedContext:decoded[1],tokenIndex},pending.txHash);
+      if(!result)return awaiting;
+      assertVerifiedCurrentPoolRecoveryClaim(result,signer);
+      if(result.action!==action||result.positionId!==decoded[0]||result.tokenIndex!==tokenIndex||!same(result.data,tx.data)||
+        !same(result.transactionHash,pending.txHash)||result.block.number!==BigInt(canonical.blockNumber!)||!same(result.block.hash,canonical.blockHash!)||
+        result.snapshot.chainId!==chainId||!same(result.snapshot.owner,owner)||!same(result.snapshot.core,core)||
+        result.snapshot.graph!==candidate.graph||result.snapshot.packageSha256!==candidate.packageSha256)
+        throw new Error('Verified Pool recovery differs from the saved action.');
+      await recheck(request,pending.txHash,canonical);
+      clearCurrentDexPendingAttempt(storage,boundary.requireOwnPending(pending,pending.txHash));
+      return result;
+    }
     // CW-135: a held top-up snapshot. The App checked the exact funding debits before it requested this snapshot.
     // Recovery proves both mined calls again, authenticates the snapshot as the current owner state and needs
     // owner review. The earlier comparison with the preview is not reconstructed. An accounting mismatch
@@ -356,14 +383,14 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
   };
   return Object.freeze({submitPoolPositionAction,recoverCurrentPreparedPoolPositionResult,
     releasePositionReview,readPositionReviews:()=>readCurrentPositionReviews(storage,reviewScope),
-    recoverPendingPoolPositionAttempt:async(verifySnapshot?:SnapshotVerifier,reviewTopUpHold?:CurrentPoolTopUpHoldReview)=>{
+    recoverPendingPoolPositionAttempt:async(verifySnapshot?:SnapshotVerifier,reviewTopUpHold?:CurrentPoolTopUpHoldReview,verifyClaim?:ClaimVerifier)=>{
       const held=boundary.pending();
       if(held&&storage?.getItem(CURRENT_POOL_REFRESH_ATTEMPT_KEY)!==null){
         const refreshStorage=currentPoolRefreshStorage(storage,held);
         const refreshBoundary=createCurrentAttemptBoundary({storage:refreshStorage,c:candidate,core,owner,chainId,transport,attest,now,historical:false,canonicalIndexProof:true});
         return inspectPending(refreshBoundary,refreshStorage,true,verifySnapshot);
       }
-      return inspectPending(boundary,storage,false,verifySnapshot,reviewTopUpHold);
+      return inspectPending(boundary,storage,false,verifySnapshot,reviewTopUpHold,verifyClaim);
     }});
 };
 

@@ -368,12 +368,14 @@ it.each([0, 1] as const)('prepares just the selected CW-233 recovery leg %i and 
     const canonical = vi.fn();
     const remaining = 1n << BigInt(1 - index);
     let paidBalance = 107n;
-    const wallets = vi.fn(async (block: {hash: string}) => candidate.tokens.map(([token]) => ({
+    const wallets = vi.fn(async (block: {hash: string}, selected: string) => candidate.tokens.filter(([token]) => token === selected).map(([token]) => ({
       token, balance: token === paidToken && block.hash === paidBlock.hash ? paidBalance : 100n, allowance: 0n,
     })));
     mocks.reader.mockReturnValue({canonical, wallets});
     let claims = 3n;
+    let reload = false;
     f.provider.send.mockImplementation(async (method, params) => {
+      if (method === 'eth_getBlockByNumber' && params[0] === 'latest' && reload) return {number: '0xb', hash: paidBlock.hash};
       if (method === 'eth_getBlockByNumber' && params[0] === '0xa') return {number: '0xa', hash};
       if (method === 'eth_getStorageAt' && params[1] === word(position + 12n)) return word(BigInt(owner));
       if (method === 'eth_getStorageAt' && params[1] === word(position + 64n)) return word(params[2].blockHash === paidBlock.hash ? remaining : claims);
@@ -391,6 +393,11 @@ it.each([0, 1] as const)('prepares just the selected CW-233 recovery leg %i and 
     const payout = transfer.encodeEventLog(transfer.getEvent('Transfer')!, [candidate.core, owner, [1n, 7n], [1n, 7n]]);
     canonical.mockResolvedValue({block: paidBlock, data: prepared!.data, logs: [{address: paidToken, ...payout}]});
     await expect(prepared!.readResult(txHash)).resolves.toMatchObject({positionId, token: paidToken, payout: 7n, recoveryClaims: [index === 1, index === 0]});
+    reload = true;
+    await expect(f.cap.verifyRecoveryClaim({positionId, expectedContext: context, tokenIndex: index}, txHash))
+      .resolves.toMatchObject({positionId, token: paidToken, payout: 7n, status: 'recovery-claim-verified'});
+    expect(wallets.mock.calls.every(([, token]) => token === paidToken)).toBe(true);
+    reload = false;
     paidBalance = 108n;
     await expect(prepared!.readResult(txHash)).rejects.toThrow('Pool recovery wallet accounting differs');
     canonical.mockResolvedValue({block: paidBlock, data: prepared!.data, logs: [{address: marketTokens[1 - index], ...payout}]});

@@ -515,9 +515,11 @@ export const createPreparedOwnerPoolSnapshotReader = ({ signer, owner, candidate
     if (producer.status !== 4n) requireProof((await call(currentPoolNftAbi, nft, 'ownerOf', [producer.positionId], block))[0].toLowerCase() === owner.toLowerCase(), 'Prepared Pool owner changed.');
     await checkedGuard(); onVerifiedState?.(observed); return producer;
   };
-  const wallets = async (block: PreparedPoolBlock) => {
+  const wallets = async (block: PreparedPoolBlock, onlyToken?: string) => {
+    const tokens = onlyToken === undefined ? prepared.tokens : prepared.tokens.filter(([token]) => token === onlyToken);
+    requireProof(onlyToken === undefined || tokens.length === 1, 'Prepared wallet token differs from the selected candidate.');
     await attest(block); const result = [];
-    for (const [token] of prepared.tokens) {
+    for (const [token] of tokens) {
       const balance = (await call(currentTokenFundingAbi, token, 'balanceOf', [owner], block))[0];
       const allowance = (await call(currentTokenFundingAbi, token, 'allowance', [owner, prepared.core], block))[0];
       const decode = async (envelope: { ciphertextHigh: bigint; ciphertextLow: bigint }, system: readonly string[]) => {
