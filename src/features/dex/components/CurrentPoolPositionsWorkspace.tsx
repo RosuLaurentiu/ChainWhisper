@@ -515,7 +515,7 @@ setMessage(`Position transaction ${observed.status==='observed-mined-verificatio
   return <section className="dex-v2-test-form dex-v2-current-pool-positions dex-owner-workspace" aria-busy={busy} aria-label="Current liquidity NFT positions">
     <div className="dex-owner-split"><section className="dex-owner-index" aria-label="Position list">
     {!managementNavigation?<header className="dex-owner-heading"><h2>Your positions</h2><p>Select a position to view and manage it.</p></header>:null}
-    {!connected&&!ownedDiscovery?<p>Connect the owner wallet on COTI Testnet to see your positions.</p>:null}
+    {!connected&&!ownedDiscovery?<p>Connect your wallet to see your positions.</p>:null}
     {ownedDiscovery?<CurrentOwnedPoolPositions managementNavigation={managementNavigation} session={sharedWalletSession} candidateKey={candidateKey} visible={visible} refreshToken={ownedRefresh} selectedId={id} disabled={busy||topUpOpen}
       onSelect={positionId=>{setId(positionId.toString());setProducerHash('');setSnapshot(null);setExitPreview(null);void read(positionId);}} selectedSummary={positionSummary}/>:null}
     <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find a position by ID</summary><label>Position NFT ID<input aria-label="Liquidity NFT ID" inputMode="numeric" value={id} disabled={busy||topUpOpen} onChange={event=>setId(event.target.value)}/></label>

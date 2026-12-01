@@ -73,7 +73,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 
 .p2p-create-tabs .p2p-trade-tabs {
@@ -93,7 +93,7 @@
 }
 
 .p2p-market-tabs .p2p-trade-tabs button span {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 
 .p2p-product-tabs {
@@ -388,7 +388,7 @@
 
 .trade-action-confirm-funding-row strong {
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .trade-action-confirm-funding-row small {
@@ -484,7 +484,7 @@
   justify-content: flex-end;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -1113,7 +1113,7 @@
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    font-size: 0.95rem;
+    font-size: 1rem;
     line-height: 1.08;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1142,7 +1142,7 @@
 @media (max-width: 520px) {
   .app-shell-trades .standalone-trades-section-head h2 {
     margin: 1px 0 0;
-    font-size: 0.94rem;
+    font-size: 1rem;
     line-height: 1.08;
   }
 
@@ -1570,7 +1570,7 @@
 
 @media (max-width: 920px) {
   .app-shell-trades .p2p-offer-rate-price strong {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
   .app-shell-trades .p2p-offers-panel { gap: 10px; padding: 0; }
   .app-shell-trades .p2p-offers-filter-tool {
@@ -1647,7 +1647,7 @@
 .app-shell-trades :is(.p2p-offer-rate-price, .p2p-offer-rate-payment, .p2p-offer-rate-availability) strong {
   overflow: hidden;
   color: #efedf7;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1706,7 +1706,7 @@
 }
 
 .p2p-swap-order-empty strong {
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.2;
   min-width: 0;
   overflow: hidden;
@@ -1716,7 +1716,7 @@
 
 .p2p-swap-order-empty p {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.35;
   margin: 0;
@@ -1878,7 +1878,7 @@
 }
 
 .p2p-order-section-head h3 { margin: 0; font-size: 1rem; }
-.p2p-order-section-head p { margin: 4px 0 0; font-size: 0.8rem; color: #aaa6bc; }
+.p2p-order-section-head p { margin: 4px 0 0; font-size: 0.75rem; color: #aaa6bc; }
 
 .p2p-private-liquidity-workspace-card {
   display: grid;
@@ -1977,7 +1977,7 @@
   }
 }
 
-.p2p-fund-recovery { grid-column: 1 / -1; padding: 8px 16px; font-size: 0.8rem; }
+.p2p-fund-recovery { grid-column: 1 / -1; padding: 8px 16px; font-size: 0.75rem; }
 
 .standalone-trade-create-panel,
 .standalone-trades-section {
@@ -2013,7 +2013,7 @@
 .p2p-empty-state strong {
   display: block;
   color: var(--text);
-  font-size: 0.94rem;
+  font-size: 1rem;
   line-height: 1.2;
 }
 
@@ -2021,7 +2021,7 @@
   max-width: 48rem;
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -2530,7 +2530,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .p2p-private-liquidity-input-with-token strong {
   color: #cfc2ff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   padding: 0 11px;
   white-space: nowrap;
 }
@@ -2565,7 +2565,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .p2p-private-liquidity-limit-advanced summary {
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 900;
 }
 
@@ -2584,7 +2584,7 @@ button.p2p-carbon-price-reference:focus-visible {
 .p2p-private-liquidity-position-form label > span,
 .p2p-private-liquidity-action-form label > span {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -2723,7 +2723,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .p2p-private-liquidity-pair-summary {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   margin: 0;
 }
 
@@ -2957,7 +2957,7 @@ button.p2p-carbon-price-reference:focus-visible {
 .p2p-trading-shell-drawer-open .p2p-terminal-input-field input {
   min-height: 40px;
   border-radius: 8px;
-  font-size: 0.98rem;
+  font-size: 1rem;
 }
 
 .app-shell-trades .standalone-trade-detail-section > .standalone-trades-section-head .standalone-trade-secondary-btn {
@@ -3051,7 +3051,7 @@ button.p2p-carbon-price-reference:focus-visible {
   .app-shell-trades .p2p-terminal-input-field input {
     min-height: 36px;
     padding: 0 9px;
-    font-size: 0.88rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -3098,7 +3098,7 @@ button.p2p-carbon-price-reference:focus-visible {
 .p2p-agent-message p,
 .p2p-agent-submit-row span {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 750;
   line-height: 1.4;
   margin: 0;
@@ -3257,7 +3257,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .p2p-agent-error > span {
   color: inherit;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -3285,7 +3285,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .p2p-agent-action-card small {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.3;
   margin-top: 2px;
@@ -3377,7 +3377,7 @@ button.p2p-carbon-price-reference:focus-visible {
 }
 
 .p2p-trading-shell-drawer-open .p2p-agent-submit-row span {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.25;
 }
 
@@ -3529,7 +3529,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .app-shell-trades .p2p-agent-empty-state p {
   color: var(--approved-muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .app-shell-trades .p2p-agent-quick-action-grid button:hover:not(:disabled),
@@ -3540,7 +3540,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .app-shell-trades .p2p-agent-quick-action-grid strong {
   color: #eee9f8;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .app-shell-trades .p2p-agent-quick-action-grid small {
@@ -3604,7 +3604,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .app-shell-trades .p2p-agent-context article strong {
   color: #f1edf8;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .app-shell-trades .p2p-agent-context article small {
@@ -4204,7 +4204,7 @@ button.p2p-carbon-price-reference:focus-visible {
 }
 
 .trade-card-summary-item strong {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -4295,7 +4295,7 @@ button.p2p-carbon-price-reference:focus-visible {
 .trade-compose-token-meta a {
   color: #c4b5fd;
   text-decoration: none;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -4386,7 +4386,7 @@ button.p2p-carbon-price-reference:focus-visible {
 .trade-card-rate,
 .trade-compose-validation {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -4446,7 +4446,7 @@ button.p2p-carbon-price-reference:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.25;
   text-align: right;
 }
@@ -4469,12 +4469,12 @@ button.p2p-carbon-price-reference:focus-visible {
   justify-content: space-between;
   gap: 0.75rem;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .trade-card-fill-progress strong {
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
 
 .trade-card-fill-bar {
@@ -4493,7 +4493,7 @@ button.p2p-carbon-price-reference:focus-visible {
 
 .trade-card-fill-progress small {
   color: rgba(235, 230, 255, 0.68);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .trade-card-link-button {
@@ -4759,13 +4759,13 @@ summary:focus:not(:focus-visible),
 
 .p2p-agent-setup-lead strong {
   color: var(--text-primary);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 
 .p2p-agent-setup-lead span {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1.4;
 }
@@ -4836,7 +4836,7 @@ summary:focus:not(:focus-visible),
   border-radius: var(--radius-sm);
   background: rgba(4, 4, 10, 0.72);
   color: var(--text-primary);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -4848,7 +4848,7 @@ summary:focus:not(:focus-visible),
 .p2p-agent-setup-reference-list span {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1.45;
 }
@@ -4871,7 +4871,7 @@ summary:focus:not(:focus-visible),
   border-radius: var(--radius-sm);
   background: var(--otc-surface-subtle, var(--surface-base));
   color: #d8ccff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.25;
   padding: 8px 12px;
@@ -4954,7 +4954,7 @@ summary:focus:not(:focus-visible),
 
 .p2p-agent-setup-connection-list strong {
   color: var(--text-primary);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.25;
 }
 
@@ -4995,7 +4995,7 @@ summary:focus:not(:focus-visible),
 
 .p2p-agent-setup-security strong {
   color: var(--text-primary);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.3;
 }
 
@@ -5061,7 +5061,7 @@ summary:focus:not(:focus-visible),
 
 .p2p-agent-setup-flow-list strong {
   color: var(--text-primary);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   line-height: 1.3;
 }
 
@@ -5106,7 +5106,7 @@ summary:focus:not(:focus-visible),
   gap: 10px;
   color: #ddd6fe;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 9px 12px;
 }
@@ -5119,7 +5119,7 @@ summary:focus:not(:focus-visible),
 
 .p2p-agent-setup-prompt summary strong {
   color: var(--text-primary);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .p2p-agent-setup-prompt summary small {
@@ -5176,7 +5176,7 @@ summary:focus:not(:focus-visible),
 .p2p-agent-setup-ecosystem-heading h3 {
   margin: 2px 0;
   color: var(--text-primary);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.25;
 }
 
@@ -5212,7 +5212,7 @@ summary:focus:not(:focus-visible),
 }
 
 .p2p-agent-setup-reference-list strong {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
 
 .p2p-agent-setup-fees {
@@ -5690,7 +5690,7 @@ summary:focus:not(:focus-visible),
 
 @media (max-width: 560px) {
   .app-shell-trades .p2p-market-identity strong {
-    font-size: 0.94rem;
+    font-size: 1rem;
   }
 }
 
@@ -5719,7 +5719,7 @@ summary:focus:not(:focus-visible),
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 12px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .p2p-link-open-form button {
@@ -5776,14 +5776,14 @@ summary:focus:not(:focus-visible),
 
 .p2p-terminal-open-copy strong {
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.2;
 }
 
 .p2p-terminal-open-copy p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.35;
 }
 
@@ -6003,7 +6003,7 @@ summary:focus:not(:focus-visible),
   color-scheme: dark;
   padding: 0 9px;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -6110,7 +6110,7 @@ summary:focus:not(:focus-visible),
 @media (max-width: 520px) {
   .p2p-link-open-form input {
     padding: 10px 12px;
-    font-size: 0.84rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -6202,7 +6202,7 @@ summary:focus:not(:focus-visible),
   display: block;
   margin-top: 4px;
   color: var(--text);
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.15;
 }
 
@@ -6210,7 +6210,7 @@ summary:focus:not(:focus-visible),
   max-width: 36rem;
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.38;
 }
 
@@ -6238,7 +6238,7 @@ summary:focus:not(:focus-visible),
   min-width: 0;
   overflow: hidden;
   color: #d9d3ff;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 900;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -6365,7 +6365,7 @@ summary:focus:not(:focus-visible),
 .p2p-wallet-trade-empty p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -6535,7 +6535,7 @@ summary:focus:not(:focus-visible),
 
 .app-shell-trades .p2p-my-trades-section .p2p-filter-clear::after { display: none; }
 :root body .app-shell .p2p-inline-diagnostics { margin-top: 8px; color: var(--text-secondary); }
-:root body .app-shell .p2p-inline-diagnostics p { overflow-wrap: anywhere; font-size: .78rem; }
+:root body .app-shell .p2p-inline-diagnostics p { overflow-wrap: anywhere; font-size: 0.75rem; }
 
 @media (min-width: 920.02px) {
   .p2p-trading-shell-mine:not(.p2p-trading-shell-drawer-open) .p2p-my-trades-section {
@@ -6952,7 +6952,7 @@ summary:focus:not(:focus-visible),
 
   .app-shell-trades .p2p-token-search input {
     padding: 7px 9px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -6994,7 +6994,7 @@ summary:focus:not(:focus-visible),
   }
 
   .app-shell-trades .p2p-my-trades-wallet-card strong {
-    font-size: 0.94rem;
+    font-size: 1rem;
   }
 
   .app-shell-trades .p2p-my-trades-wallet-card p {
@@ -7122,7 +7122,7 @@ summary:focus:not(:focus-visible),
   background: rgba(10, 10, 18, 0.78);
   color: var(--text);
   padding: 10px 11px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .standalone-trade-recipient input[aria-invalid='true'] {
@@ -7171,7 +7171,7 @@ summary:focus:not(:focus-visible),
 
 .app-shell-trades .p2p-trade-access-heading > strong {
   color: #f8f7ff;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .app-shell-trades .p2p-trade-access-settings .standalone-trade-visibility button > span {
@@ -7218,7 +7218,7 @@ summary:focus:not(:focus-visible),
 }
 
 .app-shell-trades .p2p-trading-shell-create .p2p-trade-access-heading > strong {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 @media (min-width: 920.02px) {
@@ -7641,7 +7641,7 @@ summary:focus:not(:focus-visible),
 .trade-compose-limit-price > p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.35;
 }
@@ -7649,7 +7649,7 @@ summary:focus:not(:focus-visible),
 .trade-compose-inline-price p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -7741,7 +7741,7 @@ summary:focus:not(:focus-visible),
 }
 
 .trade-compose-section-header strong {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .standalone-trade-create-panel .trade-compose-section-header strong {
@@ -7786,7 +7786,7 @@ summary:focus:not(:focus-visible),
 
 .trade-compose-field-value {
   min-width: 7ch;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--text);
@@ -7854,7 +7854,7 @@ summary:focus:not(:focus-visible),
   background: var(--bg-elev-1);
   color: var(--text);
   padding: 8px 10px;
-  font-size: 0.81rem;
+  font-size: 0.8125rem;
   min-height: 36px;
 }
 
@@ -7863,7 +7863,7 @@ summary:focus:not(:focus-visible),
   border-color: rgba(74, 64, 112, 0.74);
   border-radius: 11px;
   background: rgba(10, 10, 18, 0.78);
-  font-size: 0.96rem;
+  font-size: 1rem;
   padding: 10px 12px;
 }
 
@@ -7906,7 +7906,7 @@ summary:focus:not(:focus-visible),
 .trade-compose-pricing-row p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -8082,7 +8082,7 @@ summary:focus:not(:focus-visible),
   background: rgba(10, 10, 18, 0.78);
   color: var(--text);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   padding: 8px 9px;
 }
 
@@ -8141,7 +8141,7 @@ summary:focus:not(:focus-visible),
   gap: 8px;
   padding: 8px 10px;
   border-radius: 7px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   cursor: pointer;
   color: var(--text);
   user-select: none;
@@ -8170,7 +8170,7 @@ summary:focus:not(:focus-visible),
   max-width: 100%;
   overflow: hidden;
   color: var(--text);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -8206,7 +8206,7 @@ summary:focus:not(:focus-visible),
 .trade-token-select-empty {
   padding: 10px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -8215,7 +8215,7 @@ summary:focus:not(:focus-visible),
   border-color: rgba(74, 64, 112, 0.74);
   border-radius: 11px;
   background: rgba(10, 10, 18, 0.78);
-  font-size: 0.96rem;
+  font-size: 1rem;
   padding: 10px 12px;
 }
 
@@ -8232,7 +8232,7 @@ summary:focus:not(:focus-visible),
 }
 
 .standalone-trade-create-panel .trade-token-select-dropdown {
-  font-size: 0.96rem;
+  font-size: 1rem;
 }
 
 .trade-compose-token-meta {
@@ -8411,7 +8411,7 @@ summary:focus:not(:focus-visible),
 }
 
 .trade-compose-preview strong {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.25;
 }
 
@@ -8451,7 +8451,7 @@ summary:focus:not(:focus-visible),
 .trade-compose-rate-toggle strong {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 0.94rem;
+  font-size: 1rem;
   line-height: 1.2;
 }
 
@@ -8497,7 +8497,7 @@ summary:focus:not(:focus-visible),
 
 .trade-compose-privacy-copy strong {
   color: #f7f2ff;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.2;
 }
 
@@ -8505,7 +8505,7 @@ summary:focus:not(:focus-visible),
   margin: 0;
   min-width: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -8702,7 +8702,7 @@ summary:focus:not(:focus-visible),
 .standalone-trade-create-panel .trade-compose-send {
   min-height: 46px;
   border-radius: 12px;
-  font-size: 0.96rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -8723,7 +8723,7 @@ summary:focus:not(:focus-visible),
 }
 
 .trade-compose-fee-row-inline .trade-compose-fee-value {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
 
 .trade-compose-fee-row-inline .trade-compose-fee-note {
@@ -8912,7 +8912,7 @@ summary:focus:not(:focus-visible),
   display: block;
   min-width: 0;
   overflow: hidden;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -9039,7 +9039,7 @@ summary:focus:not(:focus-visible),
 }
 
 .app-shell-trades .p2p-trading-shell-create .p2p-create-section-heading > strong {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .app-shell-trades .p2p-trading-shell-create .p2p-create-section-heading > p {
@@ -9101,7 +9101,7 @@ summary:focus:not(:focus-visible),
   padding: 0 12px;
   text-align: right;
 }
-.app-shell-trades .trade-compose-fixed-token strong { color: #f4f1fb; font-size: 0.76rem; }
+.app-shell-trades .trade-compose-fixed-token strong { color: #f4f1fb; font-size: 0.75rem; }
 .app-shell-trades .trade-compose-fixed-token small { color: #858095; font-size: 0.56rem; text-transform: uppercase; }
 .app-shell-trades .trade-compose-input,
 .app-shell-trades .trade-token-select { border-color: var(--approved-border); background: rgba(8, 10, 18, 0.74); }
@@ -9407,7 +9407,7 @@ summary:focus:not(:focus-visible),
 
   .app-shell-trades .p2p-trading-shell-create .trade-compose-price-field .trade-compose-input {
     min-height: 40px;
-    font-size: 0.96rem;
+    font-size: 1rem;
   }
 
   .app-shell-trades .p2p-trading-shell-create .trade-compose-bottom {
@@ -9586,7 +9586,7 @@ summary:focus:not(:focus-visible),
   }
 
   .trade-compose-fee-row-inline .trade-compose-fee-value {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 
   .trade-compose-expiry label {
@@ -9947,12 +9947,12 @@ summary:focus:not(:focus-visible),
   }
 
   .p2p-trading-shell .standalone-trade-create-panel .trade-compose-header strong {
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 }
 
 .app-shell-trades .p2p-trading-shell-create .trade-compose-header strong {
-  font-size: 0.98rem;
+  font-size: 1rem;
 }
 
 @media (max-width: 520px) {
@@ -9982,12 +9982,12 @@ summary:focus:not(:focus-visible),
 
 @media (max-width: 520px) {
   .p2p-trading-shell .standalone-trade-create-panel .trade-compose-section-header strong {
-    font-size: 0.92rem;
+    font-size: 0.875rem;
   }
 }
 
 .app-shell-trades .p2p-trading-shell-create .trade-compose-section-header strong {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--muted);
@@ -10001,7 +10001,7 @@ summary:focus:not(:focus-visible),
 
 .app-shell-trades .p2p-trading-shell-create .trade-compose-section-header span,
 .app-shell-trades .p2p-trading-shell-create .trade-compose-balance-breakdown {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 520px) {
@@ -10116,13 +10116,13 @@ summary:focus:not(:focus-visible),
   }
 
   .p2p-trading-shell .standalone-trade-create-panel .trade-compose-rate-toggle strong {
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
     line-height: 1.15;
   }
 }
 
 .app-shell-trades .p2p-trading-shell-create .trade-compose-rate-toggle strong {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.15;
 }
 
@@ -10309,7 +10309,7 @@ summary:focus:not(:focus-visible),
 @media (max-width: 520px) {
   .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel .trade-compose-field:has(input[inputmode='decimal']) .trade-compose-input {
     min-height: 40px;
-    font-size: 0.98rem;
+    font-size: 1rem;
   }
 }
 
@@ -10348,7 +10348,7 @@ summary:focus:not(:focus-visible),
   .app-shell-trades .p2p-trading-shell .standalone-trade-create-panel .trade-compose-send {
     min-height: 38px;
     border-radius: 9px;
-    font-size: 0.84rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -10473,7 +10473,7 @@ summary:focus:not(:focus-visible),
 
 .p2p-counter-parent-term small {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -10512,7 +10512,7 @@ summary:focus:not(:focus-visible),
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .p2p-terminal-tag-row .p2p-offer-status {
@@ -10852,7 +10852,7 @@ summary:focus:not(:focus-visible),
 .p2p-terminal-ticket-warning {
   margin: 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -10881,7 +10881,7 @@ summary:focus:not(:focus-visible),
   min-width: 0;
   overflow: hidden;
   color: #f8f5ff;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -10932,7 +10932,7 @@ summary:focus:not(:focus-visible),
 .p2p-terminal-history-row a {
   overflow: hidden;
   color: #f8f5ff;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 900;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -10979,7 +10979,7 @@ summary:focus:not(:focus-visible),
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -11179,7 +11179,7 @@ summary:focus:not(:focus-visible),
 
 .standalone-trade-detail-section .trade-card-action-accept {
   min-height: 48px;
-  font-size: 0.96rem;
+  font-size: 1rem;
 }
 
 .trade-card-action-refuse {
@@ -11274,7 +11274,7 @@ summary:focus:not(:focus-visible),
 
 .app-shell-trades .p2p-terminal-access-summary strong {
   color: #f5f3ff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .app-shell-trades .p2p-terminal-access-summary span,
@@ -11420,7 +11420,7 @@ summary:focus:not(:focus-visible),
   }
 
   .app-shell-trades .p2p-terminal-flow-card strong {
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 
   .app-shell-trades .p2p-terminal-flow-card small {
@@ -12250,7 +12250,7 @@ summary:focus:not(:focus-visible),
   min-width: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -12274,7 +12274,7 @@ summary:focus:not(:focus-visible),
 }
 
 .p2p-order-liquidity-summary .p2p-offer-completion-head strong {
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 
 .p2p-order-liquidity-summary .p2p-offer-completion-meta span {
@@ -12537,7 +12537,7 @@ summary:focus:not(:focus-visible),
 .p2p-offer-final-state {
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -13086,7 +13086,7 @@ summary:focus:not(:focus-visible),
 
 @media (max-width: 520px) {
   .app-shell-trades .p2p-offer-title h3 {
-    font-size: 0.94rem;
+    font-size: 1rem;
     line-height: 1.08;
   }
 
@@ -13387,7 +13387,7 @@ summary:focus:not(:focus-visible),
 .p2p-terminal-history-chip strong {
   flex: 1 1 auto;
   color: #f8f5ff;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -13397,7 +13397,7 @@ summary:focus:not(:focus-visible),
 @media (max-width: 520px) {
   .p2p-terminal-stat-grid strong,
   .p2p-terminal-history-row strong {
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -13850,7 +13850,7 @@ summary:focus:not(:focus-visible),
 
 .app-shell-trades .p2p-terminal-activity-panel .p2p-terminal-history-head > div > strong {
   color: #f2eef8;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.25;
 }
 :root body .app-shell :is(.p2p-offers-market-row, .p2p-offers-market-row strong) { color: var(--text-secondary); }
@@ -13892,7 +13892,7 @@ summary:focus:not(:focus-visible),
 .app-shell-trades .p2p-terminal-activity-panel .p2p-terminal-history-event > strong {
   overflow: visible;
   color: #f0edf6;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.3;
   text-overflow: clip;
   white-space: normal;
@@ -13981,7 +13981,7 @@ summary:focus:not(:focus-visible),
     border-radius: 999px;
     background: rgba(42, 36, 70, 0.58);
     color: #d9d3ff;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     padding: 2px 8px;
     text-align: center;
   }
@@ -14095,7 +14095,7 @@ summary:focus:not(:focus-visible),
 .linked-trade-context-term strong {
   display: block;
   margin-top: 2px;
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   line-height: 1.25;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -14110,7 +14110,7 @@ summary:focus:not(:focus-visible),
 .linked-trade-context-body p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -14170,7 +14170,7 @@ summary:focus:not(:focus-visible),
     linear-gradient(180deg, rgba(20, 17, 36, 0.84), rgba(13, 11, 22, 0.9));
   color: var(--p2p-text);
   padding: 7px 9px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
@@ -14974,7 +14974,7 @@ summary:focus:not(:focus-visible),
      one row; budgets are tiles; Offer details is one line.
    - Labels are sentence case with a 12 px minimum. */
 :root body .app-shell-trades .p2p-trading-shell .standalone-trade-detail-section.standalone-trades-section.standalone-trade-detail-section > .standalone-trades-section-head { align-items: center; min-height: 44px; margin: 0; border: 0; background: transparent; padding: 0 0 4px; }
-:root body .app-shell-trades .p2p-trading-shell .standalone-trade-detail-section.standalone-trades-section.standalone-trade-detail-section > .standalone-trades-section-head h2 { margin: 0; font-size: .9375rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell .standalone-trade-detail-section.standalone-trades-section.standalone-trade-detail-section > .standalone-trades-section-head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
 :root body .app-shell-trades .p2p-trading-shell .standalone-trade-detail-section.standalone-trades-section.standalone-trade-detail-section > .standalone-trades-section-head > button.standalone-trade-secondary-btn.standalone-trade-secondary-btn { min-height: 44px; border: 1px solid var(--border-default); border-radius: 4px; background: transparent; box-shadow: none; padding: 0 12px; color: var(--text-secondary); font-size: .8125rem; font-weight: 600; }
 :root body .app-shell-trades .p2p-trading-shell .standalone-trade-detail-section.standalone-trades-section.standalone-trade-detail-section > .standalone-trades-section-head > button.standalone-trade-secondary-btn.standalone-trade-secondary-btn span { font-size: .8125rem; }
 :root body .app-shell-trades .p2p-trading-shell .standalone-trade-detail-section.standalone-trades-section.standalone-trade-detail-section .p2p-terminal-view-tabs.p2p-terminal-view-tabs { min-height: 44px; margin: 0; border-radius: 4px; padding: 0; }
@@ -15115,7 +15115,7 @@ summary:focus:not(:focus-visible),
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-management-group-head strong { font-size: .8125rem; font-weight: 600; }
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-management-group-head span { color: var(--text-tertiary); font-size: .75rem; }
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-management-group-head > b { min-width: 24px; border: 1px solid var(--border-subtle); background: var(--surface-base); color: var(--text-secondary); font-size: .75rem; font-weight: 600; text-align: center; }
-:root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-order-card .p2p-order-title-token { font-size: .9375rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-order-card .p2p-order-title-token { font-size: 1rem; font-weight: 600; }
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-order-card :is(.p2p-order-id, .p2p-order-chip, .p2p-offer-status, .p2p-offer-expiry) { font-size: .75rem; }
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-order-card .p2p-offer-completion.p2p-offer-completion { border: 0; background: transparent; padding: 0; }
 :root body .app-shell-trades .p2p-trading-shell .p2p-my-trades-section.standalone-trades-section.p2p-my-trades-section .p2p-order-card .p2p-offer-completion :is(span, strong) { font-size: .75rem; }
@@ -15211,7 +15211,7 @@ summary:focus:not(:focus-visible),
 /* 3. Flat fills, weights, plain fields, phone corners. */
 :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell :is(.p2p-terminal-open-panel, .p2p-order-card, .p2p-order-chip, .trade-card-action, .p2p-offer-open-btn, .p2p-offer-manage-btn, .p2p-link-open-form button, .trade-compose-send) { background-image: none; }
 :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-panel.p2p-terminal-open-panel { border: 1px solid var(--border-subtle); border-radius: 4px; background-color: transparent; box-shadow: none; padding: 12px; }
-:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-copy > strong { font-size: .9375rem; font-weight: 600; }
+:root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-copy > strong { font-size: 1rem; font-weight: 600; }
 :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-terminal-open-copy > p { color: var(--text-secondary); font-size: .8125rem; }
 :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-link-open-form button { min-height: 44px; border: 1px solid var(--brand); border-radius: 4px; background-color: var(--brand); box-shadow: none; color: #fff; font-size: .875rem; font-weight: 600; }
 :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell .p2p-order-chip { border: 1px solid var(--border-subtle); background-color: var(--surface-base); }
@@ -15240,7 +15240,7 @@ summary:focus:not(:focus-visible),
   :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-action > span { min-height: 0; border: 0; padding: 0; }
   :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-action strong { color: var(--brand-strong); }
   :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row strong { font-size: .8125rem; }
-  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-price > strong { font-size: .9375rem; }
+  :root body .app-shell-trades .p2p-trading-shell.p2p-trading-shell button.p2p-offer-rate-row .p2p-offer-rate-price > strong { font-size: 1rem; }
 }
 
 /* CW-197. Offers lines (owner report 2026-11-29). Desktop: the line under the filter row is at the height of the

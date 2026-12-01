@@ -168,7 +168,7 @@ describe('current liquidity NFT controls',()=>{
   it('keeps fractional percentages exact',()=>{expect(currentPoolWithdrawalFraction('50')).toEqual([1n,2n]);expect(currentPoolWithdrawalFraction('0.01')).toEqual([1n,10000n]);});
   it.each(['0','100','101','-1','1e1'])('rejects %s withdrawal percentage',value=>expect(()=>currentPoolWithdrawalFraction(value)).toThrow());
   it('requires an owner session and an authenticated position before showing payout actions',()=>{
-    const html=renderToStaticMarkup(<CurrentPoolPositionsWorkspace/>);expect(html).toMatch(/disabled=""[^>]*>Load private position/);expect(html).toContain('Connect your wallet on COTI Testnet');
+    const html=renderToStaticMarkup(<CurrentPoolPositionsWorkspace/>);expect(html).toMatch(/disabled=""[^>]*>Load private position/);expect(html).toContain('Connect your wallet to see your positions');
     expect(html).not.toContain('Close and withdraw all');expect(html).not.toContain('Transfer liquidity NFT');expect(html).not.toContain('Aggregate');
   });
   it.each(['Close and withdraw all'])('keeps both exact token payout floors for %s after loading the owner claim',async label=>{

@@ -97,7 +97,7 @@
   background: var(--bg);
   color: var(--text);
   padding: 10px 12px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .modal-card input:focus {
@@ -130,7 +130,7 @@
   color: var(--text);
   border-radius: 8px;
   padding: 10px 12px;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
@@ -199,7 +199,7 @@
   background: rgba(244, 63, 94, 0.08);
   color: #ffadbf;
   padding: 9px 10px;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -249,7 +249,7 @@
 .chat-placeholder-state strong,
 .chat-empty-state strong {
   color: var(--text);
-  font-size: 0.98rem;
+  font-size: 1rem;
 }
 
 .chat-placeholder-state p,
@@ -411,7 +411,7 @@
 
 .error {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 .standalone-trades-shell {
   min-height: 0;
@@ -499,13 +499,13 @@
   border-radius: 8px;
   background: rgba(10, 10, 18, 0.3);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   padding: 6px 10px;
 }
 
 .trade-card-id {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -533,7 +533,7 @@
 .landing-eyebrow {
   margin: 0 0 10px;
   color: #d6c8ff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -598,7 +598,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 60px 10px 12px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.35;
   background: #141422;
   min-width: 0;
@@ -758,7 +758,7 @@
     grid-column: 1 / -1;
     width: 100%;
     min-width: 0;
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
 
   .chat-messages {
@@ -860,7 +860,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -892,7 +892,7 @@
   background: var(--bg-elev-1);
   color: var(--text);
   padding: 12px 14px;
-  font-size: 0.94rem;
+  font-size: 1rem;
 }
 
 .chat-compose-editor {
@@ -1052,7 +1052,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1063,7 +1063,7 @@
 
 .chat-tip-warning {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: #fca5a5;
 }
 
@@ -1217,7 +1217,7 @@
 .modal-copy {
   margin: 0;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.4;
 }

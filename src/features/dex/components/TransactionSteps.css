@@ -18,7 +18,7 @@
   border: 1.5px solid var(--border-default, #424854); background: transparent;
   color: var(--text-tertiary, #a8b0bf); font-family: "Space Grotesk", "Inter", sans-serif; font-size: 10px; font-weight: 600; line-height: 1;
 }
-:root body .tx-steps .tx-steps-label { max-width: 100%; overflow: hidden; color: var(--text-tertiary, #a8b0bf); font-size: 11px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+:root body .tx-steps .tx-steps-label { max-width: 100%; overflow: hidden; color: var(--text-tertiary, #a8b0bf); font-size: 12px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 :root body .tx-steps li[data-state="done"] .tx-steps-node { border-color: var(--brand-strong, #9469e3); background: var(--brand, #7c4dcb); color: #fff; }
 :root body .tx-steps[data-outcome="complete"] li .tx-steps-node { border-color: var(--success, #22c55e); background: var(--success, #22c55e); color: #08140c; }
 :root body .tx-steps li:is([data-state="active"], [data-state="wallet"], [data-state="stopped"]) .tx-steps-label { color: var(--text-primary, #f1f3f7); font-weight: 600; }

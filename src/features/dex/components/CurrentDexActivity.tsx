@@ -173,7 +173,7 @@ export default function CurrentDexActivity({ sharedWalletSession, candidateKey, 
       <p>{pending.phase.replace(/-/g, ' ')} · {pending.verificationBlocked ? 'Verification blocked' : 'Pending or uncertain'}</p>
       {pending.txHash ? <a href={`${COTI_TESTNET_NETWORK.blockExplorerUrl}/tx/${pending.txHash}`} target="_blank" rel="noreferrer">View transaction</a> : null}
       <button type="button" onClick={() => onInspect(inspectMode)}>Open status and recovery</button></aside> : null}
-    {!connected ? <p>Connect your wallet on COTI Testnet to view activity.</p> : !privacyReady ? <PrivacyLockedNotice message="Your trade results are locked." onUnlock={sharedWalletSession?.actions?.unlockPrivacy ? () => sharedWalletSession.actions!.unlockPrivacy() : undefined} /> :
+    {!connected ? <p>Connect your wallet to see your activity.</p> : !privacyReady ? <PrivacyLockedNotice message="Your trade results are locked." onUnlock={sharedWalletSession?.actions?.unlockPrivacy ? () => sharedWalletSession.actions!.unlockPrivacy() : undefined} /> :
       currentView?.state === 'loading' ? <p role="status">Checking activity{currentView.total ? `: ${currentView.checked} of ${currentView.total} transactions` : '…'}</p> :
       currentView?.state === 'error' ? <p role="alert">{currentView.message}</p> : currentView?.state === 'empty' ?
         <div className="dex-v2-empty-state"><Clock3 size={28} aria-hidden="true" /><h3>No recorded DEX activity</h3></div> : null}

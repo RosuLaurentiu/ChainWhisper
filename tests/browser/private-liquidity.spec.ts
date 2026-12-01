@@ -23,7 +23,7 @@ test.describe('private liquidity', () => {
     await page.goto('/otc/pools');
     await expect(page).toHaveURL(/\/dex\/positions$/);
     const positions = page.getByRole('region', { name: 'Current liquidity NFT positions' });
-    await expect(positions.getByText('Connect your wallet on COTI Testnet to see your positions.')).toBeVisible();
+    await expect(positions.getByText('Connect your wallet to see your positions.')).toBeVisible();
     await expect(positions.getByRole('button', { name: 'Refresh owned liquidity positions' })).toBeDisabled();
     await positions.locator('details.dex-owner-footer > summary', { hasText: 'Find a position by ID' }).click();
     await expect(positions.getByRole('button', { name: 'Load private position' })).toBeDisabled();
@@ -58,6 +58,6 @@ test.describe('private liquidity', () => {
     await expect(positions.getByRole('button', { name: 'Load private position' })).toBeDisabled();
     await expect(positions.getByRole('button', { name: /withdraw|Transfer/i })).toHaveCount(0);
     await expect(positions.getByRole('button', { name: 'Refresh this position' })).toBeDisabled();
-    await expect(positions.getByText('Connect your wallet on COTI Testnet to see your positions.')).toBeVisible();
+    await expect(positions.getByText('Connect your wallet to see your positions.')).toBeVisible();
   });
 });

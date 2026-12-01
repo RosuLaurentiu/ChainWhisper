@@ -344,7 +344,7 @@
 }
 .app-shell-dex-v2 .dex-v2-current-swap-heading p {
   color: #a5a1b4;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 .app-shell-dex-v2 .dex-v2-swap-mode-toggle {
@@ -509,7 +509,7 @@
   padding: 6px 0 0;
 }
 .app-shell-dex-v2 .dex-v2-token-funding { margin: 12px 0; border: 1px solid #302a45; border-radius: 4px; padding: 12px; }
-.app-shell-dex-v2 .dex-v2-token-funding > summary { cursor: pointer; color: #eee7ff; font-size: 0.9rem; }
+.app-shell-dex-v2 .dex-v2-token-funding > summary { cursor: pointer; color: #eee7ff; font-size: 0.875rem; }
 .app-shell-dex-v2 .dex-v2-token-funding[open] > summary { margin-bottom: 12px; }
 .app-shell-dex-v2 .dex-v2-token-funding > summary:focus-visible { outline: 2px solid #a879ff; outline-offset: 2px; }
 .app-shell-dex-v2 .dex-v2-quote-output {
@@ -521,15 +521,15 @@
 .app-shell-dex-v2 .dex-v2-current-fields :is(strong, small),
 .app-shell-dex-v2 .dex-v2-current-advanced p,
 .app-shell-dex-v2 .dex-v2-current-status,
-.app-shell-dex-v2 .dex-v2-activation-note { color: #b7b2c4; font-size: 0.8rem; line-height: 1.5; }
+.app-shell-dex-v2 .dex-v2-activation-note { color: #b7b2c4; font-size: 0.75rem; line-height: 1.5; }
 .app-shell-dex-v2 .dex-v2-current-amounts > label > small { font-size: 0.75rem; }
-.app-shell-dex-v2 .dex-v2-current-advanced > summary :is(strong, span) { font-size: 0.8rem; }
+.app-shell-dex-v2 .dex-v2-current-advanced > summary :is(strong, span) { font-size: 0.75rem; }
 .app-shell-dex-v2 .dex-v2-current-advanced > div > .dex-v2-current-fields { grid-template-columns: 1fr; }
 .app-shell-dex-v2 .dex-v2-setting-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .app-shell-dex-v2 .dex-v2-setting-presets button { min-height: 38px; background: #171321; color: #c9c2d7; border: 1px solid var(--approved-border); border-radius: 4px; }
 .app-shell-dex-v2 .dex-v2-setting-presets button[aria-pressed="true"] { border-color: #a879ff; color: #fff; background: #37215a; }
 .app-shell-dex-v2 .dex-v2-execution-choice { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
-.app-shell-dex-v2 .dex-v2-execution-choice > span { color: #b7b2c4; font-size: 0.76rem; }
+.app-shell-dex-v2 .dex-v2-execution-choice > span { color: #b7b2c4; font-size: 0.75rem; }
 .app-shell-dex-v2 .dex-v2-execution-choice .dex-v2-swap-mode-toggle { flex-shrink: 0; }
 .app-shell-dex-v2 .dex-v2-execution-choice button { min-height: 34px; font-size: 0.75rem; }
 /* Inputs stay bounded; supporting sections use spacing and row dividers. */
@@ -1090,7 +1090,7 @@
 .app-shell-dex-v2 .dex-v2-composer-heading h1,
 .app-shell-dex-v2 .dex-v2-composer-heading p { margin: 0; }
 .app-shell-dex-v2 .dex-v2-composer-heading h1 { color: var(--approved-purple-bright); font: 700 1.45rem "Space Grotesk", sans-serif; }
-.app-shell-dex-v2 .dex-v2-composer-heading p { margin-top: 7px; color: #a5a1b4; font-size: 0.8rem; }
+.app-shell-dex-v2 .dex-v2-composer-heading p { margin-top: 7px; color: #a5a1b4; font-size: 0.75rem; }
 
 .app-shell-dex-v2 .dex-v2-review-button {
   min-height: 55px;
@@ -1168,7 +1168,7 @@
 .app-shell-dex-v2 .dex-v2-pool-composer > .dex-v2-review-button { margin-top: 16px; }
 .app-shell-dex-v2 .dex-v2-setup { border-top: 1px solid var(--approved-border-soft); padding-top: 4px; margin: 8px 0; }
 .app-shell-dex-v2 .dex-v2-setup > summary,
-.app-shell-dex-v2 .dex-v2-extra-settings > summary { min-height: 40px; display: flex; align-items: center; gap: 8px; color: #c2b8d3; font-size: 0.82rem; cursor: pointer; }
+.app-shell-dex-v2 .dex-v2-extra-settings > summary { min-height: 40px; display: flex; align-items: center; gap: 8px; color: #c2b8d3; font-size: 0.8125rem; cursor: pointer; }
 .app-shell-dex-v2 .dex-v2-setup > summary::before,
 .app-shell-dex-v2 .dex-v2-extra-settings > summary::before { content: '+'; color: #b886ff; font-size: 1rem; }
 .app-shell-dex-v2 :is(.dex-v2-setup, .dex-v2-extra-settings)[open] > summary::before { content: '−'; }
@@ -1269,7 +1269,7 @@
     padding: 2px 6px calc(20px + env(safe-area-inset-bottom, 0px));
   }
   .app-shell-dex-v2 .dex-v2-pool-section { padding-block: 12px 14px; }
-  .app-shell-dex-v2 .dex-v2-pool-section > header h2 { font-size: 0.98rem; }
+  .app-shell-dex-v2 .dex-v2-pool-section > header h2 { font-size: 1rem; }
   :root body .app-shell-dex-v2 .dex-v2-current-limit .dex-v2-review-button { font-size: 0.875rem; font-weight: 700; }
 }
 
@@ -1304,7 +1304,7 @@
   color: white;
   font: 700 0.86rem "Inter", sans-serif;
 }
-.dex-v2-test-form > p { margin: 0; align-self: center; color: var(--text-secondary); font-size: 0.78rem; line-height: 1.45; }
+.dex-v2-test-form > p { margin: 0; align-self: center; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.45; }
 
 .app-shell-dex-v2 .dex-v2-current-side-toggle {
   display: grid;
@@ -1348,7 +1348,7 @@
   justify-content: space-between;
   gap: 12px;
   color: #aaa7b9;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 .app-shell-dex-v2 .dex-v2-limit-price-field > span small { color: #9a96a8; font-size: 0.68rem; font-weight: 400; }
 
@@ -1369,13 +1369,13 @@
   box-shadow: inset 0 0 0 1px rgba(241, 138, 155, 0.12);
 }
 .app-shell-dex-v2 .dex-v2-panel-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) label { min-width: 0; display: grid; gap: 8px; font-size: 0.87rem; color: #ddd6e8; }
+.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) label { min-width: 0; display: grid; gap: 8px; font-size: 0.875rem; color: #ddd6e8; }
 .app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) :is(input, select) {
   box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--approved-border); border-radius: 4px; background: #0d101a; color: #f1eef8; font: inherit;
 }
 .app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool) h2 { font-size: 1.15rem; margin: 0 0 8px; color: #b886ff; }
-.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool) h3 { font-size: 0.9rem; margin: 0; }
-.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) :is(p, small) { color: #b7b2c4; font-size: 0.8rem; line-height: 1.5; overflow-wrap: anywhere; }
+.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool) h3 { font-size: 0.875rem; margin: 0; }
+.app-shell-dex-v2 :is(.dex-v2-panel-fields, .dex-v2-current-pool-positions, .dex-v2-current-pool, .dex-v2-setup) :is(p, small) { color: #b7b2c4; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .app-shell-dex-v2 .dex-v2-panel-fields p { margin: 0; }
 .app-shell-dex-v2 fieldset.dex-v2-panel-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 :root body .app-shell :is(.dex-v2-current-side-toggle, .dex-v2-setting-presets) button[aria-pressed="true"] {
@@ -1395,9 +1395,9 @@
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-current-side-toggle button[aria-pressed="true"] { border-color: var(--brand-strong); }
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-base); }
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) > span { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) strong { font-size: .85rem; color: var(--text-secondary); }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) strong { font-size: 0.8125rem; color: var(--text-secondary); }
 :root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] :is(.dex-v2-limit-amount-field, .dex-v2-limit-price-field) input { padding: 0; border: 0; background: transparent; font-size: 1.6rem; }
-:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-fill-note { color: var(--text-secondary); font-size: .8rem; }
+:root body .app-shell-dex-v2 .dex-v2-current-limit[aria-label="Create limit order"] .dex-v2-limit-fill-note { color: var(--text-secondary); font-size: 0.75rem; }
 /* CW-140.08: notes and status lines in the DEX forms read at 14 px or more. The chart keeps its own sizes. */
 :root body .app-shell-dex-v2 .dex-v2-form-column :is(p, [role="status"], [role="alert"]):not(.sr-only) { font-size: max(.875rem, 14px); }
 /* CW-183. The Limit form uses the swap panel design: two filled tiles with no border, the token and the pair as
@@ -1499,7 +1499,7 @@
 :root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview { align-self: stretch; width: 100%; margin-top: 10px; border-radius: 4px; }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview > header { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview > header span { font-size: .75rem; letter-spacing: .04em; }
-:root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview > header h2 { margin: 0; font-size: .9375rem; }
+:root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview > header h2 { margin: 0; font-size: 1rem; }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview dl { padding: 2px 14px; }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview dl div { padding: 8px 0; }
 :root body .app-shell-dex-v2 section.dex-v2-current-pool > aside.dex-v2-strategy-preview :is(dt, dd) { font-size: .8125rem; }
@@ -1781,7 +1781,7 @@
   flex-wrap: wrap;
   gap: 25px;
   color: #aaa7b8;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 .dex-market-chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
 .dex-market-chart-legend i { width: 28px; height: 3px; border-radius: 2px; background: var(--approved-purple); }
@@ -1929,7 +1929,7 @@
 }
 
 @media (max-width: 680px) {
-  :root body .app-shell .dex-market-chart-legend > .candle-up { font-size: .9rem; }
+  :root body .app-shell .dex-market-chart-legend > .candle-up { font-size: 0.875rem; }
   :root body .app-shell .dex-market-chart-legend > small { font-size: .72rem; line-height: 1.5; }
 }
 
@@ -1946,28 +1946,28 @@
 .app-shell-dex-v2 .dex-v2-beta-token-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .app-shell-dex-v2 .dex-v2-beta-tokens button { min-height: 44px; padding: 8px 12px; border: 1px solid #514164; border-radius: 4px; background: #241b34; color: #eee7ff; font: inherit; font-size: 0.8125rem; cursor: pointer; }
 .app-shell-dex-v2 .dex-v2-beta-tokens button:disabled { color: #b4a9c6; background: #18131f; border-color: #352d42; cursor: not-allowed; }
-.app-shell-dex-v2 .dex-v2-beta-token-guidance p { color: #c9b4e9; margin: 8px 0; font-size: 0.8rem; line-height: 1.5; }
+.app-shell-dex-v2 .dex-v2-beta-token-guidance p { color: #c9b4e9; margin: 8px 0; font-size: 0.75rem; line-height: 1.5; }
 .app-shell-dex-v2 .dex-v2-beta-token-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 10px; border: 1px solid #302a45; border-radius: 4px; overflow: hidden; }
 .app-shell-dex-v2 .dex-v2-beta-token-card { min-width: 0; padding: 12px; background: #0d0b16; }
 .app-shell-dex-v2 .dex-v2-beta-token-card + .dex-v2-beta-token-card { border-top: 1px solid #302a45; }
 .app-shell-dex-v2 .dex-v2-beta-token-card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.app-shell-dex-v2 .dex-v2-beta-token-card > header strong { color: #f2edff; font-size: 0.95rem; }
+.app-shell-dex-v2 .dex-v2-beta-token-card > header strong { color: #f2edff; font-size: 1rem; }
 .app-shell-dex-v2 .dex-v2-beta-token-card > header span,
-.app-shell-dex-v2 .dex-v2-beta-token-card p { color: #b7b2c4; font-size: 0.8rem; line-height: 1.5; overflow-wrap: anywhere; }
+.app-shell-dex-v2 .dex-v2-beta-token-card p { color: #b7b2c4; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .app-shell-dex-v2 .dex-v2-beta-token-card p { margin: 6px 0; }
-.app-shell-dex-v2 .dex-v2-beta-token-card .dex-v2-beta-token-status { margin: 5px 0 0; color: #c9b4e9; font-size: 0.8rem; }
+.app-shell-dex-v2 .dex-v2-beta-token-card .dex-v2-beta-token-status { margin: 5px 0 0; color: #c9b4e9; font-size: 0.75rem; }
 .app-shell-dex-v2 .dex-v2-beta-token-card details { margin-top: 8px; border-top: 1px solid #29263b; padding-top: 7px; }
-.app-shell-dex-v2 .dex-v2-beta-token-card summary { color: #cfc9df; cursor: pointer; font-size: 0.8rem; }
+.app-shell-dex-v2 .dex-v2-beta-token-card summary { color: #cfc9df; cursor: pointer; font-size: 0.75rem; }
 .app-shell-dex-v2 .dex-v2-beta-token-card dl { display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 4px 8px; margin: 8px 0 0; }
-.app-shell-dex-v2 .dex-v2-beta-token-card dt { color: #b7b2c4; font-size: 0.8rem; }
-.app-shell-dex-v2 .dex-v2-beta-token-card dd { min-width: 0; margin: 0; color: #d9d6e7; font-size: 0.8rem; overflow-wrap: anywhere; }
+.app-shell-dex-v2 .dex-v2-beta-token-card dt { color: #b7b2c4; font-size: 0.75rem; }
+.app-shell-dex-v2 .dex-v2-beta-token-card dd { min-width: 0; margin: 0; color: #d9d6e7; font-size: 0.75rem; overflow-wrap: anywhere; }
 .app-shell-dex-v2 .dex-v2-beta-tokens button:focus-visible,
 .app-shell-dex-v2 .dex-v2-beta-tokens summary:focus-visible,
 .app-shell-dex-v2 .dex-v2-beta-tokens a:focus-visible { outline: 2px solid #a879ff; outline-offset: 2px; }
 .app-shell-dex-v2 .dex-v2-page :is(button, input, select, summary):focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
 .app-shell-dex-v2 .dex-v2-beta-token-footer { margin-top: 12px; }
-.app-shell-dex-v2 .dex-v2-beta-token-footer a { color: #c9b4e9; font-size: 0.8rem; overflow-wrap: anywhere; }
-.app-shell-dex-v2 .dex-v2-beta-tokens > p[role="status"] { font-size: 0.8rem; line-height: 1.5; overflow-wrap: anywhere; }
+.app-shell-dex-v2 .dex-v2-beta-token-footer a { color: #c9b4e9; font-size: 0.75rem; overflow-wrap: anywhere; }
+.app-shell-dex-v2 .dex-v2-beta-tokens > p[role="status"] { font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 /* Get test tokens: one row per token (symbol and balance, status, Claim or Refill with its amount); one Details
    and one Status and recovery row for the whole panel (owner decision 2026-11-18). */
 :root body .app-shell-dex-v2 .dex-v2-beta-token-grid { border-color: var(--border-subtle); }
@@ -2008,10 +2008,10 @@
 .app-shell-dex-v2 .dex-v2-activity-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .app-shell-dex-v2 .dex-v2-activity-card button { border: 1px solid #6f4fa0; background: #1c142b; color: #eee8f6; border-radius: 4px; padding: 8px 12px; cursor: pointer; }
 .app-shell-dex-v2 .dex-v2-activity-card button:disabled { opacity: .5; cursor: default; }
-.app-shell-dex-v2 .dex-v2-activity-card :is(time, header > span) { color: #b7b2c4; font-size: .8rem; }
+.app-shell-dex-v2 .dex-v2-activity-card :is(time, header > span) { color: #b7b2c4; font-size: 0.75rem; }
 .app-shell-dex-v2 .dex-v2-activity-card dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .app-shell-dex-v2 .dex-v2-activity-card dd { margin: 4px 0; }
-.app-shell-dex-v2 .dex-v2-activity-card :is(p, dd) { color: #b7b2c4; font-size: 0.85rem; line-height: 1.5; }
+.app-shell-dex-v2 .dex-v2-activity-card :is(p, dd) { color: #b7b2c4; font-size: 0.8125rem; line-height: 1.5; }
 .app-shell-dex-v2 .dex-v2-empty-state { align-self: center; text-align: center; padding: 28px 12px; border: 1px dashed var(--approved-border); border-radius: 4px; color: #b7b2c4; }
 .app-shell-dex-v2 .dex-v2-empty-state h3 { font-size: 1rem; color: #eee8f6; }
 .app-shell-dex-v2 .dex-v2-pending-card { border: 1px solid #6f4fa0; padding: 18px; border-radius: 4px; }

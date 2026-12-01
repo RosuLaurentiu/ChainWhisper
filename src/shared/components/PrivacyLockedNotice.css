@@ -8,7 +8,7 @@
   border: 1px dashed var(--border-default, #424854);
   border-radius: 6px;
   color: var(--text-secondary, #c2c7d2);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -32,7 +32,7 @@
   border: 1px solid var(--brand, #7c4dcb);
   background: var(--brand, #7c4dcb);
   color: #fff;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }

@@ -109,7 +109,7 @@
   user-select: none;
   white-space: nowrap;
   list-style: none;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
 }
@@ -207,12 +207,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .group-member-address {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -227,7 +227,7 @@
 }
 
 .group-members-empty {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   padding: 8px;
 }
@@ -454,7 +454,7 @@
     width: 100%;
     min-width: 0;
     max-width: none;
-    font-size: 0.95rem;
+    font-size: 1rem;
     line-height: 1.2;
   }
 
@@ -563,7 +563,7 @@
   user-select: none;
   white-space: nowrap;
   list-style: none;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
@@ -750,7 +750,7 @@
   color: var(--text);
   padding: 0 10px;
   height: 34px;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -939,7 +939,7 @@
   height: 24px;
   padding: 2px 5px;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
 }
@@ -1031,7 +1031,7 @@
   color: var(--text);
   padding: 0 9px;
   height: 34px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -1072,7 +1072,7 @@
   user-select: none;
   white-space: nowrap;
   list-style: none;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
@@ -1120,7 +1120,7 @@
 }
 
 .group-active-code-empty {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: var(--muted);
   padding: 8px;
 }
@@ -1505,7 +1505,7 @@
   user-select: none;
   white-space: nowrap;
   list-style: none;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
@@ -1610,7 +1610,7 @@
   background: var(--bg-elev-1);
   color: var(--text);
   padding: 7px 9px;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   width: 100%;
   min-width: 0;
   height: 34px;
@@ -1694,7 +1694,7 @@
 }
 
 .group-tip-recipient-label {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.02em;
@@ -1709,7 +1709,7 @@
   background: var(--bg-elev-1);
   color: var(--text);
   padding: 8px 10px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .group-tip-recipient-select:focus {
