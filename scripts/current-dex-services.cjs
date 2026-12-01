@@ -807,6 +807,9 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
         child.once('error', error => { record.errorCode = error.code ?? 'SPAWN_FAILED'; if(!rehearsalWorker)stop(`${name}:SPAWN_FAILED`); });
         child.once('close', async (code, signal) => {
           children.delete(child); fs.closeSync(output); fs.closeSync(errors);
+          // CW-226: a worker can see stop-request.json before the 250 ms poll of this supervisor. Read the file
+          // before the result is judged, so the group reason is the operator stop in both orders.
+          if (!stopped && fs.existsSync(stopFile)) stop('OPERATOR_STOP');
           const rows = fs.readFileSync(stdout, 'utf8').split(/\r?\n/).flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
           const traffic = rows.findLast(row => row.status === 'DEX_RPC_PACING_SUMMARY');
           const errorRows = fs.readFileSync(stderr, 'utf8').split(/\r?\n/).flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
@@ -854,6 +857,14 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
             (result.guard !== 'C1_CURRENT_READ_BOUND' || Number.isSafeInteger(traffic.rpcCalls) && traffic.rpcCalls < c1BuildMaximumReads) &&
             !result.pendingHash && !result.hashless && !result.pending && !result.halt && !result.state &&
             traffic.methods !== null && typeof traffic.methods === 'object' && Object.keys(traffic.methods).every(method => c1BuildReads.includes(method));
+          // CW-226: the standing C1 worker refuses its next read once the operator stop exists (C1_STANDING_PARENT).
+          // With clean traffic the run takes the normal fee settlement below. The fee check is the proof: it fails on
+          // any open send or halt in the journal. Then the run is a returned run; else it stays failed, as before
+          // this rule and with no accounting mark, so the restart checks treat it as they did.
+          let stopC1 = operatorStop && standingWorker && code === 1 && signal === null &&
+            traffic?.service === name && traffic.stopped === null && traffic.requests === requests && cleanTraffic && !failure &&
+            result?.status === 'CURRENT_C1_STOP' && result.code === 'ERR_ASSERTION' && result.guard === 'C1_STANDING_PARENT' &&
+            !result.pendingHash && !result.hashless && !result.pending && !result.halt && !result.state;
           // CW-121: clean C1 boundary with no pending, hashless or unknown send. The fees are settled as for the other holds.
           const c1CleanStop = serving && name === 'c1' && signal === null && !stopped &&
             traffic?.service === name && traffic.stopped === null && traffic.requests === requests && cleanTraffic &&
@@ -868,7 +879,7 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
           const beforeRpc = standingWorker && !stopped && code === 1 && signal === null && !traffic && !result &&
             requests === 0 && counters.requested === before.requested && counters.grants === before.grants;
           if (beforeRpc) holdC1 = true;
-          if ((passed || holdC1 || holdMatching || skipC1 || holdC1CommitStop || holdC1Halt) && serving) {
+          if ((passed || holdC1 || holdMatching || skipC1 || holdC1CommitStop || holdC1Halt || stopC1) && serving) {
             try {
               checkPins();
               const after = await readFees(name, holdC1Halt ? haltReason : undefined);
@@ -887,8 +898,8 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
               state.settledFeeWei = String(BigInt(state.settledFeeWei) + BigInt(actual));
               state.feeCommitmentWei = String(BigInt(state.feeCommitmentWei) - BigInt(record.feeLimitWei) + BigInt(actual));
             } catch (error) {
-              passed = false; holdC1 = false; holdMatching = false; skipC1 = false; holdC1CommitStop = false; holdC1Halt = false;
-              record.accountingError = 'DEX_SERVER_ACCOUNTING';
+              if (!stopC1) record.accountingError = 'DEX_SERVER_ACCOUNTING';
+              passed = false; holdC1 = false; holdMatching = false; skipC1 = false; holdC1CommitStop = false; holdC1Halt = false; stopC1 = false;
               if (error.message === 'DEX_SERVICES_SOURCE_DRIFT') stop('DEX_SERVICES_SOURCE_DRIFT');
             }
           }
@@ -902,7 +913,8 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
             holdC1 = true;
             record.unsettledFeeLimitWei = record.feeLimitWei;
           }
-          Object.assign(record, { status: holdC1 || holdMatching ? 'HELD' : skipC1 ? 'SKIPPED' : passed ? 'RETURNED' : 'FAILED', code, signal, traffic, result });
+          Object.assign(record, { status: holdC1 || holdMatching ? 'HELD' : skipC1 ? 'SKIPPED' : passed || stopC1 ? 'RETURNED' : 'FAILED', code, signal, traffic, result });
+          if (stopC1) record.operatorStopGuard = result.guard;
           if (holdC1 || holdMatching) {
             record.holdReason = unsettledStanding ? 'C1_STANDING_ACCOUNTING_UNSETTLED' : unsettledRehearsal ? 'C1_REHEARSAL_UNSETTLED' : holdC1CommitStop ? 'C1_COMMIT_STOP_SIGNAL' : holdC1Halt ? 'C1_POLICY_HALT' :
               beforeRpc ? 'C1_WORKER_EXIT_BEFORE_RPC' : holdMatching || localC1Admission ? result.guard : 'C1_ESTIMATE_REVERT';
@@ -914,7 +926,7 @@ async function main(args, { spawn = fork, signals = process, readPeriod, feeSnap
             Object.assign(record, { skipReason: result.guard, consecutiveSkips: c1Skips, retryAfterMs: c1WindowRetryWaitMs * Math.min(c1Skips, c1WindowRetry.maximumSkips) });
             save();
           }
-          else if (!passed) stop(`${name}:FAILED`); else save();
+          else if (!passed && !stopC1) stop(`${name}:FAILED`); else save();
           resolve(passed || skipC1);
         });
       });

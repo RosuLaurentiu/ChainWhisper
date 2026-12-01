@@ -2485,3 +2485,60 @@ test('CW-151: the watchdog decides the same on a bounded group as on its full ru
   const clean = decide(bounded(full(() => {})));
   assert.deepEqual(clean.traffic.sends, { keeper: 30, prices: 30, matching: 30, c1: 30 }); assert.equal(clean.settled, true);
 });
+
+// CW-226: an operator stop that the standing C1 worker sees before the supervisor poll.
+const c1ParentStop=(extra={})=>c1WindowStop('C1_STANDING_PARENT',extra);
+async function parentStopRun(t,{stopFile=true,stopFirst=false,complete={},feeSnapshot,feeDelta=(_before,after)=>after.service==='c1'?'5':'0'}={}){
+  const {f,signals,workerEntry,scope,snapshot}=standingFixture(t);
+  let c1Ended=false;
+  const fixture=operatingChildren(row=>{
+    if(row.name!=='c1')return;
+    // stopFirst: the supervisor has the stop before the worker ends. Else the worker ends in the same turn in
+    // which the stop file appears, so the 250 ms poll has not run.
+    if(stopFirst)signals.emit('SIGINT');
+    else if(stopFile)fs.writeFileSync(path.join(f.directory,'stop-request.json'),'',{flag:'wx'});
+    c1Ended=true;
+    void row.complete({code:1,stderr:c1ParentStop(),...complete});
+  },row=>{if(row.name!=='c1')row.close();});
+  const result=await main(['--serve',f.directory],{spawn:fixture.spawn,signals,readPeriod:f.read,
+    readStandingScope:()=>scope,standingWorkerEntry:workerEntry,
+    feeSnapshot:(name,options)=>c1Ended&&feeSnapshot?feeSnapshot(name,options,snapshot):snapshot(name,options),feeDelta});
+  return {result,c1:result.runs.c1};
+}
+test('CW-226: a standing C1 run ended by the operator stop is a returned run with its settled fee',{skip:!standingSelected},async t=>{
+  const {result,c1}=await parentStopRun(t);
+  assert.equal(result.status,'STOPPED');assert.equal(result.stopReason,'OPERATOR_STOP');
+  assert.equal(c1.length,1);
+  assert.equal(c1[0].status,'RETURNED');assert.equal(c1[0].code,1);assert.equal(c1[0].actualFeeWei,'5');
+  assert.equal(c1[0].operatorStopGuard,'C1_STANDING_PARENT');assert.equal(c1[0].result.guard,'C1_STANDING_PARENT');
+  assert.equal(c1[0].noAutomaticRestart,undefined);assert.equal(c1[0].accountingError,undefined);
+  // The settled total continues from the carried value of the fixture period.
+  assert.equal(result.settledFeeWei,String(796447789500000000n+5n));
+});
+test('CW-226: the result is the same when the supervisor has the stop before the C1 worker ends',{skip:!standingSelected},async t=>{
+  const {result,c1}=await parentStopRun(t,{stopFirst:true});
+  assert.equal(result.stopReason,'OPERATOR_STOP');
+  assert.equal(c1[0].status,'RETURNED');assert.equal(c1[0].actualFeeWei,'5');assert.equal(c1[0].operatorStopGuard,'C1_STANDING_PARENT');
+});
+test('CW-226: the same C1 guard with no operator stop is still a failed run that stops the group',{skip:!standingSelected},async t=>{
+  const {result,c1}=await parentStopRun(t,{stopFile:false});
+  assert.equal(result.stopReason,'c1:FAILED');assert.equal(c1[0].status,'FAILED');assert.equal(c1[0].operatorStopGuard,undefined);
+  assert.equal(c1[0].actualFeeWei,undefined);
+});
+for(const [name,options] of [
+  ['an open send in the journal',{feeSnapshot:(name,options,snapshot)=>{if(name==='c1')throw Error('DEX_SERVICE_FEES_UNRESOLVED');return snapshot(name,options);}}],
+  ['a failed fee difference',{feeDelta:(_before,after)=>{if(after.service==='c1')throw Error('DEX_SERVICE_FEES_INEXACT_DELTA');return '0';}}],
+  ['a fee above the window limit',{feeDelta:(_before,after)=>after.service==='c1'?'323200000000000001':'0'}],
+  ['traffic that is not clean',{complete:{clean:false,traffic:{physicalPending:1}}}],
+  ['a pending send mark',{complete:{stderr:c1ParentStop({pendingHash:'0x'+'1'.repeat(64)})}}],
+  ['a hashless send mark',{complete:{stderr:c1ParentStop({hashless:true})}}],
+  ['a halt mark',{complete:{stderr:c1ParentStop({halt:'C1_PUBLIC_IDENTITY_DRIFT'})}}],
+  ['a saved state in the stop report',{complete:{stderr:c1ParentStop({state:{halt:null}})}}],
+  ['another guard',{complete:{stderr:c1WindowStop('C1_STANDING_SCOPE_DRIFT')}}]
+])test('CW-226: an operator stop with '+name+' leaves the C1 run failed',{skip:!standingSelected},async t=>{
+  const {result,c1}=await parentStopRun(t,options);
+  assert.equal(result.stopReason,'OPERATOR_STOP');
+  assert.equal(c1[0].status,'FAILED');assert.equal(c1[0].operatorStopGuard,undefined);assert.equal(c1[0].actualFeeWei,undefined);
+  // The run is failed as before this rule: no accounting mark, so the restart checks do not hold on it for good.
+  assert.equal(c1[0].accountingError,undefined);
+});

@@ -107,7 +107,7 @@ function closedWindowKey(window,bundleSha256,sourceKey,bindingSha256,proofDigest
 // neither may fail the fee check.
 function closedWindowRecord(file) {
   let lines=[];
-  try{if(fs.existsSync(file))lines=read(file).bytes.toString().split('\n');}catch{}
+  try{if(fs.existsSync(file))lines=read(file).bytes.toString().split('\n');}catch{/* unreadable record: full check */}
   const known=new Set(lines.filter(line=>/^[0-9a-f]{64}$/.test(line)));
   return {has:key=>known.has(key),add(keys){
     const fresh=[...new Set(keys)].filter(key=>!known.has(key));
