@@ -8,8 +8,9 @@ import { assertCurrentPoolFundingPrepared, type CurrentPoolPreparedPreview, type
 import { assertCurrentPoolPositionPrepared, type CurrentPoolPreparedPositionAction, type CurrentPoolPreparedSnapshot, type CurrentPoolPreparedExitPreview, type CurrentPoolPreparedRecoveryClaim } from '../features/wallet/currentDexPoolPositionCapability';
 import { assertCurrentSharedPoolApprovalPrepared, type CurrentSharedPoolApprovalPrepared } from './currentSharedDexTokenFunding';
 import { currentPoolOwnerGasCap } from './currentDexPoolPosition';
-import { assertCurrentLimitPrepared, type CurrentLimitPrepared, type CurrentLimitPreparedSnapshot, type CurrentLimitPreparedOwner, type CurrentLimitFundingReview } from '../features/wallet/currentDexLimitCapability';
+import { assertCurrentLimitPrepared, type CurrentLimitPrepared, type CurrentLimitPreparedSnapshot, type CurrentLimitPreparedOwner, type CurrentLimitPreparedRecovery, type CurrentLimitFundingReview } from '../features/wallet/currentDexLimitCapability';
 import { CURRENT_LIMIT_CREATE_GAS_CAP, CURRENT_LIMIT_SNAPSHOT_GAS_CAP, CURRENT_LIMIT_OWNER_GAS_CAPS } from './currentDexLimit';
+import { assertCurrentLimitRecoveryNativeAdmission, CURRENT_LIMIT_RECOVERY_GAS_CAPS, encodeCurrentLimitRecovery } from './currentDexLimitRecovery';
 import { currentTokenFundingAbi } from './currentDexTokenFunding';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE } from './selectedCurrentDexCandidate';
 import { CURRENT_EXIT_SWAP_GAS_CAPS, CURRENT_NATIVE_FIXED_GAS_PRICE } from './currentDexExitSwapPolicy';
@@ -244,7 +245,7 @@ export const createCurrentAttemptBoundary = ({ storage, c, core, owner, chainId,
     // positional callers keep their order; it accepts only undefined.
     authorizeSigning?: (request: TransactionRequest) => void | Promise<void>, _removedSourceFit?: undefined, appSwap?: { prepared: CurrentCheapDexPreparedQuote; signer: object; cleanup?: true }, appInitialClaimSigner?: object,
     appSharedFunding?: Readonly<{ action: 'initial' | 'refill'; token: string; signer?: object }>,
-    appLimit?: Readonly<{ prepared: CurrentLimitPrepared | CurrentLimitPreparedSnapshot | CurrentLimitPreparedOwner | CurrentLimitFundingReview; signer: object }>,
+    appLimit?: Readonly<{ prepared: CurrentLimitPrepared | CurrentLimitPreparedSnapshot | CurrentLimitPreparedOwner | CurrentLimitPreparedRecovery | CurrentLimitFundingReview; signer: object }>,
     appPool?: CurrentAppPoolSigning, poolTopUpHash?: string | null) => {
     if(heldSnapshot&&(phase!=='pool-snapshot'||poolTopUpHash!==undefined||gasCap!==30_000_000n||c.graph!==STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph||
       !heldPoolSnapshotRefreshEligible(heldSnapshot,{chainId:String(chainId),owner,core,graph:`0x${c.graph}`})))
@@ -283,14 +284,22 @@ export const createCurrentAttemptBoundary = ({ storage, c, core, owner, chainId,
       if (!limitScope || appSwap || appInitialClaimSigner || fundingScope) throw new Error('Limit App scope changed.');
       const p=limitScope.prepared;
       assertCurrentLimitPrepared(p,limitScope.signer);
+      if(c.graph!==STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph||c.packageSha256!==STAGED_SHARED_HISTORY_DEX_CANDIDATE.packageSha256||
+          !sameAddress(core,STAGED_SHARED_HISTORY_DEX_CANDIDATE.core)||chainId!==BigInt(STAGED_SHARED_HISTORY_DEX_CANDIDATE.chainId)||
+          p.graph!==c.graph||p.packageSha256!==c.packageSha256||p.chainId!==chainId||!sameAddress(p.from,owner)||!sameAddress(p.to,core)||p.readyToSign!==false||
+          request.chainId!==chainId||!sameAddress(request.from,owner)||request.value!==0n) throw new Error('Limit App candidate, owner or market changed.');
+      if(p.phase==='limit-recovery'){
+        assertCurrentLimitRecoveryNativeAdmission(STAGED_SHARED_HISTORY_DEX_CANDIDATE,p.action);
+        if(!isCurrentDexBrowserSigner(limitScope.signer,c.graph,owner)||phase!=='limit-owner'||gasCap!==CURRENT_LIMIT_RECOVERY_GAS_CAPS[p.action.kind]||
+            !sameAddress(request.to,core)||request.data!==p.data||request.data!==encodeCurrentLimitRecovery(STAGED_SHARED_HISTORY_DEX_CANDIDATE,p.action))
+          throw new Error('Limit recovery browser owner or exact call changed.');
+        return;
+      }
       const action=p.phase==='limit-funding-review'?`approve-${p.kind}` as const:p.phase==='limit-create'?'create':p.phase==='limit-snapshot'?'snapshot':p.action;
       const amount=p.phase==='limit-funding-review'?p.amount:p.phase==='limit-create'?p.intent.amount:p.phase==='limit-owner'&&p.action==='topup'?p.topUpAmount:undefined;
       assertCurrentAppLimitAuthority(c.graph,{owner,action,amount},limitScope.signer);
       const pair=STAGED_SHARED_HISTORY_DEX_CANDIDATE.pairs.find(pair=>pair.marketId===p.marketId&&p.poolTokens?.length===2&&pair.tokens.every((token,i)=>sameAddress(token,p.poolTokens![i])));
-      if(c.graph!==STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph||c.packageSha256!==STAGED_SHARED_HISTORY_DEX_CANDIDATE.packageSha256||
-          !sameAddress(core,STAGED_SHARED_HISTORY_DEX_CANDIDATE.core)||chainId!==BigInt(STAGED_SHARED_HISTORY_DEX_CANDIDATE.chainId)||
-          p.graph!==c.graph||p.packageSha256!==c.packageSha256||p.chainId!==chainId||!sameAddress(p.from,owner)||!sameAddress(p.to,core)||p.readyToSign!==false||
-          request.chainId!==chainId||!sameAddress(request.from,owner)||request.value!==0n||!pair) throw new Error('Limit App candidate, owner or market changed.');
+      if(!pair) throw new Error('Limit App candidate, owner or market changed.');
       if(p.phase==='limit-funding-review'){
         const call=currentTokenFundingAbi.parseTransaction({data:request.data});
         if(!call || !['approve','increaseAllowance'].includes(call.name)) throw new Error('Limit App approval call changed.');

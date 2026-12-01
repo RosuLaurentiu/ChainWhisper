@@ -1,5 +1,5 @@
 import * as limitCodec from './currentDexLimit';
-import { getAddress,toBeHex } from '@coti-io/coti-ethers';
+import { getAddress,keccak256,toBeHex } from '@coti-io/coti-ethers';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
 import { createCurrentLimitSubmissionAdapter } from './currentDexLimitSubmission';
 import { wasCurrentDexUnsentReleased } from './currentDexSendBoundary';
@@ -7,6 +7,9 @@ import { createCurrentAttemptBoundary } from './currentDexSendBoundary';
 import { currentDexNormalUseReloadKey } from './currentDexNativeReload';
 import { currentLimitAbi as abi,currentLimitAbiForCandidate,currentLimitOwnerNativeAdmission,currentLimitNftAbi,CurrentLimitProofMismatch } from './currentDexLimit';
 import { resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
+import * as deployment from './dexV2Deployment';
+import * as preparedScope from './currentDexPreparedScope';
+import { encodeCurrentLimitRecovery } from './currentDexLimitRecovery';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import { CURRENT_DEX_PENDING_ATTEMPT_KEY as key } from './currentDexPendingAttempt';
 // Adapter unit test only: issuer brand is mocked. Genuine preparation has separate tests.
@@ -53,6 +56,90 @@ function ownerFixture(action='claim',candidateKey:CurrentCheapDexCandidateKey='c
   if(action==='close')f.receipt.logs.push({address:c.companions.find(([role])=>role==='ChainWhisperDexPositionNFT')![1],...currentLimitNftAbi.encodeEventLog(currentLimitNftAbi.getEvent('Transfer')!,[owner,`0x${'00'.repeat(20)}`,9n])});return f;
 }
 afterEach(()=>{ localSubmissionAuthority.allowed=false;localSubmissionAuthority.receiptRepair=false;vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+it('holds the exact CW-233 Limit recovery send before nonce, estimate, or wallet request', async () => {
+  const f=fixture(), scope=resolvePreparedDexScope('cheap-history'), candidate={...c,graph:deployment.CW233_BUILD_2_GRAPH};
+  vi.spyOn(deployment,'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  vi.spyOn(preparedScope,'resolvePreparedDexScope').mockReturnValue({...scope,candidate});
+  const action={kind:'claim',token:candidate.tokens[0][0]} as const;
+  Object.assign(f.prepared,{phase:'limit-recovery',action,graph:candidate.graph,data:encodeCurrentLimitRecovery(candidate,action)});
+  await expect(f.make().submitLimitRecovery(f.prepared as never)).rejects.toThrow('native Testnet verification');
+  expect(f.transport.readNonce).not.toHaveBeenCalled();
+  expect(f.transport.estimateGas).not.toHaveBeenCalled();
+  expect(f.transport.send).not.toHaveBeenCalled();
+  expect(f.storage.has(key)).toBe(false);
+});
+
+it.each(['queue','claim','awaiting-private','mismatch','forged'] as const)('reconciles an existing CW-233 Limit recovery without signing: %s', async fault => {
+  const f=fixture(), scope=resolvePreparedDexScope('cheap-history'), candidate={...c,graph:deployment.CW233_BUILD_2_GRAPH};
+  vi.spyOn(deployment,'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
+  vi.spyOn(preparedScope,'resolvePreparedDexScope').mockReturnValue({...scope,candidate});
+  const action=fault==='queue'?{kind:'queue',positionId:9n,closing:true} as const:{kind:'claim',token:candidate.tokens[0][0]} as const;
+  const data=encodeCurrentLimitRecovery(candidate,action),gasLimit=action.kind==='queue'?30_000_000n:5_000_000n;
+  const saved=JSON.stringify({version:1,chainId:String(chainId),owner,core:candidate.core,graph:`0x${candidate.graph}`,
+    phase:'limit-owner',nonce:4,callHash:keccak256(data),txHash});
+  f.storage.set(key,saved);
+  f.transport.readTransaction.mockResolvedValue({chainId,from:owner,to:candidate.core,value:0n,data,nonce:4,gasLimit,hash:txHash,
+    blockNumber:10,blockHash:hash});
+  const result={status:'limit-recovery-verified',action,owner,core:candidate.core,chainId,graph:candidate.graph,packageSha256:candidate.packageSha256,
+    data,transactionHash:txHash,block:{number:10n,hash},payout:action.kind==='queue'?null:7n,privateAccountingVerified:true,readyToSign:false};
+  const signer=brands.get(f.prepared)!;
+  if(fault!=='forged')brands.set(result,signer);
+  const verify=vi.fn(async()=>{
+    if(fault==='mismatch')throw new CurrentLimitProofMismatch('Receipt credit and wallet delta differ.');
+    return result;
+  });
+  const run=()=>f.make().recoverPendingLimitAttempt(fault==='awaiting-private'?undefined:verify as never);
+  if(fault==='awaiting-private'){
+    await expect(run()).resolves.toMatchObject({status:'awaiting-private-verification',transactionHash:txHash});
+    expect(f.storage.get(key)).toBe(saved);
+  }else if(fault==='mismatch'){
+    await expect(run()).rejects.toThrow('wallet delta differ');
+    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({txHash,verificationBlocked:true});
+    await expect(run()).resolves.toMatchObject({status:'manual-reconciliation-required',verificationBlocked:true});
+    expect(verify).toHaveBeenCalledOnce();
+  }else if(fault==='forged'){
+    await expect(run()).rejects.toThrow('Wrong owner session');
+    expect(f.storage.get(key)).toBe(saved);
+  }else{
+    await expect(run()).resolves.toBe(result);
+    expect(verify).toHaveBeenCalledWith(data,txHash);
+    expect(f.storage.has(key)).toBe(false);
+  }
+  expect(f.transport.send).not.toHaveBeenCalled();
+});
+
+it.each(['queue','claim'] as const)('uses the shared browser sender for a qualified synthetic Limit %s',async kind=>{
+  const f=fixture(),candidate={...c,graph:deployment.CW233_BUILD_2_GRAPH},signer=brands.get(f.prepared)!;
+  vi.resetModules();
+  vi.doMock('./selectedCurrentDexCandidate',()=>({STAGED_SHARED_HISTORY_DEX_CANDIDATE:candidate}));
+  vi.doMock('./currentDexLimitRecovery',async original=>({...await original<typeof import('./currentDexLimitRecovery')>(),
+    assertCurrentLimitRecoveryNativeAdmission:()=>{}}));
+  try{
+    const {createCurrentLimitSubmissionAdapter:make}=await import('./currentDexLimitSubmission');
+    const adapter=make({signer,ownerAddress:owner,chainId,transport:f.transport as never,attest:async()=>{},requireFunding:f.funding,now:()=>100n});
+    const action=kind==='queue'?{kind,positionId:9n,closing:true}as const:{kind,token:candidate.tokens[0][0]}as const;
+    const data=encodeCurrentLimitRecovery(candidate,action),gasLimit=kind==='queue'?30_000_000n:5_000_000n;
+    Object.assign(f.prepared,{phase:'limit-recovery',action,graph:candidate.graph,data});
+    await expect(adapter.submitLimitRecovery(f.prepared as never)).rejects.toThrow('browser owner');
+    expect(f.transport.readNonce).not.toHaveBeenCalled();expect(f.transport.send).not.toHaveBeenCalled();
+    browserContexts.set(signer,{owner});
+    f.storage.set(currentDexNormalUseReloadKey({owner,graph:candidate.graph,chainId}),JSON.stringify({
+      budget:{version:2,owner,candidateGraph:candidate.graph,start:'1',committedWei:'0',activeSwap:null,charges:[]},authentication:hash}));
+    Object.assign(f.transport,{admitOwnerRecord:vi.fn(async()=>{})});
+    const result={status:'limit-recovery-verified',action,data,transactionHash:txHash,block:{number:10n,hash},owner,core:candidate.core,chainId,
+      graph:candidate.graph,packageSha256:candidate.packageSha256,payout:kind==='queue'?null:7n,privateAccountingVerified:true,readyToSign:false};
+    brands.set(result,signer);f.prepared.readResult.mockResolvedValue(result as never);
+    const sent=await adapter.submitLimitRecovery(f.prepared as never);
+    expect(f.transport.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({gasLimit,data,nonce:4}),expect.any(Function));
+    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({graph:`0x${candidate.graph}`,phase:'limit-owner',callHash:keccak256(data),txHash});
+    await expect(adapter.submitLimitRecovery(f.prepared as never)).rejects.toThrow('pending');
+    await expect(sent.recover()).resolves.toBe(result);
+    expect(f.storage.has(key)).toBe(false);expect(f.transport.send).toHaveBeenCalledOnce();
+  }finally{
+    vi.doUnmock('./currentDexLimitRecovery');vi.doUnmock('./selectedCurrentDexCandidate');vi.resetModules();
+  }
+});
 describe('prepared six-market Limit sender shape and authority',()=>{
   it('restores snapshot receipt metadata using the current candidate when old state is pruned',async()=>{
     allowLocalTechnicalSubmission();const f=fixture(true,'cheap-history');await f.make().submitLimit(f.prepared as never);

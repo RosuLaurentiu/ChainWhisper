@@ -1,5 +1,5 @@
 import { getAddress,keccak256 } from '@coti-io/coti-ethers';
-import { assertCurrentLimitPrepared,type CurrentLimitPrepared,type CurrentLimitPreparedSnapshot,type CurrentLimitPreparedOwner,type CurrentLimitReconciledTopUp } from '../features/wallet/currentDexLimitCapability';
+import { assertCurrentLimitPrepared,type CurrentLimitPrepared,type CurrentLimitPreparedSnapshot,type CurrentLimitPreparedOwner,type CurrentLimitPreparedRecovery,type CurrentLimitVerifiedRecovery,type CurrentLimitReconciledTopUp } from '../features/wallet/currentDexLimitCapability';
 import { type CurrentTransport } from './currentDexSendBoundary';
 import { wasCurrentDexUnsentReleased } from './currentDexSendBoundary';
 import { createCurrentAttemptBoundary } from './currentDexSendBoundary';
@@ -10,6 +10,7 @@ import { decodeCurrentPoolNftTransfer } from './currentDexPoolPosition';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import { CURRENT_NATIVE_FIXED_GAS_PRICE } from './currentDexExitSwapPolicy';
 import { isCurrentAppLimitTopUpRepair } from './currentDexC1SwapPolicy';
+import { assertCurrentLimitRecoveryNativeAdmission,CURRENT_LIMIT_RECOVERY_GAS_CAPS,decodeCurrentLimitRecovery,encodeCurrentLimitRecovery,isCurrentLimitRecoveryCall } from './currentDexLimitRecovery';
 // Keep the canonical baseline independent of mutable provider receipt objects.
 const snapshotReceipt = (receipt: NonNullable<Awaited<ReturnType<CurrentTransport['waitForReceipt']>>>) => {
   const logs = receipt.logs?.map(log => {
@@ -82,6 +83,48 @@ export const createCurrentLimitSubmissionAdapter=({signer,ownerAddress,chainId,t
       }});
     }catch(error){if(!signing||wasCurrentDexUnsentReleased(error)){if(phase==='limit-owner')ownerKeys!.delete(prepared);else keys!.delete(key);}throw error;}
   };
+  const validateRecoveryResult=(result:CurrentLimitVerifiedRecovery,data:string,hash:string,canonical:ReturnType<typeof snapshotReceipt>)=>{
+    assertCurrentLimitPrepared(result,signer);
+    if(result.status!=='limit-recovery-verified'||result.privateAccountingVerified!==true||result.readyToSign!==false||
+      (result.action.kind==='claim'?typeof result.payout!=='bigint'||result.payout<0n:result.payout!==null)||
+      result.graph!==c.graph||result.packageSha256!==c.packageSha256||result.chainId!==chainId||!same(result.owner,owner)||!same(result.core,core)||
+      !same(result.data,data)||!same(encodeCurrentLimitRecovery(c,result.action),data)||!same(result.transactionHash,hash)||
+      result.block.number!==BigInt(canonical.blockNumber!)||!same(canonical.blockHash??null,result.block.hash))
+      throw new Error('Verified Limit recovery differs from the saved action.');
+  };
+  const submitLimitRecovery=async(prepared:CurrentLimitPreparedRecovery)=>{
+    const validate=async()=>{
+      assertCurrentLimitPrepared(prepared,signer);await prepared.assertCurrent();
+      if(prepared.phase!=='limit-recovery'||prepared.chainId!==chainId||!same(prepared.from,owner)||!same(prepared.to,core)||prepared.value!==0n||
+        prepared.graph!==c.graph||prepared.packageSha256!==c.packageSha256||prepared.readyToSign!==false||
+        !same(encodeCurrentLimitRecovery(c,prepared.action),prepared.data))throw new Error('Limit recovery differs from its owner or exact call.');
+    };
+    const admission=()=>assertCurrentLimitRecoveryNativeAdmission(c,prepared.action);
+    await validate();admission();boundary.requireEmptyPending();
+    const phase='limit-owner',cap=CURRENT_LIMIT_RECOVERY_GAS_CAPS[prepared.action.kind],call={chainId,from:owner,to:core,value:0n as const,data:prepared.data};
+    if(ownerKeys!.has(prepared))throw new Error('Limit recovery was already submitted. Check its status.');
+    ownerKeys!.add(prepared);let signing=false;
+    try{
+      const sent=await boundary.sendCurrent(phase,call,undefined,async()=>{
+        await validate();admission();await prepared.assertAuthority(await boundary.currentHead(undefined,cap));admission();
+      },()=>{signing=true;},undefined,cap,undefined,undefined,undefined,undefined,undefined,undefined,{prepared,signer});
+      return Object.freeze({...sent,status:'limit-pending' as const,recover:async()=>{
+        const pending=boundary.pending(),hash=sent.transactionHash;
+        if(!pending||pending.phase!==phase||pending.chainId!==chainId.toString()||!same(pending.owner,owner)||!same(pending.core,core)||
+          pending.graph!==`0x${c.graph}`||pending.callHash!==keccak256(call.data).toLowerCase()||pending.nonce!==sent.request.nonce)
+          throw new Error('Limit recovery pending request changed.');
+        boundary.requireOwnPending(pending,hash);
+        if(pending.verificationBlocked)throw new Error('Known Limit verification failure. Manual reconciliation is required.');
+        try{
+          const canonical=snapshotReceipt(await boundary.verifyMinedCall(sent.request,hash));await validate();
+          const result=await prepared.readResult(hash);if(!result)throw new Error('Limit recovery accounting is unavailable.');
+          validateRecoveryResult(result,call.data,hash,canonical);await prepared.assertCurrent();
+          await boundary.recheckMinedCall(sent.request,hash,canonical);
+          clearCurrentDexPendingAttempt(storage,boundary.requireOwnPending(pending,hash));return result;
+        }catch(error){if(isKnownCurrentLimitProofMismatch(error))blockCurrentLimitVerification(storage,boundary.requireOwnPending(pending,hash));throw error;}
+      }});
+    }catch(error){if(!signing||wasCurrentDexUnsentReleased(error))ownerKeys!.delete(prepared);throw error;}
+  };
   const reconcileMinedTopUp=async(proof:CurrentLimitReconciledTopUp)=>{
     assertCurrentLimitPrepared(proof,signer);await proof.assertCurrent();await transport.assertCurrent();const p=boundary.pending();
     if(!p||!p.verificationBlocked||p.phase!=='limit-owner'||p.chainId!==chainId.toString()||!same(p.owner,owner)||!same(p.core,core)||p.graph!==`0x${c.graph}`||!p.txHash||
@@ -98,12 +141,14 @@ export const createCurrentLimitSubmissionAdapter=({signer,ownerAddress,chainId,t
     await proof.assertCurrent();await transport.assertCurrent();await boundary.recheckMinedCall(request,p.txHash,canonical);
     clearCurrentDexPendingAttempt(storage,boundary.requireOwnPending(p,p.txHash));return result;
   };
-  return Object.freeze({submitLimit,submitLimitOwner:(prepared:CurrentLimitPreparedOwner)=>submitLimit(prepared),reconcileMinedTopUp,recoverPendingLimitAttempt:async()=>{
+  return Object.freeze({submitLimit,submitLimitOwner:(prepared:CurrentLimitPreparedOwner)=>submitLimit(prepared),submitLimitRecovery,reconcileMinedTopUp,
+    recoverPendingLimitAttempt:async(verifyRecovery?:(data:string,hash:string)=>Promise<CurrentLimitVerifiedRecovery|null>)=>{
     await transport.assertCurrent();const p=boundary.pending();if(!p)return null;
     if(p.chainId!==chainId.toString()||!same(p.owner,owner)||!same(p.core,core)||p.graph!==`0x${c.graph}`||!['limit-create','limit-snapshot','limit-owner'].includes(p.phase))throw new Error('Pending attempt belongs to another owner adapter.');
     if(p.verificationBlocked){
       const tx=p.phase==='limit-owner'&&p.txHash?await transport.readTransaction(p.txHash):null;await transport.assertCurrent();
-      if(tx&&tx.chainId===chainId&&same(tx.from,owner)&&same(tx.to,core)&&tx.value===0n&&tx.nonce===p.nonce&&keccak256(tx.data).toLowerCase()===p.callHash&&ownerAction(tx.data)==='topup'){
+      if(tx&&tx.chainId===chainId&&same(tx.from,owner)&&same(tx.to,core)&&tx.value===0n&&tx.nonce===p.nonce&&keccak256(tx.data).toLowerCase()===p.callHash&&
+        !isCurrentLimitRecoveryCall(tx.data)&&ownerAction(tx.data)==='topup'){
         const decoded=shape(p.phase,tx.data);return Object.freeze({status:'manual-reconciliation-required' as const,verificationBlocked:true as const,readyToSign:false as const,topUp:Object.freeze({positionId:decoded[0]as bigint,transactionHash:p.txHash!})});
       }
       return Object.freeze({status:'manual-reconciliation-required' as const,verificationBlocked:true as const,readyToSign:false as const});
@@ -112,16 +157,27 @@ export const createCurrentLimitSubmissionAdapter=({signer,ownerAddress,chainId,t
     if(!p.txHash&&p.walletRejected&&await boundary.releaseUnsent(signer))return Object.freeze({status:'released-unsent' as const,readyToSign:false as const});
     if(!p.txHash)return Object.freeze({status:'manual-reconciliation-required' as const,readyToSign:false as const});
     const tx=await transport.readTransaction(p.txHash),receipt=await transport.waitForReceipt(p.txHash);await transport.assertCurrent();if(!tx||!receipt)return Object.freeze({status:'awaiting-chain-confirmation' as const,readyToSign:false as const});
-    if(keccak256(tx.data).toLowerCase()!==p.callHash)throw new Error('Limit pending calldata changed.');const decoded=shape(p.phase,tx.data);
-    const cap=p.phase==='limit-owner'?CURRENT_LIMIT_OWNER_GAS_CAPS[ownerAction(tx.data)]:p.phase==='limit-create'?CURRENT_LIMIT_CREATE_GAS_CAP:CURRENT_LIMIT_SNAPSHOT_GAS_CAP;
+    if(keccak256(tx.data).toLowerCase()!==p.callHash)throw new Error('Limit pending calldata changed.');
+    const recovery=p.phase==='limit-owner'&&isCurrentLimitRecoveryCall(tx.data)?decodeCurrentLimitRecovery(c,tx.data):null;
+    const decoded=recovery?null:shape(p.phase,tx.data);
+    const cap=recovery?CURRENT_LIMIT_RECOVERY_GAS_CAPS[recovery.kind]:p.phase==='limit-owner'?CURRENT_LIMIT_OWNER_GAS_CAPS[ownerAction(tx.data)]:p.phase==='limit-create'?CURRENT_LIMIT_CREATE_GAS_CAP:CURRENT_LIMIT_SNAPSHOT_GAS_CAP;
     const request=Object.freeze({chainId,from:owner,to:core,value:0n,data:tx.data,nonce:p.nonce,gasLimit:cap});
     const canonical=snapshotReceipt(await boundary.verifyMinedCall(request,p.txHash,true));
     // Receipt-only reload recovery grants no private authority and needs no archive state.
     await attest(await transport.readHead());await transport.assertCurrent();
+    if(canonical.status===1&&recovery){
+      try{
+        const result=await verifyRecovery?.(tx.data,p.txHash);
+        if(!result)return Object.freeze({status:'awaiting-private-verification' as const,transactionHash:p.txHash,readyToSign:false as const});
+        validateRecoveryResult(result,tx.data,p.txHash,canonical);
+        await boundary.recheckMinedCall(request,p.txHash,canonical);
+        clearCurrentDexPendingAttempt(storage,boundary.requireOwnPending(p,p.txHash));return result;
+      }catch(error){if(isKnownCurrentLimitProofMismatch(error))blockCurrentLimitVerification(storage,boundary.requireOwnPending(p,p.txHash));throw error;}
+    }
     if(canonical.status===1&&p.phase==='limit-create')decodeCurrentLimitMint(canonical.logs??[],owner,c);
     if(canonical.status===1&&p.phase==='limit-owner'){
-      const action=ownerAction(tx.data),logs=canonical.logs??[],nft=c.companions.find(([role])=>role==='ChainWhisperDexPositionNFT')![1];decodeCurrentLimitOwnerEvent(logs,action,decoded[0],c,action==='reprice'?decoded[1]:undefined);
-      const nftRows=logs.filter(x=>same(x.address,nft));if(action==='close'){if(nftRows.length!==1)throw new Error('Unexpected Limit NFT burn events.');decodeCurrentPoolNftTransfer(nftRows,nft,owner,'0x0000000000000000000000000000000000000000',decoded[0]);}else if(nftRows.length)throw new Error('Unexpected Limit NFT movement.');
+      const action=ownerAction(tx.data),logs=canonical.logs??[],nft=c.companions.find(([role])=>role==='ChainWhisperDexPositionNFT')![1];decodeCurrentLimitOwnerEvent(logs,action,decoded![0],c,action==='reprice'?decoded![1]:undefined);
+      const nftRows=logs.filter(x=>same(x.address,nft));if(action==='close'){if(nftRows.length!==1)throw new Error('Unexpected Limit NFT burn events.');decodeCurrentPoolNftTransfer(nftRows,nft,owner,'0x0000000000000000000000000000000000000000',decoded![0]);}else if(nftRows.length)throw new Error('Unexpected Limit NFT movement.');
     }
     await transport.assertCurrent();
     await boundary.recheckMinedCall(request,p.txHash,canonical,true);

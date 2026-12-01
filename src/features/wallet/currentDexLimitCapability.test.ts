@@ -165,6 +165,8 @@ it.each(['queue', 'claim'] as const)('prepares exact CW-233 Limit recovery with 
       });
       queuedTokens = f.scope.poolTokens;
       await expect(prepared.readResult(txHash)).resolves.toMatchObject({action,payout:null,pendingTokens:queuedTokens,privateAccountingVerified:true});
+      const anotherMarket=await issueCurrentDexLimitCapability({candidate:'cheap-history',selectedPair:candidate.pairs[1].tokens} as never);
+      await expect(anotherMarket.verifyRecoveryAction(prepared.data,txHash)).resolves.toMatchObject({action,pendingTokens:queuedTokens});
       queuedTokens = [f.scope.poolTokens[0]];
       await expect(prepared.readResult(txHash)).rejects.toThrow('did not retain both tokens');
     }

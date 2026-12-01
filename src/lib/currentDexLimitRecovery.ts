@@ -4,6 +4,7 @@ import { CurrentLimitProofMismatch } from './currentDexLimit';
 import { decodeCurrentPoolNftTransfer } from './currentDexPoolPosition';
 import { currentDexOwnerTransferAbi } from './currentDexOwnerTokenProof';
 import type { PrivateUint256Output } from './privateUint256';
+import { resolvePreparedDexScope } from './currentDexPreparedScope';
 
 export const currentLimitRecoveryAbi = new Interface([
   'function hasPendingLimitRecovery(address token) view returns (bool)',
@@ -18,6 +19,19 @@ type RecoveryScope = Pick<RecoveryCandidate, 'graph' | 'tokens'>;
 type Block = Readonly<{number: bigint; hash: string}>;
 export type CurrentLimitRecoveryAction = Readonly<{kind: 'queue'; positionId: bigint; closing: boolean}> |
   Readonly<{kind: 'claim'; token: string}>;
+// Diagnostic ceilings. Admit each action only after the exact native recovery run passes.
+export const CURRENT_LIMIT_RECOVERY_GAS_CAPS = Object.freeze({queue: 30_000_000n, claim: 5_000_000n});
+const nativeRecoveryEvidence = Object.freeze({close: false, proceeds: false, claim: false});
+export const currentLimitRecoveryNativeAdmission = (graph: string,
+  action: {kind: 'claim'} | {kind: 'queue'; closing: boolean}): boolean =>
+  graph === CW233_BUILD_2_GRAPH && nativeRecoveryEvidence[action.kind==='claim' ? 'claim' : action.closing ? 'close' : 'proceeds'];
+export const assertCurrentLimitRecoveryNativeAdmission = (candidate: CurrentCheapDexCandidate, action: CurrentLimitRecoveryAction) => {
+  resolvePreparedDexScope(candidate);
+  if (!currentLimitRecoveryNativeAdmission(candidate.graph, action))
+    throw new Error('Limit recovery awaits exact native Testnet verification.');
+};
+export const isCurrentLimitRecoveryCall = (data: string) => ['queueLimitRecovery','claimLimitRecovery']
+  .some(method=>abi.getFunction(method)!.selector === data.slice(0,10).toLowerCase());
 const isQuantity = (value: unknown): value is string => typeof value === 'string' && /^0x(?:0|[1-9a-f][0-9a-f]*)$/i.test(value);
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^0x[0-9a-f]{64}$/i.test(value);
 const same = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();

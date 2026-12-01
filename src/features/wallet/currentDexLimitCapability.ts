@@ -4,7 +4,7 @@ import { CW233_BUILD_2_GRAPH, type CurrentCheapDexCandidateKey } from '../../lib
 import { createDexV2ReadCapability, readCurrentSharedPoolDexGraph, readPreparedDexMarketRegistry } from '../../lib/dexV2Chain';
 import { sendCotiScopedRead } from '../../lib/appShared/core';
 import { createBrowserWalletRuntimeReadGuard } from '../../lib/browserWalletRuntimeScope';
-import { currentLimitAbiForCandidate,usesPackedLimitInputs,packCurrentLimitTerms,resolveCurrentLimitScope,readCurrentLimitPositionBinding,currentLimitBindingAbi,currentLimitNftAbi,currentLimitTokens,currentLimitMappingSlot as slot,currentLimitAddressSlot,CURRENT_LIMIT_LAYOUT as layout,currentLimitContext,decodeCurrentLimitMint,
+import { currentLimitAbiForCandidate,usesPackedLimitInputs,packCurrentLimitTerms,resolveCurrentLimitScope,readCurrentLimitPositionBinding,currentLimitBindingAbi,currentLimitNftAbi,currentLimitTokens,currentLimitMappingSlot as slot,currentLimitAddressSlot,CURRENT_LIMIT_LAYOUT as layout,CURRENT_LIMIT_MARKET_FOR_POSITION,currentLimitContext,decodeCurrentLimitMint,
   CurrentLimitProofMismatch,readCurrentLimitOwnerState,checkCurrentLimitOwnerTransition,checkCurrentLimitOwnerValues,currentLimitOwnerMethod,decodeCurrentLimitOwnerEvent,type CurrentLimitOwnerAction } from '../../lib/currentDexLimit';
 import { decodeCurrentPoolNftTransfer } from '../../lib/currentDexPoolPosition';
 import { PRIVATE_ERC20_TOKEN_VNEXT_ABI } from '../../lib/appShared/contracts';
@@ -43,12 +43,12 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
     const initialAes=signer.getUserOnboardInfo()?.aesKey;
     const readCapability=createDexV2ReadCapability({chainId,assertCurrent,qualificationScope:readProvider,provider:{request:({method,params})=>readProvider.send(method,params??[])}});
     const guard=async()=>{await assertCurrent();assertSnapshotCurrent();if(!initialAes?.trim()||signer.getUserOnboardInfo()?.aesKey!==initialAes)throw new Error('Unlock the same owner privacy session for Limit preparation.');};
-    const graph=async(block:{number:bigint;hash:string},capability=readCapability)=>{
+    const graph=async(block:{number:bigint;hash:string},capability=readCapability,bound=scope)=>{
       await guard();
-      if(scope.prepared){
+      if(bound.prepared){
         const g=await readPreparedDexMarketRegistry({capability,candidate,blockNumber:block.number,blockHash:block.hash});await guard();
-        const market=g.markets.find(m=>m.marketId===scope.marketId);
-        if(g.chainId!==chainId||g.graph!==c.graph||g.packageSha256!==c.packageSha256||!same(g.core,c.core)||g.releaseId!==c.releaseId||g.block.number!==block.number||!same(g.block.hash,block.hash)||!market||!same(market.engine,scope.engine)||market.token0!==scope.poolTokens[0]||market.token1!==scope.poolTokens[1]||!market.enabled||market.registryRevision!==g.registryRevision||market.registryRevision<=0n||market.marketRevision<=0n)throw new Error('Limit selected market registry changed.');
+        const market=g.markets.find(m=>m.marketId===bound.marketId);
+        if(g.chainId!==chainId||g.graph!==c.graph||g.packageSha256!==c.packageSha256||!same(g.core,c.core)||g.releaseId!==c.releaseId||g.block.number!==block.number||!same(g.block.hash,block.hash)||!market||!same(market.engine,bound.engine)||market.token0!==bound.poolTokens[0]||market.token1!==bound.poolTokens[1]||!market.enabled||market.registryRevision!==g.registryRevision||market.registryRevision<=0n||market.marketRevision<=0n)throw new Error('Limit selected market registry changed.');
         return Object.freeze({registryRevision:market.registryRevision,marketRevision:market.marketRevision});
       }
       const g=await readCurrentSharedPoolDexGraph({capability,candidate,blockNumber:block.number,blockHash:block.hash});await guard();
@@ -61,7 +61,7 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
     const positionMarket=async(id:bigint,block:Block)=>{if(scope.prepared)await readCurrentLimitPositionBinding({candidate,selectedPair:scope.poolTokens,positionId:id,block,rpc:(method,params)=>readProvider.send(method,params),assertCurrent:guard});};
     const canonical=async(tx:Parameters<typeof verifyCurrentDexCanonicalInclusion>[1],receipt:Parameters<typeof verifyCurrentDexCanonicalInclusion>[2])=>{if(scope.prepared)await verifyCurrentDexCanonicalInclusion({rpc:(method,params)=>readProvider.send(method,params),assertCurrent:guard},tx,receipt);};
     const head=async()=>{await guard();const raw=await readProvider.send('eth_getBlockByNumber',['latest',false]);if(!raw||!/^0x[0-9a-fA-F]{64}$/.test(raw.hash))throw new Error('Limit head is unavailable.');const block=Object.freeze({number:BigInt(raw.number),hash:raw.hash as string});await graph(block);return block;};
-    const ownerState=(id:bigint,block:Block,closed=false)=>readCurrentLimitOwnerState({candidate,selectedPair:scope.poolTokens,owner:ownerAddress,positionId:id,block,closed,rpc:(method,params)=>readProvider.send(method,params),assertCurrent:guard,attest:graph});
+    const ownerState=(id:bigint,block:Block,closed=false,bound=scope)=>readCurrentLimitOwnerState({candidate,selectedPair:bound.poolTokens,owner:ownerAddress,positionId:id,block,closed,rpc:(method,params)=>readProvider.send(method,params),assertCurrent:guard,attest:at=>graph(at,readCapability,bound)});
     type State=Awaited<ReturnType<typeof ownerState>>;
     const authenticated=new WeakMap<object,State>();
     const equal=(a:unknown,b:unknown)=>JSON.stringify(a,(_k,v)=>typeof v==='bigint'?v.toString():v)===JSON.stringify(b,(_k,v)=>typeof v==='bigint'?v.toString():v);
@@ -124,23 +124,31 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
       const parent = {number,hash:raw.hash as string};
       const onlyToken = action.kind==='claim'?action.token:undefined;
       const afterFlags = await recoveryFlags(block,onlyToken);
+      let tokens:readonly string[];
       if (action.kind==='queue') {
-        const before = await ownerState(action.positionId,parent), after = await ownerState(action.positionId,block,action.closing);
+        const market = await word(c.core,slot(action.positionId,CURRENT_LIMIT_MARKET_FOR_POSITION),block);
+        const pair = c.pairs.find(pair=>BigInt(pair.marketId)===market);
+        if(!pair)throw new CurrentLimitProofMismatch('Queued Limit recovery market is outside the selected candidate.');
+        // A reloaded order can belong to a different market from the open tab.
+        const bound = resolveCurrentLimitScope(candidate,pair.tokens);
+        const before = await ownerState(action.positionId,parent,false,bound), after = await ownerState(action.positionId,block,action.closing,bound);
         checkCurrentLimitOwnerTransition({action:action.closing?'close':'claim',before,after});
-        if (!scope.poolTokens.every(address=>afterFlags.pendingTokens.includes(address)))
+        tokens=bound.poolTokens;
+        if (!tokens.every(address=>afterFlags.pendingTokens.includes(address)))
           throw new CurrentLimitProofMismatch('Limit recovery queue did not retain both tokens.');
       } else {
         const beforeFlags = await recoveryFlags(parent,action.token);
         if (!beforeFlags.pendingTokens.includes(action.token) || afterFlags.pendingTokens.includes(action.token))
           throw new CurrentLimitProofMismatch('Selected Limit recovery flag did not clear.');
+        tokens=[action.token];
       }
-      for (const address of action.kind==='claim'?[action.token]:scope.poolTokens) {
+      for (const address of tokens) {
         const before = await recoveryWallet(address,parent), after = await recoveryWallet(address,block);
         if (after.balance!==before.balance+(payout??0n) || after.allowance!==before.allowance)
           throw new CurrentLimitProofMismatch('Limit recovery wallet credit or allowance differs from the receipt.');
       }
       await canonical(tx,receipt);await guard();
-      const result = Object.freeze({action, data, transactionHash:hash, block, owner:ownerAddress, core:c.core, chainId,
+      const result = Object.freeze({status:'limit-recovery-verified' as const, action, data, transactionHash:hash, block, owner:ownerAddress, core:c.core, chainId,
         graph:c.graph, packageSha256:c.packageSha256, payout, pendingTokens:afterFlags.pendingTokens,
         privateAccountingVerified:true as const,readyToSign:false as const});
       sessions.set(result,signer);
@@ -417,6 +425,8 @@ export const issueCurrentDexLimitCapability=({candidate='cheap-history',selected
     }});
   }});
 export type CurrentLimitPrepared=NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof issueCurrentDexLimitCapability>>['prepareLimit']>>>;
+export type CurrentLimitPreparedRecovery=NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof issueCurrentDexLimitCapability>>['prepareRecoveryAction']>>>;
+export type CurrentLimitVerifiedRecovery=NonNullable<Awaited<ReturnType<CurrentLimitPreparedRecovery['readResult']>>>;
 type CurrentLimitVerifiedResult=MarketScope & Readonly<{positionId:bigint;sourceId:bigint;context:string;intent:CurrentLimitIntent;transactionHash:string}>;
 export type CurrentLimitPreparedSnapshot=Omit<CurrentLimitPrepared,'phase'|'readResult'> & Readonly<{phase:'limit-snapshot';positionId:bigint;assertAuthority:(head:{number:bigint;hash:string})=>Promise<void>;readResult:(hash:string)=>Promise<CurrentLimitVerifiedResult|null>}>;
 export type CurrentLimitCreationResult=CurrentLimitVerifiedResult & Readonly<{

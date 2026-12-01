@@ -7,8 +7,9 @@ import { useRef,useState, type ReactNode } from 'react';
 import type { SharedWalletSession } from '../../../lib/walletSession';
 import { resolveBrowserWalletPrivacyState } from '../../../lib/walletSession';
 import { CW233_BUILD_2_GRAPH, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from '../../../lib/dexV2Deployment';
-import type { CurrentLimitCreationResult,CurrentLimitOwnerResult,issueCurrentDexLimitCapability } from '../../wallet/currentDexLimitCapability';
+import type { CurrentLimitCreationResult,CurrentLimitOwnerResult,CurrentLimitVerifiedRecovery,issueCurrentDexLimitCapability } from '../../wallet/currentDexLimitCapability';
 import { currentLimitOwnerNativeAdmission,assertCurrentLimitNativeAdmission,usesPackedLimitInputs,type CurrentLimitOwnerAction } from '../../../lib/currentDexLimit';
+import { currentLimitRecoveryNativeAdmission,type CurrentLimitRecoveryAction } from '../../../lib/currentDexLimitRecovery';
 import { assertCurrentAppLimitAuthority } from '../../../lib/currentDexC1SwapPolicy';
 import { parseCurrentTrialAtoms,parseCurrentTrialPriceLimit,currentPoolFractionWitness } from './CurrentPoolWorkspace';
 import { CURRENT_DEX_POOL_LABELS, formatCurrentDexTokenAmount, parseCurrentDexTokenAmount, hasCurrentDexPendingAction,
@@ -43,6 +44,10 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
   const format=(value:bigint,index:0|1=0)=>pair?formatDexCandidateTokenAmount(c,pair.tokens[index].address,value):formatCurrentDexTokenAmount(value);
   const parse=(value:string,index:0|1,positive=false)=>pair?parseDexCandidateTokenAmount(c,pair.tokens[index].address,value,tokenLabels[index],positive):parseCurrentDexTokenAmount(value,tokenLabels[index],positive);
   const ownerAdmission=currentLimitOwnerNativeAdmission(candidateKey);
+  const queuedRecovery=c.graph===CW233_BUILD_2_GRAPH;
+  const closeAdmitted=currentLimitRecoveryNativeAdmission(c.graph,{kind:'queue',closing:true});
+  const proceedsAdmitted=currentLimitRecoveryNativeAdmission(c.graph,{kind:'queue',closing:false});
+  const claimAdmitted=currentLimitRecoveryNativeAdmission(c.graph,{kind:'claim'});
   const [sellToken0,setDirection]=useState(true),[amount,setAmount]=useState(''),[price,setPrice]=useState(''),[minimum,setMinimum]=useState('0');
   const [approvalMode, setApprovalMode, getApprovalMode] = useTokenApprovalMode(`${sharedWalletSession?.walletAddress}:${c.graph}:${pair?.tokens.map(token=>token.address).join(':')}:${sellToken0}`);
   const [busy,setBusy]=useState(false),[blocked,setBlocked]=useState(false),[message,setMessage]=useState<{text:string;scope:object;view?:'create'}|null>(null),[hash,setHash]=useState('');
@@ -160,6 +165,49 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     assertScope(captured);setOwnerResult({value:owner,capability,scope:captured});setPending(null);setBlocked(false);
     notice(owner.closed?'Limit proceeds and unspent inventory verified; NFT burn and closed owner tombstone verified.':owner.refreshRequired?'Limit owner action verified. Private amount authority is cleared. Refresh again.':'Amounts verified.');
   };
+  const recoveryTokenLabel=(address:string)=>display?.tokens.find(token=>token.address===address)?.label??address;
+  const recoveryCapability=async(captured:object)=>{
+    if(!getLimit||!managementPair)throw new Error('Limit recovery wallet is unavailable.');
+    const capability=await getLimit(BigInt(c.chainId),{candidate:candidateKey,selectedPair:managementPair.tokens.map(token=>token.address)as[string,string]});
+    assertScope(captured);return capability;
+  };
+  const applyRecoveryResult=(result:CurrentLimitVerifiedRecovery,captured:object)=>{
+    assertScope(captured);setPending(null);setBlocked(false);setHash(result.transactionHash);
+    const action=result.action;
+    if(action.kind==='queue'){
+      setOwnerResult(null);setLimitRecovery({pendingTokens:result.pendingTokens,scope:captured});
+      notice(action.closing?'Limit closed. Claim each token separately.':'Limit proceeds queued. Claim the tokens separately.');return;
+    }
+    if(limitRecovery?.scope===captured)setLimitRecovery({pendingTokens:limitRecovery.pendingTokens.filter(address=>address!==action.token),scope:captured});
+    const label=recoveryTokenLabel(action.token);
+    if(result.payout===null)throw new Error('Verified Limit claim amount is unavailable.');
+    notice(`${label} claim verified. Received ${formatDexCandidateTokenAmount(c,action.token,result.payout)} ${label}.`);
+  };
+  const submitRecovery=async(action:CurrentLimitRecoveryAction)=>{
+    if(!queuedRecovery||!connected||!getSender||!privacyReady||busy||blocked||savedActionPending||inFlight.current||
+       !currentLimitRecoveryNativeAdmission(c.graph,action))return;
+    if(action.kind==='queue'?(!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.positionId!==action.positionId):
+      !limitRecovery?.pendingTokens.includes(action.token)||limitRecovery.scope!==scope.current)return;
+    const captured=scope.current;inFlight.current=true;setBusy(true);
+    try{
+      const capability=await recoveryCapability(captured);
+      const prepared=await capability.prepareRecoveryAction({action,confirm:async()=>{
+        assertScope(captured);
+        const title=action.kind==='queue'?action.closing?'Close Limit':'Queue proceeds':`Claim ${recoveryTokenLabel(action.token)}`;
+        const confirmed=await requestConfirmation({title,primaryLabel:title,fundingMoves:[],stats:[],
+          summaryRows:[action.kind==='queue'?{label:'Order',value:`#${action.positionId}`}:{label:'Token',value:recoveryTokenLabel(action.token)}],
+          message:action.kind==='queue'?action.closing?'This closes the order and queues its remaining funds and proceeds for separate claims.':
+            'This queues the order proceeds for separate claims. The order stays open.':'This claims the queued balance of the selected token into your connected wallet.'});
+        assertScope(captured);return confirmed;
+      }});
+      assertScope(captured);if(!prepared)return;
+      const sender=await getSender(BigInt(c.chainId),{candidate:candidateKey});assertScope(captured);
+      setBlocked(true);const sent=await sender.submitLimitRecovery(prepared);assertScope(captured);
+      setPending({recover:sent.recover,phase:'limit-recovery',scope:captured});setHash(sent.transactionHash);
+      notice('Limit recovery submitted. Check its confirmation before another request.');
+      applyRecoveryResult(await sent.recover(),captured);
+    }catch(error){fail(error,captured);}finally{inFlight.current=false;setBusy(false);}
+  };
   const ownerAction=async(action:CurrentLimitOwnerAction)=>{
     if(!connected||inFlight.current||busy||blocked||savedActionPending||!privacyReady||selectedOrder?.closed||currentOwner?.value.closed||(action==='resume'&&!ownerAdmission.resume))return;const captured=scope.current,capturedEdit=editInput.current;inFlight.current = true; setBusy(true);
     const assertReview=()=>{assertScope(captured);if((action==='topup'||action==='reprice')&&capturedEdit!==editInput.current)throw new Error('Limit edit inputs changed. Review again.');};
@@ -196,6 +244,7 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
           if(!approval.privateAccountingVerified||!['verified','reverted'].includes(approval.fundingOutcome))throw new Error('Exact Limit allowance accounting is unavailable. Reconcile before retrying.');
           setPending(null);setBlocked(false);setApprovedScope(approval.fundingOutcome==='verified'?captured:null);notice(approval.fundingOutcome==='reverted'?'Limit allowance reverted. Review a fresh allowance.':'Exact private Limit allowance verified. Review the order again with fresh funding checks.');return;
         }
+        if(pending.phase==='limit-recovery'){applyRecoveryResult(await pending.recover()as CurrentLimitVerifiedRecovery,captured);return;}
         const result=await pending.recover()as CurrentLimitCreationResult|CurrentLimitOwnerResult;assertScope(captured);
         if(pending.phase==='limit-owner'){if(!pending.ownerCapability)throw new Error('Limit owner capability is unavailable.');applyOwnerResult(result as CurrentLimitOwnerResult,pending.ownerCapability,captured);return;}
         setPending(null);setBlocked(false);
@@ -213,8 +262,15 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
         if(!approval||approval.status==='observed-mined'||approval.status==='observed-reverted'){setPending(null);setBlocked(false);notice(approval?.status==='observed-reverted'?'Limit allowance reverted. Review a fresh allowance.':'Limit allowance receipt reconciled. Review the order again with fresh funding checks.');}
         else{setBlocked(true);notice('Limit allowance is pending or uncertain. Do not resend.');}return;
       }
-      const observed=await sender.recoverPendingLimitAttempt();assertScope(captured);
+      const observed=await (queuedRecovery&&privacyReady?sender.recoverPendingLimitAttempt(async(data,hash)=>{
+        const capability=await recoveryCapability(captured),result=await capability.verifyRecoveryAction(data,hash);
+        assertScope(captured);return result;
+      }):sender.recoverPendingLimitAttempt());assertScope(captured);
       if(!observed){setBlocked(false);notice('No pending Limit attempt found.');return;}
+      if(observed.status==='limit-recovery-verified'){applyRecoveryResult(observed,captured);return;}
+      if(observed.status==='awaiting-private-verification'){
+        setHash(observed.transactionHash);setBlocked(true);notice(privacyReady?'Limit recovery accounting is pending. Check its status again.':'Unlock privacy to verify the existing Limit recovery.');return;
+      }
       if(observed.status==='released-unsent'){setPending(null);setBlocked(hasCurrentDexPendingAction(recordScope));notice(CURRENT_UNSENT_RELEASED_MESSAGE);return;}
       if(observed.status==='observed-mined'||observed.status==='observed-reverted'){setPending(null);setBlocked(false);setCreation(null);setVerified(null);
         setOwnerResult(null);notice(observed.status==='observed-reverted'?'Limit transaction reverted. Review a fresh request.':observed.phase==='limit-owner'?'Limit owner transaction and public events verified. Private accounting was not restored. Refresh an active owned Limit explicitly before managing it.':'Limit transaction mined. This session has no authenticated private creation result.');}
@@ -260,8 +316,11 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
     {view==='manage'&&c.graph===CW233_BUILD_2_GRAPH&&connected?<>
       <button type="button" disabled={busy} onClick={()=>{void checkLimitRecovery();}}>Check queued Limit payouts</button>
       {pendingRecoveryTokens?<p role="status">{pendingRecoveryTokens.length
-        ? `Pending payout: ${pendingRecoveryTokens.map(address=>display?.tokens.find(token=>token.address===address)?.label??address).join(', ')}`
+        ? `Pending payout: ${pendingRecoveryTokens.map(recoveryTokenLabel).join(', ')}`
         : 'No queued Limit payouts.'}</p>:null}
+      {pendingRecoveryTokens?.map(token=><button type="button" key={token} disabled={!claimAdmitted||!privacyReady||busy||blocked||savedActionPending}
+        onClick={()=>{void submitRecovery({kind:'claim',token});}}>Claim {recoveryTokenLabel(token)}</button>)}
+      {(!closeAdmitted||!proceedsAdmitted||!claimAdmitted)&&<p>Limit recovery transactions are waiting for native Testnet verification.</p>}
     </>:null}
     {recoveryTarget?<div className="dex-v2-panel-fields"><label>Expected top-up amount<input aria-label="Expected submitted Limit top-up amount" inputMode="decimal" value={recoveryAmount} disabled={busy} onChange={event=>setRecoveryAmount(event.target.value)}/></label><button type="button" disabled={!privacyReady||busy||!recoveryAmount} onClick={()=>{void reconcileTopUp();}}>Verify existing top-up</button></div>:null}
     {message?.scope===scope.current&&/another owner adapter/.test(message.text)?<p>{message.text}</p>:null}
@@ -283,7 +342,8 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       selectedPair={managementPair.tokens.map(token=>token.address)as[string,string]} positionId={BigInt(ownerId)} visible={visible&&view==='manage'&&!busy&&!blocked&&!savedActionPending}
       refreshToken={hash} baseToken={(priceDisplayInverted?fillDisplayPair.tokenOut:fillDisplayPair.tokenIn).address}/>:null}
     {currentOwner ? <fieldset className="dex-v2-panel-fields dex-owner-actions" disabled={busy||blocked||savedActionPending}>
-    <button className="dex-desktop-only dex-owner-claim-primary" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim proceeds</button>
+    <button className="dex-desktop-only dex-owner-claim-primary" type="button" disabled={queuedRecovery&&!proceedsAdmitted||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked}
+      onClick={()=>{void(queuedRecovery?submitRecovery({kind:'queue',positionId:currentOwner.value.positionId,closing:false}):ownerAction('claim'));}}>{queuedRecovery?'Queue proceeds':'Claim proceeds'}</button>
     {ownedDiscovery&&currentOwner.value.amounts&&!currentOwner.value.closed&&!currentOwner.value.refreshRequired?<>
       <details className="dex-owner-action dex-owner-fund-action" name="limit-owner-actions"><summary>Add funds</summary><div className="dex-v2-panel-fields"><label>Top-up amount ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit top-up amount" inputMode="decimal" value={topUp} disabled={busy||blocked||savedActionPending} onChange={e=>setTopUp(e.target.value)}/></label>
       <TokenApprovalChoice token={ownerTokens[currentOwner.value.amounts.sellToken0?0:1]} spender={c.core} value={topUpApprovalMode} onChange={setTopUpApprovalMode} disabled={busy||blocked||savedActionPending}/>
@@ -293,11 +353,13 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       <label>New minimum fill ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit new maker minimum" inputMode="decimal" value={editMinimum} disabled={busy||blocked||savedActionPending} onChange={e=>setEditMinimum(e.target.value)}/></label>
       <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('reprice');}}>Review new price</button></div></details>
     </>:null}
-    <details className="dex-owner-action" name="limit-owner-actions"><summary><span className="dex-desktop-only">More</span><span className="dex-mobile-only">Claim proceeds and manage</span></summary><div className="dex-v2-panel-fields"><button className="dex-mobile-only" type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('claim');}}>Claim Limit proceeds</button>
+    <details className="dex-owner-action" name="limit-owner-actions"><summary><span className="dex-desktop-only">More</span><span className="dex-mobile-only">{queuedRecovery?'Queue proceeds and manage':'Claim proceeds and manage'}</span></summary><div className="dex-v2-panel-fields"><button className="dex-mobile-only" type="button" disabled={queuedRecovery&&!proceedsAdmitted||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked}
+      onClick={()=>{void(queuedRecovery?submitRecovery({kind:'queue',positionId:currentOwner.value.positionId,closing:false}):ownerAction('claim'));}}>{queuedRecovery?'Queue Limit proceeds':'Claim Limit proceeds'}</button>
     <button type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.status!==0n||busy||blocked} onClick={()=>{void ownerAction('pause');}}>Pause Limit</button>
     <button type="button" disabled={!ownerAdmission.resume||!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||currentOwner.value.status!==1n||busy||blocked} onClick={()=>{void ownerAction('resume');}}>Resume Limit</button>
     {!currentOwner.value.closed?<p>Refresh private amounts after each action.</p>:null}
-    </div></details><details className="dex-owner-action dex-owner-danger dex-owner-close-action" name="limit-owner-actions"><summary>Close order</summary><div className="dex-v2-panel-fields"><button type="button" disabled={!currentOwner||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked} onClick={()=>{void ownerAction('close');}}>Close Limit and return funds</button></div></details>
+    </div></details><details className="dex-owner-action dex-owner-danger dex-owner-close-action" name="limit-owner-actions"><summary>Close order</summary><div className="dex-v2-panel-fields"><button type="button" disabled={queuedRecovery&&!closeAdmitted||currentOwner.value.closed||currentOwner.value.refreshRequired||busy||blocked}
+      onClick={()=>{void(queuedRecovery?submitRecovery({kind:'queue',positionId:currentOwner.value.positionId,closing:true}):ownerAction('close'));}}>{queuedRecovery?'Close and queue Limit payouts':'Close Limit and return funds'}</button></div></details>
     </fieldset> : null}
     {view==='manage'?recovery:null}
     </section>;
