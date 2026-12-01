@@ -1,6 +1,7 @@
 import { Interface, keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   createDexV2ReadCapability,
   readCurrentDexOperation,
@@ -9,6 +10,7 @@ import {
 } from './dexV2Chain';
 import { CURRENT_CHEAP_DEX_OPERATION_ABI } from './currentDexOperation';
 import {
+  CW233_BUILD_2_GRAPH,
   STAGED_SHARED_HISTORY_DEX_CANDIDATE,
 } from './dexV2Deployment';
 
@@ -17,7 +19,8 @@ describe('current directory graph qualification', () => {
   const registry = new Interface(['function marketForTokens(address,address) view returns(bytes32,uint256,uint256,uint256,bool,address,address)']);
   const publicOperation = new Interface(CURRENT_CHEAP_DEX_OPERATION_ABI);
   // Public capture of the selected build 13 candidate (graph 5045070b); the gap candidate capture was removed with decision-034.
-  const capture = JSON.parse(readFileSync(new URL('../../../ChainWhisper Contracts V2/validation/candidates/c1-band-sizing-2026-11-21/native-bob-dense-1/APP_PUBLIC_CAPTURE.json', import.meta.url), 'utf8')) as { graph: string; reads: { method: string; params: unknown[]; result: unknown }[] };
+  const validation = process.env.CHAINWHISPER_CONTRACTS_VALIDATION ?? '../ChainWhisper Contracts V2/validation';
+  const capture = JSON.parse(readFileSync(join(validation, 'candidates/c1-band-sizing-2026-11-21/native-bob-dense-1/APP_PUBLIC_CAPTURE.json'), 'utf8')) as { graph: string; reads: { method: string; params: unknown[]; result: unknown }[] };
   it('uses the public capture of the selected candidate', () => expect(capture.graph).toBe(selected.graph));
   function currentFixture() {
     const number = BigInt(selected.attestationBlock.number) + 10n;
@@ -60,6 +63,45 @@ describe('current directory graph qualification', () => {
       revokeAtBlock: () => { revokeAtBlock = true; },
       drift: (address: string) => { code = address; }, fail: () => { fail = true; }, resume: () => { fail = false; } };
   }
+  it('qualifies the CW-233 factory under its own roles and rejects a changed target', async () => {
+    // Keep the synthetic provider's addresses. Change the selected graph's role names.
+    const roles = new Map([
+      ['ChainWhisperRecurringOwnerControls', 'ChainWhisperFixedOwnerControls'],
+      ['ChainWhisperRangeOwner', 'ChainWhisperLimitOrderTerms'],
+      ['ChainWhisperRangeWork', 'ChainWhisperFixedResidualWork']
+    ]);
+    const target = { ...selected, graph: CW233_BUILD_2_GRAPH,
+      runtimes: selected.runtimes.map(([role, address, digest]) => [roles.get(role) ?? role, address, digest]) };
+    vi.resetModules();
+    vi.doMock('./selectedCurrentDexCandidate', () => ({
+      STAGED_SHARED_HISTORY_DEX_CANDIDATE: target,
+      isFixedCurrentDexCandidate: (value: typeof target) => value === target
+    }));
+    try {
+      const { createDexV2ReadCapability: bind, readCurrentSharedPoolDexGraph: read } = await import('./dexV2Chain');
+      const f = currentFixture();
+      const readGraph = () => read({
+        capability: bind({ provider: { request: f.request }, chainId: 7082400n, assertCurrent: () => {} }),
+        blockNumber: f.number, blockHash: keccak256(toUtf8Bytes(`directory-block-${f.number}`))
+      });
+      await expect(readGraph()).resolves.toMatchObject({ graph: CW233_BUILD_2_GRAPH, readyToSign: false });
+      const factory = selected.runtimes.find(([role]) => role === 'ChainWhisperFixedEngineFactory')![1];
+      const getters = new Interface(['function rangeOwner() view returns (address)']);
+      const original = f.request.getMockImplementation()!;
+      f.request.mockImplementation(async request => {
+        const tx = request.params?.[0] as { to?: string; data?: string } | undefined;
+        if (request.method === 'eth_call' && tx?.to === factory && tx.data === getters.encodeFunctionData('rangeOwner')) {
+          return getters.encodeFunctionResult('rangeOwner', [selected.core]);
+        }
+        return original(request);
+      });
+      // A new provider identity forces a cold read.
+      await expect(readGraph()).rejects.toThrow('rangeOwner differs from the reviewed candidate');
+    } finally {
+      vi.doUnmock('./selectedCurrentDexCandidate');
+      vi.resetModules();
+    }
+  });
   it('keeps full cold checks, uses two same-block anchors and fresh later-block runtime/admission', async () => {
     const f = currentFixture(); await f.read(); expect(f.request).toHaveBeenCalledTimes(107);
     f.request.mockClear(); await f.read(); expect(f.request).toHaveBeenCalledTimes(2);

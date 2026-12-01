@@ -29,7 +29,7 @@ their explicit file list is in `package.json`. `npm test` retains those checks
 for the full workspace. Small public ABI and synthetic chart fixtures live in
 `tests/fixtures`, with source hashes. CI success is App evidence, not fresh
 native-contract or wallet acceptance. Local reports are not uploaded to GitHub.
-For the price-reference and recorder evidence tests in a linked worktree, set
+For the DEX binding, price-reference and recorder evidence tests in a linked worktree, set
 `CHAINWHISPER_CONTRACTS_VALIDATION` to the full workspace's contract validation directory.
 
 The source before this update is commit `00bef723d0ba89ca483d2f22de9cb6161f63924a`.

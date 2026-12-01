@@ -5,7 +5,7 @@ import {
   keccak256,
   type Eip1193Provider
 } from '@coti-io/coti-ethers';
-import { resolveCurrentCheapDexCandidate,
+import { CW233_BUILD_2_GRAPH, resolveCurrentCheapDexCandidate,
   currentCheapDexCandidateKey, currentCheapDexStages, currentCheapDexQuoteProtocol,
   type CurrentCheapDexIdentity, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
 import { decodeCurrentDexOperation, encodeCurrentDexOperationRead, decodeCurrentDexReceipt, encodeCurrentDexReceiptRead, decodeCurrentDexQuoteIssue,
@@ -364,15 +364,21 @@ export const readCurrentSharedPoolDexGraph = async ({ capability, blockNumber, b
       ['selector', selector[1]], ['selectorRuntimeHash', selector[2]]
     ] as const) await equal(engine, SHARED_ENGINE, getter, expected);
     const factory = m.runtimes.find(([role]) => role === 'ChainWhisperFixedEngineFactory')![1];
+    // CW-233 retains the factory getter names and binds them to the new Limit modules.
+    const cw233Factory = m.graph === CW233_BUILD_2_GRAPH;
     if (!reuse) for (const [getter, role] of [
       ['snapshotOwner', 'ChainWhisperFixedOwner'],
-      ['recurringOwner', 'ChainWhisperRecurringOwnerControls'],
+      ['recurringOwner', cw233Factory ? 'ChainWhisperFixedOwnerControls' : 'ChainWhisperRecurringOwnerControls'],
       ['ownerLifecycle', 'ChainWhisperOrderOwnerLifecycle'],
       ['orderWork', 'ChainWhisperOrderWork'],
       ['workLifecycle', 'ChainWhisperFixedWorkLifecycle'],
-      ['rangeOwner', 'ChainWhisperRangeOwner'],
-      ['rangeWork', 'ChainWhisperRangeWork']
-    ] as const) await equal(factory, SHARED_FACTORY, getter, m.runtimes.find(([name]) => name === role)![1]);
+      ['rangeOwner', cw233Factory ? 'ChainWhisperLimitOrderTerms' : 'ChainWhisperRangeOwner'],
+      ['rangeWork', cw233Factory ? 'ChainWhisperFixedResidualWork' : 'ChainWhisperRangeWork']
+    ] as const) {
+      const expected = m.runtimes.find(([name]) => name === role);
+      if (!expected) throw new Error(`Current DEX Factory binding is missing ${role}.`);
+      await equal(factory, SHARED_FACTORY, getter, expected[1]);
+    }
     if ('companions' in m) {
       const fastQuote = m.companions.find(([role]) => role === 'ChainWhisperDexFastPoolQuote')![1];
       await equal(core, SHARED_CORE, 'fastPoolQuote', fastQuote);
