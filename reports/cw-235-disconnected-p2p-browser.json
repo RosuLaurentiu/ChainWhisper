@@ -1,0 +1,41 @@
+{
+  "schema": "CW235_DISCONNECTED_P2P_BROWSER_V1",
+  "compiledFiles": 173,
+  "buildSha256": "6233eace644ccef8eb392835c7c0da12acff7bc0626d0a754ae9b40e7ba667fa",
+  "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "browser": "Chrome, isolated temporary session",
+  "entryPath": "/trades",
+  "p2p": {
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "width": 1440,
+    "height": 900,
+    "title": "Trading | ChainWhisper",
+    "offers": {
+      "walletNotice": "Connect your wallet to use P2P.",
+      "scopedConnectionButtons": 1,
+      "noFalseEmpty": true
+    },
+    "connectResult": "MetaMask or CipherTrade is required to continue.",
+    "shareLinkOpensWithoutWallet": true,
+    "openLinkRoute": "/otc/desk",
+    "create": {
+      "blockedWhileDisconnected": true,
+      "balancesShownAsUnknown": [
+        "Available: -- HBR",
+        "Available: -- BCN"
+      ]
+    },
+    "myTrades": {
+      "walletNotice": "Connect your trading wallet",
+      "walletConnectionButtons": 1
+    },
+    "blockedExternalRequests": 5,
+    "uncaughtAppErrors": 0,
+    "connectedWallet": false,
+    "releaseAdmission": false
+  },
+  "focusedReaderAndRouteTestsPassed": 138,
+  "externalNetworkAllowed": false,
+  "connectedOrderBookReadVerified": false,
+  "transactionsSent": 0
+}
