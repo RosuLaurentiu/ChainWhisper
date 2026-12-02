@@ -16,6 +16,7 @@ import {
   COTI_CHAIN_ID_HEX,
   PENDING_IMAGE_RETENTION_MINUTES,
   TX_HASH_REGEX,
+  WALLET_ADDRESS_REGEX,
   jsonResponse
 } from '../_shared/chat-image.ts';
 
@@ -95,6 +96,29 @@ const buildErrorResponse = (
 
 const normalizeString = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 const normalizeAddress = (value: string): string => value.trim().toLowerCase();
+
+const expectedMessageContract = (kind: ImageUploadRow['conversation_kind'], createdAtMs: number): string => {
+  const current = kind === 'direct' ? DIRECT_CHAT_V2_ADDRESS : GROUP_CHAT_V2_ADDRESS;
+  const predecessor = Deno.env.get('CHAT_IMAGE_CONFIRM_PREDECESSOR');
+  if (!predecessor) return current;
+
+  try {
+    const config = JSON.parse(predecessor) as Record<string, unknown> | null;
+    if (!config || typeof config !== 'object' || Object.keys(config).length !== 3) throw new Error();
+    const cutoverAt = normalizeString(config.cutoverAt);
+    const cutoverAtMs = Date.parse(cutoverAt);
+    const direct = normalizeAddress(normalizeString(config.direct));
+    const group = normalizeAddress(normalizeString(config.group));
+    const addresses = [DIRECT_CHAT_V2_ADDRESS, GROUP_CHAT_V2_ADDRESS, direct, group];
+    if (!Number.isFinite(cutoverAtMs) || new Date(cutoverAtMs).toISOString() !== cutoverAt ||
+        !addresses.every(address => WALLET_ADDRESS_REGEX.test(address) && address !== `0x${'0'.repeat(40)}`) ||
+        new Set(addresses).size !== addresses.length) throw new Error();
+    // The creation time is read from the protected upload row. A receipt can never select its own deployment.
+    return createdAtMs < cutoverAtMs ? (kind === 'direct' ? direct : group) : current;
+  } catch {
+    throw new ChatImageRequestError('Image confirmation deployment is unavailable.', 503);
+  }
+};
 const DIRECT_CHAT_V2_MESSAGE_POSTED_TOPIC =
   '0xc1b1cd53414aa748881be289567f95e4860fba25bed82b5ae31129f90b5f9e6a';
 const DIRECT_CHAT_V2_SEND_MESSAGE_SELECTOR = '0x9c37c00d';
@@ -194,7 +218,8 @@ const verifyChatMessageTransaction = async (
   createdAt: string,
   conversationKind: 'direct' | 'group',
   conversationTarget: string,
-  protocolVersion: number
+  protocolVersion: number,
+  expectedContract: string
 ): Promise<void> => {
   if (!/^0x[1-9a-f][0-9a-f]*$/u.test(CHAT_IMAGE_CHAIN_ID_HEX)) {
     throw new ChatImageRequestError('Image confirmation chain is unavailable.', 503);
@@ -221,15 +246,15 @@ const verifyChatMessageTransaction = async (
     const matchingEvents = conversationKind === 'direct'
       ? (() => {
           if (
-            !/^0x[a-f0-9]{40}$/u.test(DIRECT_CHAT_V2_ADDRESS) ||
-            toAddress !== DIRECT_CHAT_V2_ADDRESS ||
+            !WALLET_ADDRESS_REGEX.test(expectedContract) ||
+            toAddress !== expectedContract ||
             selector !== DIRECT_CHAT_V2_SEND_MESSAGE_SELECTOR
           ) {
             throw new Error('Image confirmation transaction is not a Direct Chat V2 message.');
           }
           return (receipt.logs ?? []).filter((log) => {
             const topics = Array.isArray(log.topics) ? log.topics : [];
-            return normalizeAddress(log.address ?? '') === DIRECT_CHAT_V2_ADDRESS &&
+            return normalizeAddress(log.address ?? '') === expectedContract &&
               topics.length === 4 &&
               (topics[0] ?? '').toLowerCase() === DIRECT_CHAT_V2_MESSAGE_POSTED_TOPIC &&
               indexedAddress(topics[2]) === normalizeAddress(ownerAddress) &&
@@ -239,8 +264,8 @@ const verifyChatMessageTransaction = async (
         })()
       : (() => {
           if (
-            !/^0x[a-f0-9]{40}$/u.test(GROUP_CHAT_V2_ADDRESS) ||
-            toAddress !== GROUP_CHAT_V2_ADDRESS ||
+            !WALLET_ADDRESS_REGEX.test(expectedContract) ||
+            toAddress !== expectedContract ||
             selector !== GROUP_CHAT_V2_SEND_MESSAGE_SELECTOR
           ) {
             throw new Error('Image confirmation transaction is not a Group Chat V2 message.');
@@ -253,7 +278,7 @@ const verifyChatMessageTransaction = async (
             } catch {
               return false;
             }
-            return normalizeAddress(log.address ?? '') === GROUP_CHAT_V2_ADDRESS &&
+            return normalizeAddress(log.address ?? '') === expectedContract &&
               topics.length === 4 &&
               (topics[0] ?? '').toLowerCase() === GROUP_CHAT_V2_MESSAGE_POSTED_TOPIC &&
               eventGroupId === conversationTarget &&
@@ -381,6 +406,7 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
     ) {
       return buildErrorResponse('Pending image upload expired before confirmation.', 410);
     }
+    const expectedContract = expectedMessageContract(upload.conversation_kind, createdAtMs);
 
     const admission = await claimConfirmationWork(
       supabaseAdmin as unknown as WorkAdmissionClient,
@@ -402,7 +428,8 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
         upload.created_at,
         upload.conversation_kind,
         upload.conversation_target,
-        upload.protocol_version
+        upload.protocol_version,
+        expectedContract
       );
     } catch (error) {
       if (error instanceof ChatImageRequestError) throw error;

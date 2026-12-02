@@ -623,11 +623,23 @@ Production Edge Function secrets:
 - `CHAT_IMAGE_CHAIN_ID_HEX` (canonical hexadecimal chain ID; defaults to COTI mainnet `0x282b34`; use COTI testnet `0x6c11a0` for the testnet stack)
 - `DIRECT_CHAT_V2_ADDRESS` (the exact Direct Chat V2 deployment on `CHAT_IMAGE_CHAIN_ID_HEX`)
 - `GROUP_CHAT_V2_ADDRESS` (the exact Group Chat V2 deployment on `CHAT_IMAGE_CHAIN_ID_HEX`)
+- `CHAT_IMAGE_CONFIRM_PREDECESSOR` (set only for a coordinated Chat switch on the same chain)
 - `CHAT_IMAGE_RATE_LIMIT_SECRET` (an independent random secret of at least 32 characters used only to HMAC client identities)
 - `CHAT_IMAGE_SESSION_SECRET` (an independent random 32-byte secret encoded as exactly 64 hexadecimal characters, used only to authenticate short-lived upload sessions)
 - `CHAT_IMAGE_CLEANUP_SECRET` (an independent random secret of at least 32 characters used only to authenticate the scheduled cleanup request)
 
 Store the exact `CHAT_IMAGE_CLEANUP_SECRET` value in Supabase Vault under the name `chat_image_cleanup_secret` as well. The cron command reads that Vault entry at execution time; the secret value is not embedded in migration or cron source.
+
+For a coordinated switch, set `DIRECT_CHAT_V2_ADDRESS` and
+`GROUP_CHAT_V2_ADDRESS` to the successor pair. Set
+`CHAT_IMAGE_CONFIRM_PREDECESSOR` to a JSON object with `direct` and `group`
+set to the original addresses and `cutoverAt` set to the agreed UTC time in
+`YYYY-MM-DDTHH:mm:ss.sssZ` format. Change the three settings together. Use the
+same time for the App switch. A pending upload with a database creation time
+before the switch can confirm only against its original contract for the
+remainder of its existing 30-minute window. An upload created at or after the
+switch uses the successor contract. Verify both paths and resolve any active
+upload at the switch boundary before retiring the predecessor setting.
 
 Deployment outline:
 

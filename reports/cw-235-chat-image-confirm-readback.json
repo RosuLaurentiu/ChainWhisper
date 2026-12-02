@@ -1,0 +1,29 @@
+{
+  "kind": "CW235_CHAT_IMAGE_CONFIRM_RECEIPT_READBACK",
+  "chain": "7082400",
+  "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+  "appReleaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+  "results": [
+    {
+      "kind": "direct",
+      "contract": "0x89C77De3CeCe1D8b9eAD36fe5eD1460CF93d7650",
+      "transaction": "0x8f72f01341bfe3a93a51ea1c6f5f9bb11666de7e2fb3c4058626c222e88489cc",
+      "block": "10914630",
+      "blockHash": "0xe90ff5a43df350355558ddf24a762dcac562dc121dee36a956148a2eb0a3d3c6",
+      "handlerStatus": 200,
+      "syntheticRowUpdated": true
+    },
+    {
+      "kind": "group",
+      "contract": "0x50FC6bD0804D3e463da5A38DFc02D4709D5ae971",
+      "transaction": "0x09a31a7ba5243d52c5cddf0a3380e9936f9d80fdf21d28a4c059fdcc658cff34",
+      "block": "10914756",
+      "blockHash": "0x87d405acbb6b18384bf6a80307e6e5256e1996487ba0e980401c587dae4786fc",
+      "handlerStatus": 200,
+      "syntheticRowUpdated": true
+    }
+  ],
+  "publicReads": 8,
+  "liveSupabaseMutation": false,
+  "newTransactionSent": false
+}
