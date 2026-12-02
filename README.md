@@ -18,8 +18,9 @@ Serve `.tmp/cw235-desktop` on a local address and check
 `CW235_BUILD_IDENTITY.json` before connecting a test wallet. The desktop output
 has no Pages deployment marker. The selected DEX keeps its existing phase-level
 signing holds. The desktop App uses the verified public Standard Book, Direct,
-Link and Counter paths. Private external Counter remains disabled. Worker and
-attachment confirmation acceptance are separate gates.
+Link and Counter paths. Private Book and Link Counter paths use their verified
+Testnet contracts. Worker and attachment confirmation acceptance are separate
+gates.
 
 The dedicated Testnet attachment backend accepts an explicit CW-235 contract
 from the established engineering wallets during desktop qualification. Normal

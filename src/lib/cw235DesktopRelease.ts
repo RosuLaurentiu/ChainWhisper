@@ -516,6 +516,30 @@ const identity = {
     "directAppActivated": true,
     "directCounterAppActivated": true,
     "directCounterProofSha256": "97a563690f53287fcd2e54f04434e76eb7f08a6a071c151b45fd187da9f96403",
+    "privateCounterStatus": "native-private-book-link-counter-verified",
+    "privateExternalCounterAppState": "active",
+    "privateCounterProofs": [
+      {
+        "parentProtocol": "private-v2",
+        "chainId": "7082400",
+        "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+        "parent": "0x89a07fd188a86c10c15c74ffcc764b4cbac14cc3",
+        "parentRuntimeHash": "0x1213404cffe4893adda1d9d9da5f1b6e8090b28992ed8ff15d6518d199705daa",
+        "counter": "0x14c2026392728229c3a2e367ad2f6d35584da793",
+        "counterRuntimeHash": "0xffcc0b8307c70b2aac76413d26cccf0840ddffd732f4ba36ad6de1a890e322b8",
+        "proofSha256": "c313837955d86320b895f46354ee39fa2a6481bc4b67f499861c1cb1091d2c13"
+      },
+      {
+        "parentProtocol": "link-v2",
+        "chainId": "7082400",
+        "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+        "parent": "0x020f40dd10cf7c8d879ed79607b01da7808c2533",
+        "parentRuntimeHash": "0xce9780e58558b0a4cc3b49899dbf050fdc23666398a094e226824f6ec8e909d1",
+        "counter": "0x14c2026392728229c3a2e367ad2f6d35584da793",
+        "counterRuntimeHash": "0xffcc0b8307c70b2aac76413d26cccf0840ddffd732f4ba36ad6de1a890e322b8",
+        "proofSha256": "3a634f79aed7201dc2f0d8ad15f50a26873367cb69e14e9bca0fa9ef4147489a"
+      }
+    ],
     "directPublicStatus": "native-public-forward-verified",
     "directPublicProofSha256": "dba2375a1ad37ebbf87a5a46978eb7b99cb5ea36c42762305b2de5a54d3c8eda",
     "directPublicAppActivated": true,

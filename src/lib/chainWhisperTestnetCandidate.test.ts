@@ -151,11 +151,17 @@ describe('chainWhisperTestnetCandidate', () => {
       }
       expect(release.releaseAdmission).toBe(false);
       expect(catalog.OTC_V2_DEPLOYMENT_CATALOG).toMatchObject({ status: 'active', preparedP2p: {
-        linkAdmitted: true, privateCounterAdmitted: false, privateCounterRecoveryAdmitted: false,
+        linkAdmitted: true, privateCounterAdmitted: true, privateCounterRecoveryAdmitted: true,
         publicBookLinkAdmitted: true, publicBookLinkRecoveryAdmitted: true,
         directAdmission: { mode: 'private-forward', privateCounter: true, publicForward: true, publicCounter: true }
       } });
-      const directDeployment = p2p.CURRENT_P2P_BINDING.deployments['direct-v2'];
+      const binding = p2p.CURRENT_P2P_BINDING;
+      for (const protocol of ['private-v2', 'link-v2']) {
+        const qualified = { ...binding, privateCounterProofs: binding.privateCounterProofs.filter(proof => proof.parentProtocol !== protocol) };
+        expect(p2p.isCurrentP2PPrivateCounterAdmitted(qualified)).toBe(false);
+        expect(p2p.isCurrentP2PPrivateCounterRecoveryAdmitted(qualified)).toBe(false);
+      }
+      const directDeployment = binding.deployments['direct-v2'];
       for (const action of ['create-public', 'accept-public', 'counter-public', 'withdraw-native-credit']) {
         expect(() => p2p.assertCurrentP2PDirectActionAdmission(directDeployment, action)).not.toThrow();
       }
