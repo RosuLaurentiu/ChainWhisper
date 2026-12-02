@@ -1,0 +1,314 @@
+{
+  "schema": "CW235_CHAT_BACKEND_PUBLIC_READBACK_V1",
+  "projectId": "ousgmjyajyorywpqbdkf",
+  "projectUrl": "https://ousgmjyajyorywpqbdkf.supabase.co",
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "attachments": {
+    "observedAt": "2026-12-02T12:22:21.132Z",
+    "origin": "https://chainwhisper.app",
+    "routes": [
+      {
+        "name": "chat-image-session",
+        "optionsStatus": 200,
+        "requiredHeaders": [
+          "apikey",
+          "authorization",
+          "content-type",
+          "x-client-info"
+        ],
+        "allowedOrigin": "*",
+        "allowedMethods": [
+          "post",
+          "options"
+        ],
+        "getStatus": 405
+      },
+      {
+        "name": "chat-image-upload",
+        "optionsStatus": 200,
+        "requiredHeaders": [
+          "apikey",
+          "authorization",
+          "content-type",
+          "x-client-info",
+          "x-chat-image-blob-id",
+          "x-chat-image-ciphertext-sha256",
+          "x-chat-image-confirmation-token-hash",
+          "x-chat-image-kind",
+          "x-chat-image-mime",
+          "x-chat-image-owner",
+          "x-chat-image-plaintext-size",
+          "x-chat-image-encrypted-size",
+          "x-chat-image-target",
+          "x-chat-image-issued-at",
+          "x-chat-image-expires-at",
+          "x-chat-image-protocol",
+          "x-chat-image-contract",
+          "x-chat-image-session-token"
+        ],
+        "allowedOrigin": "*",
+        "allowedMethods": [
+          "post",
+          "options"
+        ],
+        "getStatus": 405
+      },
+      {
+        "name": "chat-image-confirm",
+        "optionsStatus": 200,
+        "requiredHeaders": [
+          "apikey",
+          "authorization",
+          "content-type",
+          "x-client-info"
+        ],
+        "allowedOrigin": "*",
+        "allowedMethods": [
+          "post",
+          "options"
+        ],
+        "getStatus": 405
+      }
+    ],
+    "bundles": [
+      {
+        "name": "chat-image-cleanup",
+        "version": 15,
+        "status": "ACTIVE",
+        "verifyJwt": false,
+        "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba"
+      },
+      {
+        "name": "chat-image-confirm",
+        "version": 5,
+        "status": "ACTIVE",
+        "verifyJwt": false,
+        "bundleSha256": "91d5a2d01728b3195f788a5b41f975b71ceb668b054e9dc6ba71063bd46c0526"
+      },
+      {
+        "name": "chat-image-session",
+        "version": 3,
+        "status": "ACTIVE",
+        "verifyJwt": false,
+        "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4"
+      },
+      {
+        "name": "chat-image-upload",
+        "version": 5,
+        "status": "ACTIVE",
+        "verifyJwt": false,
+        "bundleSha256": "470d6485b3e65c13874947396a597ea4ee7209a764dd9dec25eee7d36872b434"
+      }
+    ],
+    "reviewedReadinessSha256": "15020e27caa0cdc17f3004faf3c710c665a506df4ecc784b3564272a79bdeed8",
+    "authenticatedPostVerified": false
+  },
+  "crossDeviceReadStatus": {
+    "enabledInCompiledCandidate": false,
+    "candidateAppAsset": "assets/App-YiTulAF1.js",
+    "candidateAppAssetSha256": "9f66f46bf93c02c10bb773e1e026925d6688b309a5cdbe870554cd5e6e008cb1",
+    "focusedTestsPassed": 58,
+    "localMigrations": [
+      {
+        "file": "20260813145601_chat_read_cursor_sync.sql",
+        "fileSha256": "fcb326ad41a1bb70b5f6cc54022e1f125b62cf6f0418287dbf57336a3494dd17",
+        "guard": "enforce_chat_read_cursor_monotonic_update",
+        "guardMd5": "40dfbf2411b1659fad55c1df178bf7d5"
+      },
+      {
+        "file": "20261130120000_chat_read_cursor_row_limit.sql",
+        "fileSha256": "de398383ed92501e88a2c9708cf4ab02c7bafffd5c51e7ce5156263e336460cd",
+        "guard": "enforce_chat_read_cursor_row_limit",
+        "guardMd5": "d187b1ce2827d542c2137967dead290f"
+      }
+    ],
+    "managedCatalog": {
+      "observed_at_utc": "2026-12-02 12:20:46.891131",
+      "table_policy": {
+        "rls": true,
+        "force_rls": true
+      },
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "name": "wallet_address",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "chain_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contract_address",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "thread_kind",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "thread_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "generation",
+          "type": "bigint",
+          "required": true
+        },
+        {
+          "name": "last_read_message_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "last_read_block_number",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "last_read_block_hash",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "required": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "required": true
+        }
+      ],
+      "constraints": {
+        "chat_read_cursors_pkey": "PRIMARY KEY (user_id, wallet_address, chain_id, contract_address, thread_kind, thread_id)",
+        "chat_read_cursors_anchor_check": "CHECK ((((last_read_message_id = '0'::text) AND (last_read_block_number IS NULL) AND (last_read_block_hash IS NULL)) OR ((last_read_message_id <> '0'::text) AND (last_read_block_number IS NOT NULL) AND (last_read_block_hash ~ '^0x[0-9a-f]{64}$'::text) AND (last_read_block_hash <> ('0x'::text || repeat('0'::text, 64))))))",
+        "chat_read_cursors_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "chat_read_cursors_chain_id_check": "CHECK (((chain_id ~ '^[1-9][0-9]*$'::text) AND (length(chain_id) <= 78) AND ((chain_id)::numeric <= '115792089237316195423570985008687907853269984665640564039457584007913129639935'::numeric)))",
+        "chat_read_cursors_thread_id_check": "CHECK (\nCASE thread_kind\n    WHEN 'direct-v2'::text THEN (thread_id ~ '^0x[0-9a-f]{64}$'::text)\n    WHEN 'group-v2'::text THEN ((thread_id ~ '^[1-9][0-9]*$'::text) AND (length(thread_id) <= 78) AND ((thread_id)::numeric <= '115792089237316195423570985008687907853269984665640564039457584007913129639935'::numeric))\n    ELSE false\nEND)",
+        "chat_read_cursors_generation_check": "CHECK (((generation >= 0) AND (generation <= '9007199254740991'::bigint)))",
+        "chat_read_cursors_message_id_check": "CHECK (((last_read_message_id ~ '^(0|[1-9][0-9]*)$'::text) AND (length(last_read_message_id) <= 20) AND ((last_read_message_id)::numeric <= '18446744073709551615'::numeric)))",
+        "chat_read_cursors_thread_kind_check": "CHECK ((thread_kind = ANY (ARRAY['direct-v2'::text, 'group-v2'::text])))",
+        "chat_read_cursors_block_number_check": "CHECK (((last_read_block_number IS NULL) OR ((last_read_block_number ~ '^(0|[1-9][0-9]*)$'::text) AND (length(last_read_block_number) <= 78) AND ((last_read_block_number)::numeric <= '115792089237316195423570985008687907853269984665640564039457584007913129639935'::numeric))))",
+        "chat_read_cursors_wallet_address_check": "CHECK ((wallet_address ~ '^0x[0-9a-f]{40}$'::text))",
+        "chat_read_cursors_contract_address_check": "CHECK ((contract_address ~ '^0x[0-9a-f]{40}$'::text))"
+      },
+      "policies": [
+        {
+          "name": "Wallet users can delete their own chat cursors",
+          "read": "(( SELECT auth.uid() AS uid) = user_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "write": null,
+          "operation": "DELETE"
+        },
+        {
+          "name": "Wallet users can create their own chat cursors",
+          "read": null,
+          "roles": [
+            "authenticated"
+          ],
+          "write": "(( SELECT auth.uid() AS uid) = user_id)",
+          "operation": "INSERT"
+        },
+        {
+          "name": "Wallet users can read their own chat cursors",
+          "read": "(( SELECT auth.uid() AS uid) = user_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "write": null,
+          "operation": "SELECT"
+        },
+        {
+          "name": "Wallet users can update their own chat cursors",
+          "read": "(( SELECT auth.uid() AS uid) = user_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "write": "(( SELECT auth.uid() AS uid) = user_id)",
+          "operation": "UPDATE"
+        }
+      ],
+      "permissions": {
+        "anon": {
+          "delete": false,
+          "insert": false,
+          "select": false,
+          "update": false
+        },
+        "authenticated": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true
+        }
+      },
+      "triggers": [
+        {
+          "name": "enforce_chat_read_cursor_monotonic_update",
+          "enabled": "O",
+          "definition": "CREATE TRIGGER enforce_chat_read_cursor_monotonic_update BEFORE UPDATE ON public.chat_read_cursors FOR EACH ROW EXECUTE FUNCTION enforce_chat_read_cursor_monotonic_update()"
+        },
+        {
+          "name": "enforce_chat_read_cursor_row_limit",
+          "enabled": "O",
+          "definition": "CREATE TRIGGER enforce_chat_read_cursor_row_limit BEFORE INSERT ON public.chat_read_cursors FOR EACH ROW EXECUTE FUNCTION enforce_chat_read_cursor_row_limit()"
+        }
+      ],
+      "guard_functions": [
+        {
+          "name": "enforce_chat_read_cursor_monotonic_update",
+          "settings": [
+            "search_path=\"\""
+          ],
+          "anon_execute": false,
+          "definition_md5": "40dfbf2411b1659fad55c1df178bf7d5",
+          "security_definer": false,
+          "authenticated_execute": false
+        },
+        {
+          "name": "enforce_chat_read_cursor_row_limit",
+          "settings": [
+            "search_path=\"\""
+          ],
+          "anon_execute": false,
+          "definition_md5": "d187b1ce2827d542c2137967dead290f",
+          "security_definer": false,
+          "authenticated_execute": false
+        }
+      ],
+      "migrations": [
+        {
+          "name": "chat_read_cursor_row_limit",
+          "version": "20261130120000"
+        }
+      ]
+    },
+    "baseMigrationVersionRegistered": false,
+    "queriedUserRows": false
+  },
+  "verification": {
+    "managedCatalogQuery": "with target as (\n  select c.oid, c.relrowsecurity, c.relforcerowsecurity\n  from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace\n  where n.nspname='public' and c.relname='chat_read_cursors' and c.relkind='r'\n), guards as (\n  select p.oid, p.proname, p.prosrc, p.prosecdef, p.proconfig\n  from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace\n  where n.nspname='public' and p.proname in ('enforce_chat_read_cursor_monotonic_update','enforce_chat_read_cursor_row_limit')\n)\nselect\n  transaction_timestamp() at time zone 'UTC' as observed_at_utc,\n  (select jsonb_build_object('rls',relrowsecurity,'force_rls',relforcerowsecurity) from target) as table_policy,\n  (select jsonb_agg(jsonb_build_object('name',a.attname,'type',pg_catalog.format_type(a.atttypid,a.atttypmod),'required',a.attnotnull) order by a.attnum)\n   from pg_catalog.pg_attribute a join target on target.oid=a.attrelid where a.attnum>0 and not a.attisdropped) as columns,\n  (select jsonb_object_agg(c.conname,pg_catalog.pg_get_constraintdef(c.oid))\n   from pg_catalog.pg_constraint c join target on target.oid=c.conrelid) as constraints,\n  (select jsonb_agg(jsonb_build_object('name',policyname,'roles',roles,'operation',cmd,'read',qual,'write',with_check) order by cmd)\n   from pg_catalog.pg_policies where schemaname='public' and tablename='chat_read_cursors') as policies,\n  (select jsonb_object_agg(role, jsonb_build_object(\n     'select',pg_catalog.has_table_privilege(role,target.oid,'SELECT'),\n     'insert',pg_catalog.has_table_privilege(role,target.oid,'INSERT'),\n     'update',pg_catalog.has_table_privilege(role,target.oid,'UPDATE'),\n     'delete',pg_catalog.has_table_privilege(role,target.oid,'DELETE')))\n   from target cross join (values ('anon'),('authenticated')) as roles(role)) as permissions,\n  (select jsonb_agg(jsonb_build_object('name',t.tgname,'enabled',t.tgenabled,'definition',pg_catalog.pg_get_triggerdef(t.oid)) order by t.tgname)\n   from pg_catalog.pg_trigger t join target on t.tgrelid=target.oid where not t.tgisinternal) as triggers,\n  (select jsonb_agg(jsonb_build_object('name',proname,'definition_md5',md5(prosrc),'security_definer',prosecdef,'settings',proconfig,\n     'anon_execute',pg_catalog.has_function_privilege('anon',oid,'EXECUTE'),\n     'authenticated_execute',pg_catalog.has_function_privilege('authenticated',oid,'EXECUTE')) order by proname) from guards) as guard_functions,\n  (select jsonb_agg(jsonb_build_object('version',version,'name',name) order by version)\n   from supabase_migrations.schema_migrations where version in ('20260813145601','20261130120000')) as migrations;",
+    "publicAttachmentMethods": [
+      "OPTIONS",
+      "GET"
+    ],
+    "managedStateChanged": false,
+    "connectedWallet": false,
+    "backendCutoverVerified": false,
+    "releaseAdmission": false
+  }
+}
