@@ -1,0 +1,20 @@
+{
+  "schema": "CW235_BUILD13_PAGES_ROLLBACK_V1",
+  "repository": "RosuLaurentiu/ChainWhisper",
+  "workflowRun": 46721065843,
+  "workflowArtifact": 15525783756,
+  "sourceCommit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+  "dexGraph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+  "zipSha256": "f99282637f21972443b13b85eead1dc703fe8f4dd9484cb5874c5d1d444305ff",
+  "zipBytes": 106034472,
+  "hostedManifestSha256": "62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956",
+  "hostedIndexSha256": "a18f05a420fc0817319b5478cb35c133647316bf48795d5cc49be690618c4a1b",
+  "verifiedManifestFiles": 5695,
+  "verifiedArchiveFiles": 5699,
+  "uncompressedSiteBytes": 387693785,
+  "archiveLocationFromAppRoot": "reports/cw-235-build-13-rollback/github-pages.zip",
+  "restoredToHost": false,
+  "browserJournalRead": false,
+  "backendOrWorkerRestored": false,
+  "releaseAdmission": false
+}
