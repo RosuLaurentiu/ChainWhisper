@@ -1,0 +1,79 @@
+{
+  "kind": "CW235_OPEN_LIMIT_PROCEEDS_APP_READBACK_V1",
+  "appReleaseSha256": "5360f63cfeefc2569e970174fcf778c7b4ace28585e4d627f48c12065a0ee07a",
+  "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+  "chainId": "7082400",
+  "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+  "core": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+  "market": "0xb1b71d312c21d6d9da235afa165fa734a70ba083b525024756ad3650b9f8ca30",
+  "tokens": [
+    "0x8e8f1142efe829fbdf2fecba7a2fa0e472b5b703",
+    "0xe595f63789d1d31b4b7c0bee69062daf5be81ac8"
+  ],
+  "owner": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+  "positionId": "53",
+  "nativeManifestSha256": "dfcd02643c2e902c3a41845a5b1149150d099662cfffe1da9c4f45559422f315",
+  "nativeRunnerSha256": "18d991c6c32c9879de99120f4a588f8f07a5b55ddbffbc98d87ccf0513f28192",
+  "modelSha256": "388e91f7c1567741ceeb653463a28bd0f893136fe25d25787a0be03defcec22b",
+  "journalSha256": "3c5df4a754e1b6c2fdfb7a4016b59d16eba75ab2f9ed0d72973fbfc926385e8e",
+  "sourceSha256": "f1a0749da59390be0779db5e42981ea208e40a0d832cdc1d6da777efc069238d",
+  "appVerifierSha256": "a3eaca7c7c7043b77afd75a739b83621c6f1b4243166b25132f1415370500f44",
+  "receipts": [
+    {
+      "action": "user-proceeds",
+      "hash": "0xd064b82bcfd11b6b7f7e4bc60dc0de081ed34aa609757b345943e00738ca30ab",
+      "block": {
+        "number": "10921238",
+        "hash": "0x29aad0c16217a5b17cd461f743209e993f947d3205464c4b0b04703c97a19767"
+      },
+      "gasUsed": "4815803",
+      "feeWei": "240790150000000",
+      "payout": null,
+      "pendingTokens": [
+        "0x8e8f1142efe829fbdf2fecba7a2fa0e472b5b703",
+        "0xe595f63789d1d31b4b7c0bee69062daf5be81ac8"
+      ],
+      "nftRemainedOwned": true
+    },
+    {
+      "action": "user-claim-open",
+      "hash": "0x6df0403c07545274414f1025c8c07445083c812f21b6da210a84605fb4c82831",
+      "block": {
+        "number": "10921242",
+        "hash": "0x358181ca7970f157ad90d4651fca9d15539657efa3d4080be379d70216ef75ec"
+      },
+      "gasUsed": "2009076",
+      "feeWei": "100453800000000",
+      "payout": "300",
+      "pendingTokens": [
+        "0x8e8f1142efe829fbdf2fecba7a2fa0e472b5b703"
+      ],
+      "nftRemainedOwned": true
+    }
+  ],
+  "allNativeReceipts": 13,
+  "exactPrivateBalanceDeltasVerified": true,
+  "allowancesUnchanged": true,
+  "ownerNftRetainedThroughProceedsClaim": true,
+  "proceedsOnlyQueueVerified": true,
+  "unspentInventoryRecoveredOnClose": true,
+  "protectedBobPositions": [
+    44,
+    45,
+    46,
+    47,
+    48
+  ],
+  "latest": {
+    "number": "10921285",
+    "hash": "0x02444b797b231400d4e8a6305f5f40b790cc6a78124efeca1c5bf6f8ef44dcc5"
+  },
+  "noPendingLimitClaims": true,
+  "requests": 87,
+  "connectedDesktop": false,
+  "transactionSigned": false,
+  "transactionSent": false,
+  "releaseAdmission": false,
+  "appSourceCommit": "9eb3d44337c73b9907cd98e5e4f14493d949e82e",
+  "nativeResultSha256": "ce096b5b950a7e195cec7e3dee4f3a5576b17fea07ea44d261654ff9c1654ad1"
+}

@@ -501,8 +501,9 @@ const identity = {
   "dexDescriptorSha256": "39dab208a69749c50fe6fc44ff0c1ee2514f0f9d7d0c8ddadd265205a2693c61",
   "dexLimitRecovery": {
     "evidenceSha256": "c8b0f28a5fa30d50314eb966c0c8549827c4f9d6b04569491a89e648d24d92bf",
+    "proceedsEvidenceSha256": "26985b501a50c67c83700e516d0761aebc668de38cf437ba183b35f6b40007bd",
     "close": true,
-    "proceeds": false,
+    "proceeds": true,
     "claim": true
   },
   "componentsManifestSha256": "0c16f18a63e1c002bac269cc9aa6c5ff9bfe9b015444db49de32786e34f0b6cb",

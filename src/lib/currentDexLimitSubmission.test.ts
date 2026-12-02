@@ -57,13 +57,11 @@ function ownerFixture(action='claim',candidateKey:CurrentCheapDexCandidateKey='c
 }
 afterEach(()=>{ localSubmissionAuthority.allowed=false;localSubmissionAuthority.receiptRepair=false;vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-it('holds the exact CW-233 proceeds-only recovery before nonce, estimate, or wallet request', async () => {
-  const f=fixture(), scope=resolvePreparedDexScope('cheap-history'), candidate={...c,graph:deployment.CW233_BUILD_2_GRAPH};
-  vi.spyOn(deployment,'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
-  vi.spyOn(preparedScope,'resolvePreparedDexScope').mockReturnValue({...scope,candidate});
+it('rejects CW-233 proceeds recovery on the predecessor before nonce, estimate, or wallet request', async () => {
+  const f=fixture(), successor={...c,graph:deployment.CW233_BUILD_2_GRAPH};
   const action={kind:'queue',positionId:9n,closing:false} as const;
-  Object.assign(f.prepared,{phase:'limit-recovery',action,graph:candidate.graph,data:encodeCurrentLimitRecovery(candidate,action)});
-  await expect(f.make().submitLimitRecovery(f.prepared as never)).rejects.toThrow('native Testnet verification');
+  Object.assign(f.prepared,{phase:'limit-recovery',action,data:encodeCurrentLimitRecovery(successor,action)});
+  await expect(f.make().submitLimitRecovery(f.prepared as never)).rejects.toThrow('unavailable for this DEX graph');
   expect(f.transport.readNonce).not.toHaveBeenCalled();
   expect(f.transport.estimateGas).not.toHaveBeenCalled();
   expect(f.transport.send).not.toHaveBeenCalled();
@@ -109,7 +107,7 @@ it.each(['queue','claim','awaiting-private','mismatch','forged'] as const)('reco
   expect(f.transport.send).not.toHaveBeenCalled();
 });
 
-it.each(['queue','claim'] as const)('uses the shared browser sender for a qualified synthetic Limit %s',async kind=>{
+it.each(['queue','claim','proceeds'] as const)('uses the shared browser sender for a qualified synthetic Limit %s',async kind=>{
   const f=fixture(),candidate={...c,graph:deployment.CW233_BUILD_2_GRAPH},signer=brands.get(f.prepared)!;
   vi.resetModules();
   vi.doMock('./selectedCurrentDexCandidate',()=>({STAGED_SHARED_HISTORY_DEX_CANDIDATE:candidate}));
@@ -118,8 +116,8 @@ it.each(['queue','claim'] as const)('uses the shared browser sender for a qualif
   try{
     const {createCurrentLimitSubmissionAdapter:make}=await import('./currentDexLimitSubmission');
     const adapter=make({signer,ownerAddress:owner,chainId,transport:f.transport as never,attest:async()=>{},requireFunding:f.funding,now:()=>100n});
-    const action=kind==='queue'?{kind,positionId:9n,closing:true}as const:{kind,token:candidate.tokens[0][0]}as const;
-    const data=encodeCurrentLimitRecovery(candidate,action),gasLimit=kind==='queue'?30_000_000n:5_000_000n;
+    const action=kind==='claim'?{kind,token:candidate.tokens[0][0]}as const:{kind:'queue',positionId:9n,closing:kind==='queue'}as const;
+    const data=encodeCurrentLimitRecovery(candidate,action),gasLimit=kind==='claim'?5_000_000n:30_000_000n;
     Object.assign(f.prepared,{phase:'limit-recovery',action,graph:candidate.graph,data});
     await expect(adapter.submitLimitRecovery(f.prepared as never)).rejects.toThrow('browser owner');
     expect(f.transport.readNonce).not.toHaveBeenCalled();expect(f.transport.send).not.toHaveBeenCalled();
@@ -128,7 +126,7 @@ it.each(['queue','claim'] as const)('uses the shared browser sender for a qualif
       budget:{version:2,owner,candidateGraph:candidate.graph,start:'1',committedWei:'0',activeSwap:null,charges:[]},authentication:hash}));
     Object.assign(f.transport,{admitOwnerRecord:vi.fn(async()=>{})});
     const result={status:'limit-recovery-verified',action,data,transactionHash:txHash,block:{number:10n,hash},owner,core:candidate.core,chainId,
-      graph:candidate.graph,packageSha256:candidate.packageSha256,payout:kind==='queue'?null:7n,privateAccountingVerified:true,readyToSign:false};
+      graph:candidate.graph,packageSha256:candidate.packageSha256,payout:kind==='claim'?7n:null,privateAccountingVerified:true,readyToSign:false};
     brands.set(result,signer);f.prepared.readResult.mockResolvedValue(result as never);
     const sent=await adapter.submitLimitRecovery(f.prepared as never);
     expect(f.transport.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({gasLimit,data,nonce:4}),expect.any(Function));

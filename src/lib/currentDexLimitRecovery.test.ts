@@ -46,10 +46,11 @@ describe('CW-233 Limit recovery discovery', () => {
     expect(usesPackedLimitInputs({ graph })).toBe(true);
   });
 
-  it('admits closing and independent claims on the exact native release', () => {
+  it('admits closing, open proceeds and independent claims on the exact native release', () => {
     expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'queue', closing: true})).toBe(true);
     expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'claim'})).toBe(true);
-    expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'queue', closing: false})).toBe(false);
+    expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'queue', closing: false})).toBe(true);
+    expect(currentLimitRecoveryNativeAdmission('predecessor', {kind: 'queue', closing: false})).toBe(false);
     expect(currentLimitRecoveryNativeAdmission('predecessor', {kind: 'claim'})).toBe(false);
   });
 

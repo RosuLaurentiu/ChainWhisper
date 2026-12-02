@@ -105,17 +105,18 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     const capability={prepareOwnerAction:vi.fn(async()=>null)};
     hooks.states[12]={value:result,capability,scope:hooks.refs[1].current};return{...f,result,capability};
   }
-  it.each(['held','claim','queue','reload'] as const)('uses the exact Limit recovery controls and journal on CW-233: %s',async flow=>{
+  it.each(['held','claim','queue','proceeds','reload'] as const)('uses the exact Limit recovery controls and journal on CW-233: %s',async flow=>{
     const scope=preparedScope.resolvePreparedDexScope(key),successor={...candidate,graph:deployment.CW233_BUILD_2_GRAPH};
     vi.spyOn(deployment,'resolveCurrentCheapDexCandidate').mockReturnValue(successor);
     vi.spyOn(deployment,'currentCheapDexCandidateKey').mockReturnValue(key);
     vi.spyOn(preparedScope,'resolvePreparedDexScope').mockReturnValue({...scope,candidate:successor});
     if(flow==='held')vi.spyOn(recovery,'currentLimitRecoveryNativeAdmission').mockReturnValue(false);
     const f=privateOwnerFixture(),tokens=pairs[0].tokens;
-    const action=flow==='queue'?{kind:'queue',positionId:9n,closing:true} as const:{kind:'claim',token:tokens[0].address} as const;
+    const queued=flow==='queue'||flow==='proceeds';
+    const action=queued?{kind:'queue',positionId:9n,closing:flow==='queue'} as const:{kind:'claim',token:tokens[0].address} as const;
     const data=recovery.encodeCurrentLimitRecovery(successor,action),transactionHash=`0x${'55'.repeat(32)}`;
-    const result={status:'limit-recovery-verified',action,data,transactionHash,graph:successor.graph,owner,payout:flow==='queue'?null:2n,
-      pendingTokens:flow==='queue'?tokens.map(token=>token.address):[]};
+    const result={status:'limit-recovery-verified',action,data,transactionHash,graph:successor.graph,owner,payout:queued?null:2n,
+      pendingTokens:queued?tokens.map(token=>token.address):[]};
     const prepareRecoveryAction=vi.fn(async request=>await request.confirm({action:request.action})?{action:request.action}:null);
     const verifyRecoveryAction=vi.fn(async()=>result),submitLimitRecovery=vi.fn(async()=>({transactionHash,recover:async()=>result}));
     f.getLimit.mockResolvedValue({...await f.getLimit(),prepareRecoveryAction,verifyRecoveryAction} as never);
@@ -133,14 +134,16 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
       expect(verifyRecoveryAction).toHaveBeenCalledExactlyOnceWith(data,transactionHash);
       expect(submitLimitRecovery).not.toHaveBeenCalled();
     }else{
-      f.button(flow==='queue'?'Close and queue Limit payouts':`Claim ${tokens[0].label}`).props.onClick!();
+      const label=flow==='queue'?'Close and queue Limit payouts':flow==='proceeds'?'Queue proceeds':`Claim ${tokens[0].label}`;
+      f.button(label).props.onClick!();
       await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
       expect(prepareRecoveryAction).toHaveBeenCalledWith(expect.objectContaining({action}));
       expect(submitLimitRecovery).toHaveBeenCalledExactlyOnceWith({action});
     }
-    expect(text(f.render())).toContain(flow==='queue'?'Limit closed. Claim each token separately.':`${tokens[0].label} claim verified`);
+    const notice=flow==='queue'?'Limit closed. Claim each token separately.':flow==='proceeds'?'Limit proceeds queued. Claim the tokens separately.':`${tokens[0].label} claim verified`;
+    expect(text(f.render())).toContain(notice);
     expect(f.button(`Claim ${tokens[1].label}`)).toBeDefined();
-    if(flow!=='queue')expect(f.button(`Claim ${tokens[0].label}`)).toBeUndefined();
+    if(!queued)expect(f.button(`Claim ${tokens[0].label}`)).toBeUndefined();
   });
   it.each([true,false])('reviews exact owner edits in offered-token units (sellToken0=%s)',async sellToken0=>{
     hooks.allowNative=true;const f=privateOwnerFixture();f.result.amounts.sellToken0=sellToken0;
