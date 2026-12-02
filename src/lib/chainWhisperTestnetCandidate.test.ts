@@ -122,15 +122,27 @@ describe('chainWhisperTestnetCandidate', () => {
     vi.resetModules();
     for (const [key, value] of Object.entries(local)) vi.stubEnv(key, value);
     try {
-      const [dex, p2p, catalog, direct, group, reactions, swap] = await Promise.all([
+      const [dex, p2p, catalog, direct, group, reactions, swap, tokens, prices] = await Promise.all([
         import('./selectedCurrentDexCandidate'), import('./currentP2PBinding'), import('./otcV2DeploymentCatalog'),
         import('./directChatV2Deployment'), import('./groupChatV2Deployment'), import('./chatReactionsV1Deployment'),
-        import('./currentDexC1SwapPolicy')
+        import('./currentDexC1SwapPolicy'), import('./appHelpers'), import('./currentDexHistoryDailyPriceTestnet')
       ]);
       expect(dex.STAGED_SHARED_HISTORY_DEX_CANDIDATE).toEqual(release.dex);
       expect(() => dex.selectCurrentDexCandidate(release.dex.graph)).toThrow(/Unknown current DEX target/);
       expect(() => swap.assertCurrentD06AppAuthority(release.dex.graph)).toThrow(/submission admission is absent/);
       expect(p2p.CURRENT_P2P_BINDING.registeredTokens).toEqual(release.p2p.registeredTokens);
+      expect(tokens.SELECTABLE_TRADE_TOKENS).toEqual(release.p2p.registeredTokens);
+      expect(tokens.TESTNET_CANDIDATE_TRADE_TOKEN_SELECTIONS.privateBase).toBe(release.dex.tokens[0][0]);
+      for (const recorder of release.dexRecorders.manifests) {
+        expect(prices.currentHistoryDexDailyPriceConfig(release.dex, recorder.symbols))
+          .toMatchObject({ status: 'active', manifest: recorder });
+        expect(prices.currentHistoryDexDailyPriceConfig(release.dex, [recorder.symbols[1], recorder.symbols[0]]))
+          .toMatchObject({ status: 'active', manifest: recorder });
+        expect(prices.currentHistoryDexDailyPriceManifestMatches(release.dex, recorder.symbols, {
+          ...recorder, source: build13.core
+        })).toBe(false);
+      }
+      expect(prices.currentHistoryDexDailyPriceConfig(build13, ['HBR', 'BCN'])).toEqual({ status: 'inactive' });
       for (const component of release.p2p.components) {
         if (!('protocol' in component)) continue;
         expect(p2p.CURRENT_P2P_BINDING.deployments[component.protocol]).toMatchObject({

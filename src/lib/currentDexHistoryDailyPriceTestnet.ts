@@ -4,6 +4,8 @@ import { PACKED_INPUT_DEX_DAILY_PRICE_SOURCE, type CurrentDexDailyPriceConfig, t
 import { readCurrentDexDisplay } from './currentDexDisplay';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import type { CurrentCheapDexCandidate } from './dexV2Deployment';
+import { PACKED_INPUT_DEX_DAILY_PRICE_ARTIFACT as CW233_RECORDER_ARTIFACT } from './cw233DexDailyPriceArtifact';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
 
 // Six canonical build 13 recorder exports.
 const BUILD13_TESTNET_DAILY_PRICE_MANIFESTS = [
@@ -188,13 +190,15 @@ const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
 /** Public scope only. The daily reader verifies deployment, runtime and sample provenance. */
 export const currentHistoryDexDailyPriceManifestMatches=(candidate:CurrentCheapDexCandidate,pair:readonly[string,string],m:CurrentDexDailyPriceManifest):boolean=>{
   try{
-    const {key,candidate:c}=resolvePreparedDexScope(candidate);if(key!=='cheap-history'||c.graph!==PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph)return false;
+    const {candidate:c}=resolvePreparedDexScope(candidate);
+    const artifact = c.graph === CW235_DESKTOP_RELEASE.dex.graph ? CW233_RECORDER_ARTIFACT.artifactSha256
+      : c.graph === PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.graph ? PACKED_INPUT_DEX_DAILY_PRICE_SOURCE.recorderArtifact : undefined;
+    if (!artifact) return false;
     const selected=readCurrentDexDisplay(c).pairs.find(row=>
       row.tokens[0].label===pair[0]&&row.tokens[1].label===pair[1]||row.tokens[0].label===pair[1]&&row.tokens[1].label===pair[0]);
     if(!selected)return false;
     const canonical=c.pairs.find(row=>row.marketId===selected.marketId)!,core=c.runtimes.find(([role])=>role==='ChainWhisperDexCore')!,[token0,token1]=selected.tokens;
-    const source=PACKED_INPUT_DEX_DAILY_PRICE_SOURCE;
-    return m.sourceGraph===c.graph&&m.recorderArtifact===source.recorderArtifact&&m.chainId===c.chainId&&same(m.genesisHash,c.genesisHash)&&
+    return m.sourceGraph===c.graph&&m.recorderArtifact===artifact&&m.chainId===c.chainId&&same(m.genesisHash,c.genesisHash)&&
       same(m.source,c.core)&&same(m.sourceRuntimeHash,core[2])&&same(m.releaseId,c.releaseId)&&same(m.market,selected.marketId)&&m.canonicalId===canonical.canonicalId&&
       same(m.token0,token0.address)&&same(m.token1,token1.address)&&m.decimals0===token0.decimals&&m.decimals1===token1.decimals&&
       same(m.token0RuntimeHash,c.tokens.find(([address])=>same(address,token0.address))![1])&&same(m.token1RuntimeHash,c.tokens.find(([address])=>same(address,token1.address))![1])&&
@@ -203,7 +207,8 @@ export const currentHistoryDexDailyPriceManifestMatches=(candidate:CurrentCheapD
   }catch{return false;}
 };
 export const currentHistoryDexDailyPriceConfig=(candidate:CurrentCheapDexCandidate,pair:readonly[string,string]):CurrentDexDailyPriceConfig=>{
-  const manifests=HISTORY_TESTNET_DEX_DAILY_PRICE_MANIFESTS;
+  const manifests = candidate.graph === CW235_DESKTOP_RELEASE.dex.graph
+    ? CW235_DESKTOP_RELEASE.dexRecorders.manifests : HISTORY_TESTNET_DEX_DAILY_PRICE_MANIFESTS;
   const matches=manifests.filter(m=>currentHistoryDexDailyPriceManifestMatches(candidate,pair,m));
   return matches.length===1?Object.freeze({status:'active',manifest:matches[0],rpcUrl:COTI_TESTNET_NETWORK.rpcUrl,finalityLagBlocks:2}):inactive;
 };

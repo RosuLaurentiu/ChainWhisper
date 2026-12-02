@@ -120,6 +120,7 @@ export const CURRENT_P2P_BINDING = Object.freeze({
   bookBudgetAppState: bookBudgetBinding.bookBudgetAppState ?? 'held',
   tradeBalanceProofs: Object.freeze((tradeBalanceBinding.tradeBalanceProofs ?? []).map(proof => Object.freeze({ ...proof, variants: Object.freeze([...proof.variants]) }))),
   repairQualification: repairBinding.repairQualification,
+  usesRegisteredTokenCatalog: Boolean(desktop || repairBinding.repairQualification),
   financialQualification: repairBinding.repairQualification?.status === 'packed-input-actions-qualified' ? 'changed-inputs-and-reused-behavior' as const
     : repairBinding.repairQualification ? 'unchanged-core-reuse' as const : 'prior-target-native' as const,
   registeredTokens: normalizeCurrentP2PRegisteredTokens(tokenBinding.registeredTokens),

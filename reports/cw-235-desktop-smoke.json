@@ -1,0 +1,192 @@
+{
+  "kind": "CW235_DESKTOP_SMOKE_AND_EXACT_DISPLAY_BINDINGS",
+  "originalAppCommit": "4fb8c8ffaa1444940207e1ea808da6294e107be8",
+  "selectionSourceSha256": "c0b50a276788076c178392153b181fe30939d5375dff378570e31923dd7725c3",
+  "artifact": {
+    "releaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+    "desktopMarkerSha256": "017c1b224e913ad9ba192e92b487b8e4ddc3f720d8c8dc883f802e255e5a333e",
+    "indexSha256": "057aea40dc341b70ab808316edc0c2fa1980853e2e7c157767207fed7441824d",
+    "files": 173,
+    "outputTreeSha256": "89b98475d94eb2d14a591f37787cd553b2d3367de8497150be50f5bf257a7202",
+    "reproducible": true,
+    "pagesPackagingRejected": true
+  },
+  "compatibility": {
+    "sameDexP2PChatDeploymentInputs": true,
+    "releaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+    "pagesGraph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "pagesMarkerSha256": "95a169ce70566c28439bccab22c0a1b21a54d7a84fc13adde3dd222cbf4b9cde"
+  },
+  "browser": {
+    "engine": "Chrome",
+    "playwrightCli": "0.1.25",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "session": "fresh without a wallet profile",
+    "initial": {
+      "p2pDefaultPair": [
+        "cwTPB",
+        "cwTPQ"
+      ],
+      "dexHistoryState": "Market history unavailable"
+    },
+    "corrected": {
+      "dex": {
+        "path": "/dex",
+        "pair": [
+          "BCN",
+          "HBR"
+        ],
+        "historyState": "No saved daily samples",
+        "publicPriceState": "Price unavailable"
+      },
+      "p2p": {
+        "path": "/otc/desk",
+        "pair": [
+          "BCN",
+          "HBR"
+        ],
+        "registeredTokens": [
+          "cwPTA",
+          "cwPTB",
+          "BCN",
+          "HBR",
+          "EMBR",
+          "ORBT"
+        ],
+        "walletGate": "Connect your wallet to use P2P.",
+        "snapshotSha256": "5797119fd2948580a248ce434c3c3d1b490097ca59ecc2576f9022ef16bbda96"
+      },
+      "chat": {
+        "path": "/chat",
+        "walletGate": "Connect your wallet to use Chat.",
+        "snapshotSha256": "4f2f1978621e69c774983b4247793823e35350c0a1e1f2059db951d087e496e5"
+      },
+      "consoleErrors": 0,
+      "consoleWarnings": 0
+    }
+  },
+  "recorderProof": {
+    "workerInputsSha256": "bda2f5ae4c42658c52e49a7153243ab79d52b26a89e59c4196db639a0b793cbc",
+    "appReaderBundleSha256": "9ab053451e60eefd720bd0992cffaf0a66a96359c3905463a6d4dd3f4dc6819a",
+    "markets": [
+      {
+        "canonicalId": "1",
+        "symbols": [
+          "HBR",
+          "BCN"
+        ],
+        "address": "0x29bB5C562082b581fFfA6634897460445e81759f",
+        "block": {
+          "number": "10915334",
+          "hash": "0x7863512c8f67b34479cdc3408c37ec9a0d88f7edd4e852e97d14e48022c2c9ac",
+          "timestamp": "1796175445"
+        },
+        "days": 7,
+        "recorded": 0
+      },
+      {
+        "canonicalId": "2",
+        "symbols": [
+          "EMBR",
+          "BCN"
+        ],
+        "address": "0xF9C4203732EcddB219AE348Fc1ADC5B21c402332",
+        "block": {
+          "number": "10915334",
+          "hash": "0x7863512c8f67b34479cdc3408c37ec9a0d88f7edd4e852e97d14e48022c2c9ac",
+          "timestamp": "1796175445"
+        },
+        "days": 7,
+        "recorded": 0
+      },
+      {
+        "canonicalId": "3",
+        "symbols": [
+          "ORBT",
+          "BCN"
+        ],
+        "address": "0xCbA3afa30b3414108bf6aa6449597e6AF1fe1377",
+        "block": {
+          "number": "10915334",
+          "hash": "0x7863512c8f67b34479cdc3408c37ec9a0d88f7edd4e852e97d14e48022c2c9ac",
+          "timestamp": "1796175445"
+        },
+        "days": 7,
+        "recorded": 0
+      },
+      {
+        "canonicalId": "4",
+        "symbols": [
+          "HBR",
+          "EMBR"
+        ],
+        "address": "0x1aFF8be0D8a30e197136828d4459Cd550a513c39",
+        "block": {
+          "number": "10915334",
+          "hash": "0x7863512c8f67b34479cdc3408c37ec9a0d88f7edd4e852e97d14e48022c2c9ac",
+          "timestamp": "1796175445"
+        },
+        "days": 7,
+        "recorded": 0
+      },
+      {
+        "canonicalId": "5",
+        "symbols": [
+          "HBR",
+          "ORBT"
+        ],
+        "address": "0x2F6CCB94C9936E08bcF71952BCa1C0b79Fd71Fb3",
+        "block": {
+          "number": "10915335",
+          "hash": "0x8d95fb362a1be794e7f6fad824c71b35fd27fb0a074e3249291300be1ac25a62",
+          "timestamp": "1796175450"
+        },
+        "days": 7,
+        "recorded": 0
+      },
+      {
+        "canonicalId": "6",
+        "symbols": [
+          "ORBT",
+          "EMBR"
+        ],
+        "address": "0x808882A425ade6602223630b82407eC05E8D0Eb6",
+        "block": {
+          "number": "10915335",
+          "hash": "0x8d95fb362a1be794e7f6fad824c71b35fd27fb0a074e3249291300be1ac25a62",
+          "timestamp": "1796175450"
+        },
+        "days": 7,
+        "recorded": 0
+      }
+    ],
+    "primaryReference": {
+      "block": {
+        "number": "10915362",
+        "hash": "0xf1af30b640ccc016c8f90914055aa61cc6a111cbac6d8e595c9f051946b1b1e7",
+        "timestamp": "1796175585"
+      },
+      "state": "unobserved",
+      "hasCurrent": false,
+      "hasLast": false
+    },
+    "readOnly": true
+  },
+  "checks": {
+    "fullAppBuild": true,
+    "focusedTests": 109,
+    "focusedLint": true
+  },
+  "wallet": {
+    "dedicatedBobProfileConfigured": false,
+    "dedicatedCarolProfileConfigured": false,
+    "realWalletChecked": false,
+    "testBrowserWalletActions": 0
+  },
+  "workerPublicationVerified": false,
+  "backendAttachmentVerified": false,
+  "releaseAdmission": false
+}
