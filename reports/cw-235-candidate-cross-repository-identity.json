@@ -1,0 +1,145 @@
+{
+  "schema": "CW235_CANDIDATE_CROSS_REPOSITORY_IDENTITY_V1",
+  "observedAt": "2026-12-02T09:31:51.416Z",
+  "candidate": {
+    "appCommit": "e7950c11f8f5fe23987d5b24e89aaf735c13fee9",
+    "releaseSha256": "242912bd23d59323e8698105a5426f9fb85429ecab3d0ae15e0b677b923ec31d",
+    "compiledMarkerSha256": "19d36fa53ba7c424ee54c6ee91d3ee2ec4d2788b1801ffa2f6b1a9d2fddbc604",
+    "pagesRehearsalManifestSha256": "0d64781123cb611bba863c7f04b6481e2946c11b2b2f23cdaffa012266587c4c",
+    "entry": {
+      "html": "index.html",
+      "htmlSha256": "0b8182b1e735270be0085da709fb35503934a0b94adfcf136a2bce31554edca5",
+      "module": "assets/index-Ci7eAEnD.js",
+      "moduleSha256": "fc9ad7bea1325e9b0b4015126e65194187a9678f5d5b535be24373509dfe278c"
+    },
+    "chainId": "7082400",
+    "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+    "dexGraph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+    "dexPackageSha256": "c7d439366d6b4abf32ce9ea3965f70c4c3f3d7098f2b83be9c13c62407927405",
+    "dexCore": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+    "componentsManifestSha256": "0c16f18a63e1c002bac269cc9aa6c5ff9bfe9b015444db49de32786e34f0b6cb",
+    "componentDeploymentSha256": "a8f17a71da9c9e2b60bf86f2a2edb3f350ef58d4b9f1c03e5ebe0a6716a40817"
+  },
+  "worker": {
+    "packageSha256": "299c14e60570b420a7975192bdd986ee08a3b849907edbc035dcc042b67e92f2",
+    "sourceCommit": "4339f7f22f34a55e532a398ce29c84f50f1dab12",
+    "files": 1229,
+    "metadata": {
+      "schema": "CHAINWHISPER_CW233_OFFLINE_RUNTIME_V1",
+      "chainId": 7082400,
+      "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+      "core": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+      "bindingSha256": "e192f42aa73c984ff9ea8aaa84b3bacee5370136cf8539c1a7ca8649d40e5765",
+      "baseSha256": "fe65ff7af14e2b53d609bd0b429321ed19cdfb179e90b60c80ff025dacbf232a",
+      "sourceCommit": "405ef1ccbb52cf43e2423879f468487f80583d9a",
+      "readyToStart": false
+    },
+    "checked": [
+      "keeper",
+      "prices",
+      "matching",
+      "c1"
+    ],
+    "offline": true,
+    "startApproved": false
+  },
+  "backend": {
+    "projectId": "ousgmjyajyorywpqbdkf",
+    "functions": [
+      {
+        "slug": "chat-image-cleanup",
+        "version": 15,
+        "status": "ACTIVE",
+        "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba"
+      },
+      {
+        "slug": "chat-image-confirm",
+        "version": 5,
+        "status": "ACTIVE",
+        "bundleSha256": "91d5a2d01728b3195f788a5b41f975b71ceb668b054e9dc6ba71063bd46c0526"
+      },
+      {
+        "slug": "chat-image-session",
+        "version": 3,
+        "status": "ACTIVE",
+        "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4"
+      },
+      {
+        "slug": "chat-image-upload",
+        "version": 5,
+        "status": "ACTIVE",
+        "bundleSha256": "470d6485b3e65c13874947396a597ea4ee7209a764dd9dec25eee7d36872b434"
+      }
+    ],
+    "migration": {
+      "version": "20261202062054",
+      "name": "chat_image_upload_contract_scope",
+      "sha256": "4a7a8ce884f33848cd21b30352c233876ac850f8b9e37a3f4427dad71662ba3f"
+    },
+    "pendingConfirmationObservation": {
+      "observed_at": "2026-12-02 09:30:33.006649+00",
+      "confirmable": 0,
+      "pinned": 0,
+      "unpinned": 0
+    },
+    "previousDesktopIdentity": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+    "replayEvidence": {
+      "file": "reports/cw-235-chat-image-cutover-replay.json",
+      "sha256": "d98c2db02dab20697c91e7c95ba8b135844ab94883c0daad3ac4f91d030c50b9"
+    },
+    "nativeAttachmentEvidence": {
+      "direct": {
+        "evidence": "reports/cw-235-managed-direct-attachment-native.json",
+        "sha256": "4dfcac761b285aa0fb22141c2f295d2258c66fce86f43207ff1afeeb970f395b",
+        "address": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+        "runtimeHash": "0xb77dcb0e730d79ce3d1a7687d590e5ef6404aebac2fb138cea892ca4bbeb82d2"
+      },
+      "group": {
+        "evidence": "reports/cw-235-managed-group-attachment-native.json",
+        "sha256": "ec4e647bd6c005728bff99fb9f50dbbf33dcb54ef01aeda8e11a478e24b08e87",
+        "address": "0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971",
+        "runtimeHash": "0x604054436dfafde5ea63a8c440ffeee48340c4261ea84c083517eac5089e5ebc"
+      }
+    },
+    "environmentChanged": false,
+    "connectedWalletChecked": false
+  },
+  "browser": {
+    "engine": "Codex in-app browser",
+    "previewOrigin": "http://127.0.0.1:4189",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "entryModuleMatchesBuild": true,
+    "frameworkOverlayObserved": false,
+    "observedConsoleErrorsOrWarnings": 0,
+    "p2p": {
+      "path": "/otc/desk",
+      "defaultPair": [
+        "BCN",
+        "HBR"
+      ],
+      "myTradesReached": true,
+      "connectAndUnlockRequired": true
+    },
+    "dex": {
+      "path": "/dex",
+      "fastSelectedOnLoad": true,
+      "multiSourceSwitchShowsAsync": true,
+      "defaultPairPrice": "Price unavailable"
+    },
+    "chat": {
+      "heading": "Encrypted Chat",
+      "connectAttempt": "MetaMask or CipherTrade is required to continue."
+    },
+    "engineeringBrowserWalletAvailable": false,
+    "connectedFlowsVerified": false,
+    "ownerBrowserUsed": false
+  },
+  "hosted": {
+    "commit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+    "network": "coti-testnet"
+  },
+  "releaseAdmission": false
+}
