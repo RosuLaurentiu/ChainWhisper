@@ -1,0 +1,118 @@
+{
+  "kind": "CW235_CHAT_IMAGE_CUTOVER_REPLAY_V1",
+  "projectId": "ousgmjyajyorywpqbdkf",
+  "chainId": "7082400",
+  "appReleaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+  "confirmationSourceSha256": "d8a8c3604bafb470ccaab22f448d2c9cd3bef7f72fe11cf3b20e009c44233131",
+  "resolverSourceSha256": "4ff791bbc58d5b827038c68fe8ccba5d34cfbeaa047e9172c81e8188723aadd2",
+  "runtimeBlock": {
+    "number": "10919946",
+    "hash": "0x832d5acb0b8972fc1d2bf4a656f961ea92130e012cf5f6aa738319855ecd21be"
+  },
+  "canonicalReceipts": [
+    {
+      "kind": "direct",
+      "release": "Build 13",
+      "contract": "0xe6b2933ac6407b678769a4db2834e6257a21a02f",
+      "transactionHash": "0xa7662f92e2b0fd57c64acf5fbaea9770f95b46434540d199683ed12ec6f12fbe",
+      "blockNumber": "10272470",
+      "blockHash": "0x89be623d21c6f7b70e6c497ed36e266af5386e5fc53e5bab001f24b0d54122a3"
+    },
+    {
+      "kind": "group",
+      "release": "Build 13",
+      "contract": "0xbea25b6066e241fe6ae14fe53367da01cffdf787",
+      "transactionHash": "0x5f05ba11c2cc9c9c28b020f3023b91c90a3189989b685b37ced85c9c5b1bb428",
+      "blockNumber": "10272689",
+      "blockHash": "0x1c74786b4c63f3e0520e6cf3889b4fb092881a28756bd4d968f171c265cc4b5d"
+    },
+    {
+      "kind": "direct",
+      "release": "CW-235",
+      "contract": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+      "transactionHash": "0x22d3748c3af00f70f1ec391fbb4b2d77e0de77fa6ca777e472b4141de847c4e0",
+      "blockNumber": "10918866",
+      "blockHash": "0x1f2859882ac31c30f4884c3cf72a46c43eaad069622017fde4e98d1e57b53a00"
+    },
+    {
+      "kind": "group",
+      "release": "CW-235",
+      "contract": "0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971",
+      "transactionHash": "0x9bd56d65b880b20502450a4c5206f8263736491a06ac6002ea3000ad70fe8a22",
+      "blockNumber": "10918956",
+      "blockHash": "0xd8daa8dd4f8c8f9af24c7eb16b903000161d20e48a4247f126fdf4bf10eb40bc"
+    }
+  ],
+  "resultsPerChatKind": [
+    {
+      "case": "unbound Build 13 upload after cutoff",
+      "status": 200,
+      "syntheticUpdates": 1
+    },
+    {
+      "case": "Build 13 upload with saved contract after predecessor removal",
+      "status": 200,
+      "syntheticUpdates": 1
+    },
+    {
+      "case": "current upload with predecessor receipt",
+      "status": 400,
+      "syntheticUpdates": 0
+    },
+    {
+      "case": "current upload at cutoff with current receipt",
+      "status": 200,
+      "syntheticUpdates": 1
+    },
+    {
+      "case": "predecessor upload with current receipt",
+      "status": 400,
+      "syntheticUpdates": 0
+    }
+  ],
+  "publicReads": 20,
+  "focusedTests": {
+    "tests": 9,
+    "steps": 30
+  },
+  "managedFunctions": [
+    {
+      "slug": "chat-image-cleanup",
+      "version": 15,
+      "status": "ACTIVE",
+      "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba"
+    },
+    {
+      "slug": "chat-image-confirm",
+      "version": 5,
+      "status": "ACTIVE",
+      "bundleSha256": "91d5a2d01728b3195f788a5b41f975b71ceb668b054e9dc6ba71063bd46c0526"
+    },
+    {
+      "slug": "chat-image-session",
+      "version": 3,
+      "status": "ACTIVE",
+      "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4"
+    },
+    {
+      "slug": "chat-image-upload",
+      "version": 5,
+      "status": "ACTIVE",
+      "bundleSha256": "470d6485b3e65c13874947396a597ea4ee7209a764dd9dec25eee7d36872b434"
+    }
+  ],
+  "managedPendingObservation": {
+    "at": "2026-12-02 07:59:38.216553+00",
+    "confirmable": 0,
+    "pinned": 0,
+    "unpinned": 0
+  },
+  "managedSettingsRotated": false,
+  "managedRowChanged": false,
+  "transactionSent": false,
+  "releaseAdmission": false,
+  "limits": [
+    "Local handler replay with historical receipt data and synthetic storage rows.",
+    "Cutoff timestamps are synthetic. Recheck pending counts and deployed settings at the approved switch."
+  ]
+}
