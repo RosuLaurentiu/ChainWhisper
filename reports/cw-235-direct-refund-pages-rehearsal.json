@@ -1,0 +1,42 @@
+{
+  "schema": "CW235_REFUND_PAGES_PUBLICATION_REHEARSAL_V1",
+  "observedAt": "2026-12-02T12:55:23.646Z",
+  "sourceCommit": "71f3a00dab776d3c9c9b786dfc016edcff28d9ab",
+  "sourceArchiveSha256": "2937b9d8e014bc53f2cb6cead5d71b0e7030b8e749a5ee806424c422d41ea725",
+  "buildImage": "docker.io/library/node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+  "linuxNode": "22.23.5",
+  "compiledFilesVerified": 173,
+  "windowsLinuxByteIdentical": true,
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "buildSha256": "d53acab78616e2c4e6b73ae28fb71f24472cc9fe3c4c2e3a8e984928b3681069",
+  "pagesManifestSha256": "3b597f9e2a93ed3350708bcc73fa7d6372d47319c9b812527c5081f3d3996e22",
+  "indexSha256": "790855f5e57014541666fc5e94081f8e9efb91bd16cb1c46e366a5a6581e3bf1",
+  "manifestFiles": 5750,
+  "hostedTreeFiles": 5754,
+  "workerOrBackendChanged": false,
+  "predecessor": {
+    "commit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+    "manifestSha256": "62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956",
+    "assets": 5670,
+    "copiedFromArchive": 5577,
+    "reusedLocalAssets": 5670,
+    "requestedHostedAssets": 0,
+    "hostedMarkerVerifiedBeforeAndAfter": true
+  },
+  "hostedVerifier": {
+    "commit": "71f3a00dab776d3c9c9b786dfc016edcff28d9ab",
+    "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "buildSha256": "d53acab78616e2c4e6b73ae28fb71f24472cc9fe3c4c2e3a8e984928b3681069",
+    "pagesManifestSha256": "3b597f9e2a93ed3350708bcc73fa7d6372d47319c9b812527c5081f3d3996e22",
+    "filesVerified": 173,
+    "localResponses": 176,
+    "usedLocalSite": true
+  },
+  "previousRefundFixtureSha256": "c04eb764aa124638c8147b4ff36da43125b8495b351efede73257dedd18b0da3",
+  "pagesTestsPassed": 25,
+  "connectedWalletVerified": false,
+  "releaseAdmission": false,
+  "published": false
+}
