@@ -1,0 +1,51 @@
+{
+  "schema": "CW235_ACTIVE_POOL_PAGES_REHEARSAL_V1",
+  "observedAt": "2026-12-02T18:13:56.052Z",
+  "sourceCommit": "b6fc987d469beae0942b66c07a014c2e0da3db9e",
+  "sourceArchiveSha256": "5dc511b0623716baef377133dddd3350e97907a9426560f6e33231df80e6c03d",
+  "buildImage": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+  "linuxNode": "22.23.5",
+  "byteIdentical": true,
+  "files": 173,
+  "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "buildSha256": "c2c08b6bfee5486df873b582dd178aa4c597d3c14bf2f442dbd9279f5c3febba",
+  "pagesManifestSha256": "0730adf4a6209d64b24004278de1a04a2dc6e906d4ec677fa541d82fcf706a3d",
+  "manifestFiles": 5750,
+  "retainedAssets": 5577,
+  "previousHosted": {
+    "commit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+    "network": "coti-testnet",
+    "manifestSha256": "62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956",
+    "indexSha256": "a18f05a420fc0817319b5478cb35c133647316bf48795d5cc49be690618c4a1b",
+    "reusedAssets": 5670,
+    "remoteAssetFetches": 0,
+    "markerVerifiedBeforeAndAfter": true
+  },
+  "localPagesVerification": {
+    "commit": "b6fc987d469beae0942b66c07a014c2e0da3db9e",
+    "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "buildSha256": "c2c08b6bfee5486df873b582dd178aa4c597d3c14bf2f442dbd9279f5c3febba",
+    "pagesManifestSha256": "0730adf4a6209d64b24004278de1a04a2dc6e906d4ec677fa541d82fcf706a3d",
+    "filesVerified": 173,
+    "localResponses": 176
+  },
+  "publicationOccurred": false,
+  "connectedWalletVerified": false,
+  "pagesTestsPassed": 21,
+  "preview": {
+    "origin": "http://127.0.0.1:4195",
+    "route": "/dex/positions",
+    "browser": "Brave with MetaMask",
+    "title": "Private DEX | ChainWhisper",
+    "servesVerifiedMarker": true,
+    "personalOwnerWalletRecognized": true,
+    "privacyLocked": true,
+    "engineeringWalletVerified": false,
+    "noSigningRequested": true
+  },
+  "limits": [
+    "This local verification does not exercise browser Pool refresh, close or claim with engineering wallets.",
+    "The live predecessor showed that a transaction is pending or needs verification. No record, transaction, account or browser permission was changed."
+  ]
+}
