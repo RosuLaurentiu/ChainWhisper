@@ -1,0 +1,115 @@
+{
+  "schema": "CW235_MANAGED_CHAT_IMAGE_READBACK_V1",
+  "project": "ousgmjyajyorywpqbdkf",
+  "appCommit": "d25346d345501265a2a19f390d256cc67d4e8b3c",
+  "comparison": [
+    {
+      "slug": "chat-image-session",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4",
+      "mismatches": [
+        "functions/_shared/cors.ts",
+        "functions/_shared/chat-image.ts"
+      ],
+      "hasDeploymentResolver": false,
+      "entrypointUsesDeploymentResolver": false
+    },
+    {
+      "slug": "chat-image-upload",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "b31f93fa92068611761998fdc3000cc1f5d5641b820347ac69a8a4888557b32b",
+      "mismatches": [
+        "functions/chat-image-upload/index.ts",
+        "functions/_shared/cors.ts",
+        "functions/_shared/chat-image.ts"
+      ],
+      "hasDeploymentResolver": false,
+      "entrypointUsesDeploymentResolver": true
+    },
+    {
+      "slug": "chat-image-confirm",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "92f4c0355aab878ea657cb5321dd8254bc6aafab7ba9a35adb003f8137939811",
+      "mismatches": [
+        "functions/chat-image-confirm/index.ts",
+        "functions/_shared/cors.ts",
+        "functions/_shared/chat-image.ts"
+      ],
+      "hasDeploymentResolver": false,
+      "entrypointUsesDeploymentResolver": true
+    },
+    {
+      "slug": "chat-image-cleanup",
+      "version": 15,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba",
+      "mismatches": [
+        "functions/_shared/chat-image.ts"
+      ],
+      "hasDeploymentResolver": false,
+      "entrypointUsesDeploymentResolver": false
+    }
+  ],
+  "requiredMigrations": [
+    {
+      "version": "20261025140801",
+      "name": "beta_chat_cursor_service_boundaries_20261025"
+    },
+    {
+      "version": "20261130120500",
+      "name": "chat_image_session_work"
+    }
+  ],
+  "managedRoundTripVerified": false,
+  "deploymentsChanged": false,
+  "credentialsRead": false,
+  "comparisonBasis": "Supabase managed function source readback compared with the clean exact App checkout after normalizing CRLF. Bundle hashes are from Supabase. Local file hashes are for the unmodified checkout bytes.",
+  "observedAt": "2026-12-02 03:48:52 UTC",
+  "localSha256": {
+    "functions/_shared/chat-image-authorization.ts": "ad867031c3aa78ae1c272f01e156523acfe0531bcdce58c86d710da5de700359",
+    "functions/_shared/chat-image-deployment.ts": "de1f10b390bac27ec8a760c2e847c1673e8895d5e1788b300a843b3b90c4321e",
+    "functions/_shared/chat-image-request-security.ts": "855d0ed54d06b4f996ed0f4ac167bf7e64ccb3f8bd7691db2130338e58e59233",
+    "functions/_shared/chat-image-session.ts": "78b182ba1ef71fa97ef9b2788482a8f0537b28f4c5e73e11907ea47b8ced8946",
+    "functions/_shared/chat-image.ts": "794d06cd356a406cb6d3f5ba2566ef6638974112826a5d7df7925ba0f282f5ea",
+    "functions/_shared/client-rate-key.ts": "ff746fe66e40f40bfe2bf4fbcc9d436e331187aa55732e393e5b6144d94eab4c",
+    "functions/_shared/cors.ts": "36e9851dbb1e3a201883baf9f66751cac73c5ab2a9cc6d0f15531ada83a76f72",
+    "functions/chat-image-cleanup/deno.json": "419c471ca9a29b1647e38f941d87b2356c108f87a7a5df7bd181bd560f070027",
+    "functions/chat-image-cleanup/index.ts": "e3721bb962da2242cd2668170ded3fd5689e0829937103002ea06612944d99fb",
+    "functions/chat-image-confirm/index.ts": "89fd18a4c003d7682269fe7e621bc1b9133663f63ca8f61894d312813ee6eba7",
+    "functions/chat-image-session/index.ts": "ceeee076f9df2dbf55971dd1f4f9b95c96d9cab8931cfd58d3a563fe67c551e5",
+    "functions/chat-image-upload/index.ts": "0560bad002dcb7353085374df1ca41c01a09d3bc69722a695db683088d562d2f"
+  },
+  "sessionAndAppHelpPrivileges": {
+    "session_claims_exists": true,
+    "session_claims_rls": true,
+    "anon_can_read_session_claims": false,
+    "authenticated_can_read_session_claims": false,
+    "service_can_claim_session_work": true,
+    "anon_can_claim_session_work": false,
+    "authenticated_can_claim_session_work": false,
+    "service_can_delete_app_help_limits": false,
+    "service_can_truncate_app_help_limits": false,
+    "service_can_directly_call_legacy_trigger": true
+  },
+  "legacyTriggerAndBucket": {
+    "encrypted_chat_bucket_public_read": true,
+    "anon_can_call_legacy_trigger": false,
+    "authenticated_can_call_legacy_trigger": false
+  },
+  "cleanupSchedule": {
+    "active": true,
+    "schedule": "*/15 * * * *",
+    "last_succeeded_at": "2026-12-02 03:45:00.310624+00"
+  },
+  "cleanupHttpResponseVerified": false,
+  "managedExactBackendVerified": false,
+  "managedAuthUploadConfirmAndCleanupVerified": false,
+  "released": false
+}
