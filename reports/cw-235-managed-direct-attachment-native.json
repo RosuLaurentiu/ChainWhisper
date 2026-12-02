@@ -1,0 +1,96 @@
+{
+  "schema": "CW235_DIRECT_ATTACHMENT_NATIVE_RESULT_V1",
+  "projectId": "ousgmjyajyorywpqbdkf",
+  "applicationCommit": "2521da25a0bda13507e271f8aaa8dc786c2687df",
+  "releaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+  "chainId": "7082400",
+  "directChat": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+  "directRuntimeHash": "0xb77dcb0e730d79ce3d1a7687d590e5ef6404aebac2fb138cea892ca4bbeb82d2",
+  "managed": {
+    "sessionVersion": 3,
+    "uploadVersion": 5,
+    "confirmationVersion": 5,
+    "migrationVersion": "20261202062054",
+    "confirmedExactScopedRow": true,
+    "ciphertextObjectsBeforeCleanup": 1
+  },
+  "journey": {
+    "checks": [
+      "existing-conversation-and-both-envelopes",
+      "authenticated-candidate-upload",
+      "canonical-message-and-recipient-payload",
+      "exact-native-fee-and-unchanged-recipient",
+      "managed-retention-confirmed",
+      "recipient-ciphertext-decrypts-to-synthetic-image"
+    ],
+    "observedBlockHash": "0x7c624872cba5890fbc1ce005fa9c496d6491dd7226c7fee453d2ab4232368afc",
+    "wallets": {
+      "bob": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+      "carol": "0xddbfe89f9decad1b99406be4af8bb613065144be"
+    },
+    "walletBefore": {
+      "bob": {
+        "nonce": "2010",
+        "balanceWei": "63350291297000212"
+      },
+      "carol": {
+        "nonce": "2353",
+        "balanceWei": "1717161616782710213"
+      }
+    },
+    "walletAfter": {
+      "bob": {
+        "nonce": "2011",
+        "balanceWei": "63345851097000212"
+      },
+      "carol": {
+        "nonce": "2353",
+        "balanceWei": "1717161616782710213"
+      }
+    },
+    "receipt": {
+      "hash": "0x22d3748c3af00f70f1ec391fbb4b2d77e0de77fa6ca777e472b4141de847c4e0",
+      "status": 1,
+      "blockNumber": 10918866,
+      "blockHash": "0x1f2859882ac31c30f4884c3cf72a46c43eaad069622017fde4e98d1e57b53a00",
+      "gasUsed": "88804",
+      "feeWei": "4440200000000"
+    },
+    "maximumStarts": 1,
+    "starts": 1,
+    "rpcCalls": 64,
+    "httpsCalls": 5,
+    "syntheticPlaintextBytes": 68,
+    "ciphertextBytes": 84,
+    "finishedAt": "2026-12-02T06:32:40.080Z"
+  },
+  "freshProcessConfirmation": {
+    "status": "DIRECT_CONFIRMATION_RECHECKED",
+    "http": 200,
+    "receipt": "0x22d3748c3af00f70f1ec391fbb4b2d77e0de77fa6ca777e472b4141de847c4e0",
+    "signature": false,
+    "chainSend": false,
+    "https": 1
+  },
+  "cleanup": {
+    "requestId": 21643,
+    "http": 200,
+    "status": "completed",
+    "syntheticTimeAdvanced": true,
+    "candidates": 1,
+    "deleted": 1,
+    "remainingRows": 0,
+    "remainingObjects": 0,
+    "bucketReadbackHttp": 400
+  },
+  "localReceiptJournalSha256": "0fccaba9d9839ad4fe9fada5276d83357bcdc71b7728ae4ec630b10fd5e4adcb",
+  "nativeRunnerSha256": "bbb9d5402901e7b44652a1485998f4ba0305b8cacf6005fbc85a15848d8b5e2c",
+  "hostedGraph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+  "observedAt": "2026-12-02T06:36:05.203Z",
+  "hostedSwitch": false,
+  "limits": [
+    "The harness loaded the exact App session, encryption, payload and attachment modules. It used the established Bob sender and Carol recipient on the deployed Direct contract.",
+    "The test advanced only the synthetic upload timestamps to verify the existing cleanup function. It did not wait for 24 hours of elapsed retention.",
+    "The Group Chat attachment round trip and connected desktop acceptance are still open. No user wallet, private content, recovery token or secret is included in this report."
+  ]
+}
