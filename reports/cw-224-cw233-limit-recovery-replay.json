@@ -1,0 +1,135 @@
+{
+  "kind": "CW224_CW233_APP_LIMIT_RECOVERY_NATIVE_REPLAY_V1",
+  "appReleaseSha256": "242912bd23d59323e8698105a5426f9fb85429ecab3d0ae15e0b677b923ec31d",
+  "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+  "chainId": "7082400",
+  "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+  "core": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+  "nft": "0x713ebbaab50b529bf458caeffd0c6d7798975f48",
+  "nftRuntimeHash": "0xae42faaa3e1c172caa3695c6409d400cdfa92e55bb6b0255134ceaa310e3013e",
+  "nativeRunSha256": "f0ddf414e3730b08ce04e0570b4352e9eb4e382f1dc327e74bdd14403e424382",
+  "sourceSha256": "eae49fafec0ca72a5679318389fec30d2ad2c5da1baab003aa732d3ead2ca63b",
+  "appVerifierSha256": "5d7cb7dc70b7479502f222e5a8ad323092486f953f28d511e93c2049cd7652fa",
+  "verifiedReceipts": 6,
+  "latest": {
+    "number": "10921099",
+    "hash": "0x2a8cd2119d903fe7f18be86eda26d1b948507c73d35b8b0e4527fc5e4e29a8a8"
+  },
+  "positions": {
+    "user": {
+      "owner": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+      "positionId": "51",
+      "receipts": [
+        {
+          "action": "user-close",
+          "hash": "0xff86f3cee36cbdc1dd8a84fec2dd15dad9de3458def3f6bb60a95ae292d2a4fa",
+          "block": {
+            "number": "10918068",
+            "hash": "0x121137eedd5c973d5775b5c221e20d165713f937195225f351b0f24d732cff25"
+          },
+          "payout": null,
+          "pendingTokens": null,
+          "gasUsed": "6674365",
+          "feeWei": "333718250000000",
+          "appCanonicalInclusionVerified": true,
+          "privateBalanceDeltasVerified": false
+        },
+        {
+          "action": "user-claim0",
+          "hash": "0xf887295697f9a008e0db68867050f8bd6ae2125e0b604a65d95a787578e4694e",
+          "block": {
+            "number": "10918069",
+            "hash": "0x070b179ac36b8fd8932fcc7bfd0781cb76cdb7e7429c88cb218f45f0d7948405"
+          },
+          "payout": "150",
+          "pendingTokens": null,
+          "gasUsed": "2009076",
+          "feeWei": "100453800000000",
+          "appCanonicalInclusionVerified": true,
+          "privateBalanceDeltasVerified": false
+        },
+        {
+          "action": "user-claim1",
+          "hash": "0xac1728743d739d74c53ccf54d65da5736746e7d215a878681802ca73aee9a1ba",
+          "block": {
+            "number": "10918070",
+            "hash": "0x2951dcc1ea1638d60485f175331e28bc10adf96258d25d38f30cc374aea1ede5"
+          },
+          "payout": "300",
+          "pendingTokens": null,
+          "gasUsed": "2009076",
+          "feeWei": "100453800000000",
+          "appCanonicalInclusionVerified": true,
+          "privateBalanceDeltasVerified": false
+        }
+      ]
+    },
+    "owner": {
+      "owner": "0xc737b5850e15d03ed09bfadc8a33062f6073a850",
+      "positionId": "52",
+      "receipts": [
+        {
+          "action": "owner-close",
+          "hash": "0x61fcb06edc309d83192c40a1b86515657f272c14b2d5575774951562ce8553b6",
+          "block": {
+            "number": "10918080",
+            "hash": "0x8c401578358b74b0416c624d03d2bc2ae2b19832d35e4678e7748a2b6f8b0f68"
+          },
+          "payout": null,
+          "pendingTokens": null,
+          "gasUsed": "6698829",
+          "feeWei": "334941450000000",
+          "appCanonicalInclusionVerified": true,
+          "privateBalanceDeltasVerified": false
+        },
+        {
+          "action": "owner-claim0",
+          "hash": "0x7c82f822cd111ec8c09e9fad5ddb94e1eab92fb9ada3e9072e39a48108a0c24a",
+          "block": {
+            "number": "10918081",
+            "hash": "0xe442a91ea018cb791a20bc0e208e267c8da81811d2cc8ed2d08363d138813fcf"
+          },
+          "payout": "150",
+          "pendingTokens": null,
+          "gasUsed": "2009076",
+          "feeWei": "100453800000000",
+          "appCanonicalInclusionVerified": true,
+          "privateBalanceDeltasVerified": false
+        },
+        {
+          "action": "owner-claim1",
+          "hash": "0x32dc7eee869fb08a1c0c5e97c39ce66e7816ad8007af6fd51eac29c095ee6a17",
+          "block": {
+            "number": "10918082",
+            "hash": "0x34cf1bcbc57c73bf0cba377fcda7e72029ce1dafce9993c7882eb018cbcaa400"
+          },
+          "payout": "0",
+          "pendingTokens": null,
+          "gasUsed": "2009076",
+          "feeWei": "100453800000000",
+          "appCanonicalInclusionVerified": true,
+          "privateBalanceDeltasVerified": false
+        }
+      ]
+    }
+  },
+  "closeReceiptVerified": true,
+  "independentClaimReceiptsVerified": true,
+  "proceedsOnlyQueueVerified": false,
+  "noPendingLimitRecoveries": true,
+  "historicalStateRechecked": false,
+  "archivedNativeExactAccountingEvidence": true,
+  "requests": 72,
+  "connectedDesktop": false,
+  "transactionSigned": false,
+  "transactionSent": false,
+  "releaseAdmission": false,
+  "appSourceCommit": "e7950c11f8f5fe23987d5b24e89aaf735c13fee9",
+  "nativeAccountingEvidence": "ChainWhisper Contracts V2/validation/reports/cw-222-cw233-occupied-limit/cw-233-match-two-native-result.json",
+  "historicalStateReplay": {
+    "status": "unavailable",
+    "rpcCode": -32000,
+    "error": "missing trie node",
+    "firstUnavailableBlock": "10918067"
+  }
+}

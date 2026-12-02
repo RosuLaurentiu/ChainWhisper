@@ -57,11 +57,11 @@ function ownerFixture(action='claim',candidateKey:CurrentCheapDexCandidateKey='c
 }
 afterEach(()=>{ localSubmissionAuthority.allowed=false;localSubmissionAuthority.receiptRepair=false;vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-it('holds the exact CW-233 Limit recovery send before nonce, estimate, or wallet request', async () => {
+it('holds the exact CW-233 proceeds-only recovery before nonce, estimate, or wallet request', async () => {
   const f=fixture(), scope=resolvePreparedDexScope('cheap-history'), candidate={...c,graph:deployment.CW233_BUILD_2_GRAPH};
   vi.spyOn(deployment,'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
   vi.spyOn(preparedScope,'resolvePreparedDexScope').mockReturnValue({...scope,candidate});
-  const action={kind:'claim',token:candidate.tokens[0][0]} as const;
+  const action={kind:'queue',positionId:9n,closing:false} as const;
   Object.assign(f.prepared,{phase:'limit-recovery',action,graph:candidate.graph,data:encodeCurrentLimitRecovery(candidate,action)});
   await expect(f.make().submitLimitRecovery(f.prepared as never)).rejects.toThrow('native Testnet verification');
   expect(f.transport.readNonce).not.toHaveBeenCalled();

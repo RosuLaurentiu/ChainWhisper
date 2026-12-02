@@ -2,7 +2,7 @@ import { Interface, keccak256 } from '@coti-io/coti-ethers';
 import { describe, expect, it, vi } from 'vitest';
 import { CW233_BUILD_2_GRAPH } from './dexV2Deployment';
 import { usesPackedLimitInputs } from './currentDexLimit';
-import { currentLimitRecoveryAbi, decodeCurrentLimitRecovery, encodeCurrentLimitRecovery, readCurrentLimitRecovery, verifyCurrentLimitRecoveryLogs } from './currentDexLimitRecovery';
+import { currentLimitRecoveryAbi, currentLimitRecoveryNativeAdmission, decodeCurrentLimitRecovery, encodeCurrentLimitRecovery, readCurrentLimitRecovery, verifyCurrentLimitRecoveryLogs } from './currentDexLimitRecovery';
 import { currentPoolNftAbi } from './currentDexPoolPosition';
 import { currentDexOwnerTransferAbi } from './currentDexOwnerTokenProof';
 
@@ -44,6 +44,13 @@ describe('CW-233 Limit recovery discovery', () => {
   it('uses the exact graph and keeps its deployed packed Limit input profile', () => {
     expect(CW233_BUILD_2_GRAPH).toBe(graph);
     expect(usesPackedLimitInputs({ graph })).toBe(true);
+  });
+
+  it('admits closing and independent claims on the exact native release', () => {
+    expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'queue', closing: true})).toBe(true);
+    expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'claim'})).toBe(true);
+    expect(currentLimitRecoveryNativeAdmission(graph, {kind: 'queue', closing: false})).toBe(false);
+    expect(currentLimitRecoveryNativeAdmission('predecessor', {kind: 'claim'})).toBe(false);
   });
 
   it('reads owner-token flags on the verified Core without calling either token or requiring a position', async () => {

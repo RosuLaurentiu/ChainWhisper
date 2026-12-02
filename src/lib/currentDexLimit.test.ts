@@ -4,7 +4,8 @@ import { Interface } from '@coti-io/coti-ethers';
 import { describe,expect,it } from 'vitest';
 import { exitLimitAbi,currentLimitOwnerNativeAdmission,resolveCurrentLimitScope,currentLimitAbi,currentLimitTokens,decodeCurrentLimitMint,decodeCurrentLimitOwnerEvent,currentLimitNftAbi,currentLimitContext,checkCurrentLimitOwnerValues,checkCurrentLimitOwnerTransition,type CurrentLimitOwnerState } from './currentDexLimit';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as c } from './dexV2Deployment';
-const native=createRequire(resolve('../ChainWhisper Contracts V2/validation/package.json'));
+const validation=resolve(process.env.CHAINWHISPER_CONTRACTS_VALIDATION??'../ChainWhisper Contracts V2/validation');
+const native=createRequire(resolve(validation,'package.json'));
 
 describe('current Limit owner source transition',()=>{
   const state=():CurrentLimitOwnerState=>({positionId:9n,sourceId:24n,status:0n,context:'0x',terms:1n,ownership:1n,lifecycle:1n,closed:false,marketRevision:1n,registryRevision:1n,coreWords:Array(36).fill(1n),engineWords:Array(39).fill(1n),directory:Array(8).fill(0n),epochs:Array(8).fill(0n),snapshot:Array(32).fill(0n),registeredCount:1n,nftBalance:1n,approval:0n} as unknown as CurrentLimitOwnerState);

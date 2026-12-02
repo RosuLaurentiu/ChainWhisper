@@ -110,7 +110,7 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     vi.spyOn(deployment,'resolveCurrentCheapDexCandidate').mockReturnValue(successor);
     vi.spyOn(deployment,'currentCheapDexCandidateKey').mockReturnValue(key);
     vi.spyOn(preparedScope,'resolvePreparedDexScope').mockReturnValue({...scope,candidate:successor});
-    if(flow!=='held')vi.spyOn(recovery,'currentLimitRecoveryNativeAdmission').mockReturnValue(true);
+    if(flow==='held')vi.spyOn(recovery,'currentLimitRecoveryNativeAdmission').mockReturnValue(false);
     const f=privateOwnerFixture(),tokens=pairs[0].tokens;
     const action=flow==='queue'?{kind:'queue',positionId:9n,closing:true} as const:{kind:'claim',token:tokens[0].address} as const;
     const data=recovery.encodeCurrentLimitRecovery(successor,action),transactionHash=`0x${'55'.repeat(32)}`;

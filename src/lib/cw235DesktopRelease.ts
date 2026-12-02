@@ -499,6 +499,12 @@ const identity = {
   },
   "dexReaderProofSha256": "5c5f8b7aef691a958b5c7ac746c43298d8c72440e6971136ab1702066251012c",
   "dexDescriptorSha256": "39dab208a69749c50fe6fc44ff0c1ee2514f0f9d7d0c8ddadd265205a2693c61",
+  "dexLimitRecovery": {
+    "evidenceSha256": "c8b0f28a5fa30d50314eb966c0c8549827c4f9d6b04569491a89e648d24d92bf",
+    "close": true,
+    "proceeds": false,
+    "claim": true
+  },
   "componentsManifestSha256": "0c16f18a63e1c002bac269cc9aa6c5ff9bfe9b015444db49de32786e34f0b6cb",
   "componentDeploymentSha256": "a8f17a71da9c9e2b60bf86f2a2edb3f350ef58d4b9f1c03e5ebe0a6716a40817",
   "backendProjectUrl": "https://ousgmjyajyorywpqbdkf.supabase.co",

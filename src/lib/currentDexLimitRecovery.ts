@@ -1,5 +1,6 @@
 import { Interface, getAddress, keccak256, toQuantity } from '@coti-io/coti-ethers';
 import { CW233_BUILD_2_GRAPH, type CurrentCheapDexCandidate } from './dexV2Deployment';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
 import { CurrentLimitProofMismatch } from './currentDexLimit';
 import { decodeCurrentPoolNftTransfer } from './currentDexPoolPosition';
 import { currentDexOwnerTransferAbi } from './currentDexOwnerTokenProof';
@@ -19,12 +20,12 @@ type RecoveryScope = Pick<RecoveryCandidate, 'graph' | 'tokens'>;
 type Block = Readonly<{number: bigint; hash: string}>;
 export type CurrentLimitRecoveryAction = Readonly<{kind: 'queue'; positionId: bigint; closing: boolean}> |
   Readonly<{kind: 'claim'; token: string}>;
-// Diagnostic ceilings. Admit each action only after the exact native recovery run passes.
 export const CURRENT_LIMIT_RECOVERY_GAS_CAPS = Object.freeze({queue: 30_000_000n, claim: 5_000_000n});
-const nativeRecoveryEvidence = Object.freeze({close: false, proceeds: false, claim: false});
+const nativeRecoveryEvidence = CW235_DESKTOP_RELEASE.dexLimitRecovery;
 export const currentLimitRecoveryNativeAdmission = (graph: string,
   action: {kind: 'claim'} | {kind: 'queue'; closing: boolean}): boolean =>
-  graph === CW233_BUILD_2_GRAPH && nativeRecoveryEvidence[action.kind==='claim' ? 'claim' : action.closing ? 'close' : 'proceeds'];
+  graph === CW233_BUILD_2_GRAPH && graph === CW235_DESKTOP_RELEASE.dex.graph &&
+    nativeRecoveryEvidence[action.kind==='claim' ? 'claim' : action.closing ? 'close' : 'proceeds'];
 export const assertCurrentLimitRecoveryNativeAdmission = (candidate: CurrentCheapDexCandidate, action: CurrentLimitRecoveryAction) => {
   resolvePreparedDexScope(candidate);
   if (!currentLimitRecoveryNativeAdmission(candidate.graph, action))
