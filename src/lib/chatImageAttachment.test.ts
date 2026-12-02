@@ -46,6 +46,7 @@ const makeOptions = (overrides: Partial<Parameters<typeof sendChatImageAttachmen
   uploadAuthorization: {
     mode: 'session' as const,
     protocol: 'direct-v2' as const,
+    contractAddress: '0x5555555555555555555555555555555555555555',
     token: vi.fn(async () => 'test-session-token')
   },
   setError: vi.fn(),

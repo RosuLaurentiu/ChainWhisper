@@ -1,4 +1,5 @@
 import { bytesToHex, hexToBytes } from './byteEncoding';
+import { CHAT_IMAGE_DEPLOYMENT_CHANGED } from '../../supabase/functions/_shared/chat-image';
 import {
   CHAT_IMAGE_AUTHORIZATION_TTL_SECONDS,
   normalizeChatImageConversationTarget,
@@ -19,6 +20,7 @@ type ChatImageProtocol = 'direct-v2' | 'group-v2';
 export type ChatImageUploadAuthorization = Readonly<{
   mode: 'session';
   protocol: ChatImageProtocol;
+  contractAddress: string;
   token: () => Promise<string>;
 }>;
 
@@ -209,7 +211,12 @@ const getStorageErrorStatusCode = (error: unknown): number | null => {
   return Number.isFinite(parsedStatus) ? parsedStatus : null;
 };
 
-const getStorageUploadErrorMessage = (error: unknown): string => {
+const getStorageUploadErrorMessage = async (error: unknown): Promise<string> => {
+  const context = (error as { context?: unknown } | null)?.context;
+  if (context instanceof Response && context.status === 409 &&
+      (await readChatImageFunctionError(context))?.code === CHAT_IMAGE_DEPLOYMENT_CHANGED) {
+    return 'Chat has changed. Refresh the App before attaching an image.';
+  }
   const rawMessage =
     error && typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string'
       ? (error as { message: string }).message
@@ -252,7 +259,7 @@ async function uploadEncryptedBlob(
   confirmationTokenHash: string,
   issuedAt: number,
   expiresAt: number,
-  authorization: Readonly<{ protocol: ChatImageProtocol; token: string }>
+  authorization: Readonly<{ protocol: ChatImageProtocol; contractAddress: string; token: string }>
 ): Promise<void> {
   const normalizedOwnerAddress = ownerAddress.trim().toLowerCase();
   if (!WALLET_ADDRESS_REGEX.test(normalizedOwnerAddress)) {
@@ -275,6 +282,7 @@ async function uploadEncryptedBlob(
     'x-chat-image-issued-at': String(issuedAt),
     'x-chat-image-expires-at': String(expiresAt),
     'x-chat-image-protocol': authorization.protocol,
+    'x-chat-image-contract': authorization.contractAddress,
     'x-chat-image-session-token': authorization.token
   };
   const { error } = await supabase.functions.invoke('chat-image-upload', {
@@ -282,7 +290,7 @@ async function uploadEncryptedBlob(
     headers
   });
   if (error) {
-    throw new Error(getStorageUploadErrorMessage(error));
+    throw new Error(await getStorageUploadErrorMessage(error));
   }
 }
 
@@ -344,12 +352,11 @@ export class ChatImageConfirmError extends Error {
   }
 }
 
-const readConfirmErrorAnswer = async (response: Response): Promise<string> => {
+const readChatImageFunctionError = async (response: Response): Promise<{ error?: unknown; code?: unknown } | null> => {
   try {
-    const body = (await response.clone().json()) as { error?: unknown } | null;
-    return typeof body?.error === 'string' ? body.error : '';
+    return await response.clone().json();
   } catch {
-    return '';
+    return null;
   }
 };
 
@@ -369,7 +376,7 @@ const classifyChatImageConfirmFailure = async (error: unknown): Promise<ChatImag
     if (RETRYABLE_CHAT_IMAGE_CONFIRM_STATUSES.has(status)) {
       return { retryable: true, reason: 'busy', status };
     }
-    if (status === 400 && (await readConfirmErrorAnswer(context)) === CHAT_IMAGE_NOT_CONFIRMED_ANSWER) {
+    if (status === 400 && (await readChatImageFunctionError(context))?.error === CHAT_IMAGE_NOT_CONFIRMED_ANSWER) {
       return { retryable: true, reason: 'not-confirmed', status };
     }
     return { retryable: false, reason: 'rejected', status };
@@ -428,6 +435,10 @@ export async function createEncryptedImageTagFromFile(
       uploadAuthorization.protocol !== (kind === 'direct' ? 'direct-v2' : 'group-v2')) {
     throw new Error('Chat image session protocol does not match its conversation kind.');
   }
+  const contractAddress = uploadAuthorization.contractAddress.trim().toLowerCase();
+  if (!WALLET_ADDRESS_REGEX.test(contractAddress) || /^0x0{40}$/u.test(contractAddress)) {
+    throw new Error('Chat image deployment is unavailable.');
+  }
   const { blobId, encrypted, keyHex, ivHex } = await encryptImageToBlob(file);
   const { webCrypto } = getSecureWebCrypto();
   const confirmationTokenBytes = webCrypto.getRandomValues(new Uint8Array(32));
@@ -442,6 +453,7 @@ export async function createEncryptedImageTagFromFile(
   if (!token || token.length > 4_096) throw new Error('Chat image upload session is invalid.');
   const resolvedAuthorization = Object.freeze({
     protocol: uploadAuthorization.protocol,
+    contractAddress,
     token
   });
 

@@ -24,12 +24,14 @@ import useConversationPreferenceActions from './useConversationPreferenceActions
 
 const OWNER = '0x1111111111111111111111111111111111111111';
 const PEER = '0x2222222222222222222222222222222222222222';
+const CONTRACT = '0x5555555555555555555555555555555555555555';
 const TX_HASH = `0x${'33'.repeat(32)}`;
 const IMAGE_TAG = `[img:12345678-abcd-40ef-9234-567890abcdef|${'11'.repeat(32)}:${'22'.repeat(12)}|9|image/png]`;
 
 const coordinator = (send: ReturnType<typeof vi.fn>): DirectChatV2WriteCoordinator => ({
   enabled: true,
   ownerAddress: OWNER,
+  contractAddress: CONTRACT,
   send
 }) as unknown as DirectChatV2WriteCoordinator;
 
@@ -202,10 +204,11 @@ describe('useDirectMessageActions Direct Chat V2 routing', () => {
     state.args.tipNativeBalanceWei = 10n;
     mocks.sendChatImageAttachment.mockImplementationOnce(async (options: {
       sendImageTag: (tag: string) => Promise<string | undefined>;
-      uploadAuthorization: { mode: string; protocol: string; token: () => Promise<string> };
+      uploadAuthorization: { mode: string; protocol: string; contractAddress: string; token: () => Promise<string> };
     }) => {
       expect(options.uploadAuthorization.mode).toBe('session');
       expect(options.uploadAuthorization.protocol).toBe('direct-v2');
+      expect(options.uploadAuthorization.contractAddress).toBe(CONTRACT);
       expect(await options.uploadAuthorization.token()).toBe('session-token');
       await options.sendImageTag(IMAGE_TAG);
     });

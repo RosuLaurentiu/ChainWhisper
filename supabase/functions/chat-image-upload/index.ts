@@ -1,6 +1,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'supabase';
 import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
+import { chatImageDeploymentAt } from '../_shared/chat-image-deployment.ts';
 import {
   constantTimeEqualHex,
   getChatImageAuthorizationDomain,
@@ -17,6 +18,7 @@ import { verifyChatImageSessionToken } from '../_shared/chat-image-session.ts';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   BLOB_ID_REGEX,
+  CHAT_IMAGE_DEPLOYMENT_CHANGED,
   CHAT_IMAGES_BUCKET,
   CHAT_IMAGE_UPLOADS_TABLE,
   MAX_IMAGE_ENCRYPTED_BYTES,
@@ -160,6 +162,16 @@ export const handleChatImageUploadHttpRequest = async (request: Request): Promis
       token: sessionToken
     });
     const { issuedAt, expiresAt } = session;
+    const admittedAt = Date.now();
+    const deployment = chatImageDeploymentAt(kind as 'direct' | 'group', admittedAt);
+    const requestedContract = normalizeHeader(request, 'x-chat-image-contract').toLowerCase();
+    if ((requestedContract && requestedContract !== deployment.contractAddress) ||
+        (!requestedContract && deployment.requireContract)) {
+      return jsonResponse({
+        code: CHAT_IMAGE_DEPLOYMENT_CHANGED,
+        error: 'Chat has changed. Refresh the App before attaching an image.'
+      }, { status: 409, headers: corsHeaders });
+    }
     const authorizationVersion = 2;
     const authorization = normalizeChatImageUploadAuthorization({
       audience: SUPABASE_URL,
@@ -167,7 +179,7 @@ export const handleChatImageUploadHttpRequest = async (request: Request): Promis
       chainId: authorizationChainId,
       ciphertextSha256,
       confirmationTokenHash,
-      contractAddress: domain.contractAddress,
+      contractAddress: deployment.contractAddress || domain.contractAddress,
       conversationKind: kind as 'direct' | 'group',
       conversationTarget,
       encryptedSize,
@@ -209,6 +221,8 @@ export const handleChatImageUploadHttpRequest = async (request: Request): Promis
       owner_address: authorization.ownerAddress,
       conversation_kind: authorization.conversationKind,
       conversation_target: authorization.conversationTarget,
+      // Confirm against the deployment that admitted this request, even if its body finishes after cutover.
+      ...(deployment.pinTime ? { created_at: new Date(admittedAt).toISOString() } : {}),
       mime: authorization.mime,
       plaintext_size: authorization.plaintextSize,
       encrypted_size: authorization.encryptedSize,

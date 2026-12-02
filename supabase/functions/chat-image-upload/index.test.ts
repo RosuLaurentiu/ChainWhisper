@@ -1,5 +1,6 @@
 import { privateKeyToAccount } from 'viem/accounts';
 import { issueChatImageSessionToken } from '../_shared/chat-image-session.ts';
+import { sha256Hex } from '../_shared/chat-image-authorization.ts';
 
 const SUPABASE_URL = 'https://chat-image-upload-test.supabase.co';
 const RATE_SECRET = 'chat-image-rate-limit-test-secret-0123456789abcdef';
@@ -189,5 +190,104 @@ Deno.test('wallet-scoped session authorizes a Group V2 encrypted upload without 
     assert(fetchedUrls.length === 1, JSON.stringify(fetchedUrls));
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test('upload admission and the saved confirmation scope share the cutover boundary', async (t) => {
+  const preflight = await handleChatImageUploadHttpRequest(new Request(SUPABASE_URL + '/functions/v1/chat-image-upload', {
+    method: 'OPTIONS',
+    headers: { 'Access-Control-Request-Headers': 'x-chat-image-contract' }
+  }));
+  assert(preflight.headers.get('access-control-allow-headers')?.split(', ').includes('x-chat-image-contract'));
+  const ownerAddress = '0x1111111111111111111111111111111111111111';
+  const peer = '0x2222222222222222222222222222222222222222';
+  const direct = '0x3333333333333333333333333333333333333333';
+  const group = '0x4444444444444444444444444444444444444444';
+  const oldDirect = '0x5555555555555555555555555555555555555555';
+  const oldGroup = '0x6666666666666666666666666666666666666666';
+  const cutoff = Date.now();
+  const issuedAt = Math.floor(cutoff / 1000) - 30;
+  const selected = { direct, group };
+  const deployed = { ...selected, predecessor: { direct: oldDirect, group: oldGroup, cutoverAt: new Date(cutoff).toISOString() } };
+  const body = new TextEncoder().encode('synthetic ciphertext');
+  const sessionToken = await issueChatImageSessionToken({
+    authorization: { audience: SUPABASE_URL, chainId: CHAT_IMAGE_CHAIN_ID_HEX, expiresAt: issuedAt + 900,
+      issuedAt, nonce: 'f'.repeat(64), ownerAddress },
+    secretHex: SESSION_SECRET,
+    supabaseUrl: SUPABASE_URL
+  });
+  const digest = await sha256Hex(body);
+  const cases = [
+    { name: 'predecessor request finishes after switch', kind: 'direct', at: cutoff - 1, contract: '', status: 200 },
+    { name: 'successor Direct at switch', kind: 'direct', at: cutoff, contract: direct, status: 200 },
+    { name: 'successor Group', kind: 'group', at: cutoff + 1, contract: group, status: 200 },
+    { name: 'old tab at switch', kind: 'direct', at: cutoff, contract: '', status: 409 },
+    { name: 'old contract after switch', kind: 'group', at: cutoff + 1, contract: oldGroup, status: 409 },
+    { name: 'wrong successor kind', kind: 'group', at: cutoff + 1, contract: direct, status: 409 },
+    { name: 'successor requested before switch', kind: 'direct', at: cutoff - 1, contract: direct, status: 409 },
+    { name: 'old tab after predecessor retirement', kind: 'direct', at: cutoff + 1, contract: '', status: 409, stable: true }
+  ];
+  for (const scenario of cases) {
+    await t.step(scenario.name, async () => {
+      const originalFetch = globalThis.fetch;
+      const realNow = Date.now;
+      const originalConfig = Deno.env.get('CHAT_IMAGE_DEPLOYMENT');
+      let done = false;
+      let started = 0;
+      let savedTime = '';
+      let clock = scenario.at;
+      const reply = (value: unknown) => Promise.resolve(Response.json(value));
+      Deno.env.set('CHAT_IMAGE_DEPLOYMENT', JSON.stringify(scenario.stable ? selected : deployed));
+      Date.now = () => clock;
+      globalThis.fetch = (input, init) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('/rest/v1/rpc/claim_chat_image_work')) {
+          started++;
+          clock = cutoff + 20;
+          return reply([{ allowed: true }]);
+        }
+        if (url.includes('/rest/v1/chat_image_uploads') && init?.method === 'POST') {
+          savedTime = (JSON.parse(String(init.body)) as { created_at: string }).created_at;
+          return reply({});
+        }
+        if (url.includes('/storage/v1/object/chat-images/') && init?.method === 'POST') {
+          done = true;
+          return reply({ Key: 'fixture' });
+        }
+        return Promise.reject(new Error('Unexpected request'));
+      };
+      try {
+        const response = await handleChatImageUploadHttpRequest(new Request(SUPABASE_URL + '/functions/v1/chat-image-upload', {
+          method: 'POST', body,
+          headers: {
+            'content-type': 'application/octet-stream',
+            'x-forwarded-for': '203.0.113.11',
+            'x-chat-image-blob-id': '12345678-abcd-40ef-9234-567890abcdef',
+            'x-chat-image-ciphertext-sha256': digest,
+            'x-chat-image-confirmation-token-hash': 'b'.repeat(64),
+            'x-chat-image-encrypted-size': String(body.byteLength),
+            'x-chat-image-kind': scenario.kind,
+            'x-chat-image-mime': 'image/png',
+            'x-chat-image-owner': ownerAddress,
+            'x-chat-image-plaintext-size': '4',
+            'x-chat-image-protocol': scenario.kind + '-v2',
+            'x-chat-image-session-token': sessionToken,
+            'x-chat-image-target': scenario.kind === 'direct' ? peer : '7',
+            ...(scenario.contract ? { 'x-chat-image-contract': scenario.contract } : {})
+          }
+        }));
+        assert(response.status === scenario.status, `${response.status} ${await response.text()}`);
+        if (scenario.status === 200) {
+          assert(started === 1 && done && savedTime === new Date(scenario.at).toISOString());
+        } else {
+          assert(started === 0 && !done && !savedTime);
+        }
+      } finally {
+        globalThis.fetch = originalFetch;
+        Date.now = realNow;
+        if (originalConfig === undefined) Deno.env.delete('CHAT_IMAGE_DEPLOYMENT');
+        else Deno.env.set('CHAT_IMAGE_DEPLOYMENT', originalConfig);
+      }
+    });
   }
 });

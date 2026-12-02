@@ -69,6 +69,7 @@ export type DirectChatV2WriteCoordinator =
   | {
       readonly enabled: true;
       readonly ownerAddress: string;
+      readonly contractAddress: string;
       send: (write: DirectChatV2PreparedWrite) => Promise<DirectChatV2CoordinatedWriteResult>;
     };
 
@@ -359,6 +360,7 @@ export const createDirectChatV2WriteCoordinator = (
   return Object.freeze({
     enabled: true as const,
     ownerAddress,
+    contractAddress: session.manifest.contractAddress,
     send: async (write: DirectChatV2PreparedWrite): Promise<DirectChatV2CoordinatedWriteResult> => {
       const shouldContinue = write.shouldContinue;
       const peer = getAddress(write.peer.trim());

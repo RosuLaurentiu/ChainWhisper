@@ -119,6 +119,7 @@ export default function useDirectMessageActions({
       uploadAuthorization: {
         mode: 'session',
         protocol: 'direct-v2',
+        contractAddress: directChatV2WriteCoordinator.contractAddress,
         token: getDirectChatV2ImageSessionToken
       },
       setError,

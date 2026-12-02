@@ -79,10 +79,14 @@ for (const row of [
   const reply = (value: unknown) => Promise.resolve(new Response(JSON.stringify(value), {
     headers: { 'content-type': 'application/json' }
   }));
-  Deno.env.set('CHAT_IMAGE_CONFIRM_PREDECESSOR', JSON.stringify({
-    cutoverAt: new Date(sentAt - 60_000).toISOString(),
-    direct: '0x5555555555555555555555555555555555555555',
-    group: '0x6666666666666666666666666666666666666666'
+  Deno.env.set('CHAT_IMAGE_DEPLOYMENT', JSON.stringify({
+    direct: build.chat.directChatV2.address,
+    group: build.chat.groupChatV2.address,
+    predecessor: {
+      cutoverAt: new Date(sentAt - 60_000).toISOString(),
+      direct: '0x5555555555555555555555555555555555555555',
+      group: '0x6666666666666666666666666666666666666666'
+    }
   }));
   Date.now = () => sentAt + 5_000;
   globalThis.fetch = (input, init) => {

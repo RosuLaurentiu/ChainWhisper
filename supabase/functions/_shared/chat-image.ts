@@ -1,5 +1,6 @@
 export const CHAT_IMAGES_BUCKET = 'chat-images';
 export const CHAT_IMAGE_UPLOADS_TABLE = 'chat_image_uploads';
+export const CHAT_IMAGE_DEPLOYMENT_CHANGED = 'chat_image_deployment_changed';
 export const MAX_IMAGE_PLAINTEXT_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGE_ENCRYPTED_BYTES = MAX_IMAGE_PLAINTEXT_BYTES + 64 * 1024;
 export const IMAGE_RETENTION_HOURS = 24;

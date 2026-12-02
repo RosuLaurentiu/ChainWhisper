@@ -94,6 +94,7 @@ export default function useGroupMessageActions({
       uploadAuthorization: {
         mode: 'session',
         protocol: 'group-v2',
+        contractAddress: groupChatV2Session.manifest.contractAddress,
         token: getGroupChatV2ImageSessionToken
       },
       setError,

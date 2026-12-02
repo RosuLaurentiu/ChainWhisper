@@ -5,9 +5,15 @@ const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock('./supabaseClient', () => ({ getSupabaseUrl: () => 'https://chat-storage.example', getSupabaseBrowserClient: () => ({ functions: { invoke: mocks.invoke } }) }));
 const owner = '0x1111111111111111111111111111111111111111';
 const target = '0x2222222222222222222222222222222222222222';
+const contractAddress = (protocol: 'direct-v2' | 'group-v2') => protocol === 'direct-v2'
+  ? '0x5555555555555555555555555555555555555555'
+  : '0x6666666666666666666666666666666666666666';
 const plaintext = 'private-image-content-that-must-not-reach-storage';
 const file = () => new File([plaintext], 'private-filename.png', { type: 'image/png' });
-const session = (protocol: 'direct-v2' | 'group-v2' = 'direct-v2') => ({ mode: 'session' as const, protocol, token: vi.fn(async () => 'test-session-token') });
+const session = (protocol: 'direct-v2' | 'group-v2' = 'direct-v2') => ({
+  mode: 'session' as const, protocol, contractAddress: contractAddress(protocol),
+  token: vi.fn(async () => 'test-session-token')
+});
 const hex = (buffer: ArrayBuffer) => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
 const bytes = (value: string) => Uint8Array.from(value.match(/../g)!, byte => Number.parseInt(byte, 16));
 beforeEach(() => { mocks.invoke.mockReset(); mocks.invoke.mockResolvedValue({ data: {}, error: null }); });
@@ -43,7 +49,8 @@ describe('actual encrypted image upload boundary; Supabase invoke mocked', () =>
     expect(request.headers).toMatchObject({ 'x-chat-image-blob-id': result.blobId,
       'x-chat-image-ciphertext-sha256': ciphertextHash, 'x-chat-image-confirmation-token-hash': confirmationHash,
       'x-chat-image-kind': kind, 'x-chat-image-owner': owner, 'x-chat-image-target': conversation,
-      'x-chat-image-protocol': protocol, 'x-chat-image-mime': 'image/png', 'x-chat-image-session-token': 'test-session-token',
+      'x-chat-image-protocol': protocol, 'x-chat-image-contract': contractAddress(protocol),
+      'x-chat-image-mime': 'image/png', 'x-chat-image-session-token': 'test-session-token',
       'x-chat-image-plaintext-size': String(parsed.sizeBytes), 'x-chat-image-encrypted-size': String(encrypted.byteLength) });
     expect(Number(request.headers['x-chat-image-expires-at']) - Number(request.headers['x-chat-image-issued-at'])).toBe(300);
     const metadata = JSON.stringify(request.headers);
@@ -64,6 +71,14 @@ describe('actual encrypted image upload boundary; Supabase invoke mocked', () =>
     mocks.invoke.mockResolvedValue({ error: { status: 413, message: 'too large' } });
     await expect(createEncryptedImageTagFromFile(file(), 'direct', owner, target, session())).rejects.toThrow(/too large/);
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
+  });
+  it('asks the user to refresh when the upload deployment changes', async () => {
+    mocks.invoke.mockResolvedValue({ error: {
+      name: 'FunctionsHttpError',
+      context: Response.json({ code: 'chat_image_deployment_changed' }, { status: 409 })
+    } });
+    await expect(createEncryptedImageTagFromFile(file(), 'direct', owner, target, session()))
+      .rejects.toThrow('Refresh the App before attaching an image.');
   });
   it.each([['direct', 'x'.repeat(4097)], ['group', '0'], ['group', '9'.repeat(78)]] as const)('rejects invalid %s target metadata before upload', async (kind, conversation) => {
     await expect(createEncryptedImageTagFromFile(file(), kind, owner, conversation, session(kind === 'group' ? 'group-v2' : 'direct-v2'))).rejects.toThrow(/target/);

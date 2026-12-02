@@ -250,13 +250,16 @@ Deno.test('Group V2 confirmation requires the exact group and sender indexed eve
 import { sha256Hex } from '../_shared/chat-image-authorization.ts';
 
 Deno.test('cutover binds each pending upload to one deployment, independently for Direct and Group', async (t) => {
-  const configName = 'CHAT_IMAGE_CONFIRM_PREDECESSOR';
+  const configName = 'CHAT_IMAGE_DEPLOYMENT';
   const oldDirect = '0x5555555555555555555555555555555555555555';
   const oldGroup = '0x6666666666666666666666666666666666666666';
   const owner = '0x1111111111111111111111111111111111111111';
   const peer = '0x3333333333333333333333333333333333333333';
   const cutoverAt = Date.now() - 60_000;
-  const canonicalConfig = JSON.stringify({ cutoverAt: new Date(cutoverAt).toISOString(), direct: oldDirect, group: oldGroup });
+  const canonicalConfig = JSON.stringify({
+    direct: DIRECT_CHAT_V2_ADDRESS, group: GROUP_CHAT_V2_ADDRESS,
+    predecessor: { cutoverAt: new Date(cutoverAt).toISOString(), direct: oldDirect, group: oldGroup }
+  });
   const confirmationToken = '9'.repeat(64);
   const tokenHash = await sha256Hex(new Uint8Array(32).fill(0x99));
   const word = (value: string | bigint) => `0x${BigInt(value).toString(16).padStart(64, '0')}`;

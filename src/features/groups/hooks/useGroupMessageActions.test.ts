@@ -38,7 +38,7 @@ const createArgs = () => {
     }
   }));
   const getGroupChatV2ImageSessionToken = vi.fn(async () => 'group-session-token');
-  const groupChatV2Session = { send } as unknown as GroupChatV2SessionController;
+  const groupChatV2Session = { send, manifest: { contractAddress: CONTRACT } } as unknown as GroupChatV2SessionController;
   const setError = vi.fn();
   const args = {
     activeGroupId: 7,
@@ -87,7 +87,8 @@ describe('useGroupMessageActions Group Chat V2 routing', () => {
     }) => {
       expect(options.uploadAuthorization).toMatchObject({
         mode: 'session',
-        protocol: 'group-v2'
+        protocol: 'group-v2',
+        contractAddress: CONTRACT
       });
       expect(await options.uploadAuthorization.token()).toBe('group-session-token');
       await expect(options.sendImageTag(IMAGE_TAG)).resolves.toBe(TX_HASH);

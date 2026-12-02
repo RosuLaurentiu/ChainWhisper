@@ -1,0 +1,31 @@
+{
+  "kind": "CW235_CHAT_UPLOAD_CUTOVER_LOCAL_BUILD",
+  "appReleaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+  "desktopMarkerSha256": "017c1b224e913ad9ba192e92b487b8e4ddc3f720d8c8dc883f802e255e5a333e",
+  "indexSha256": "1d49fe1e2d6db01c360c7508feb514b0f9062b9c90ce43a35335c1180c822598",
+  "treeSha256": "b19d3d31a111d7cd6a86d6ac61e245a2deffb8fa1bcbde58918c8dff6c72096c",
+  "fileCount": 173,
+  "uploadHeaderAsset": "assets/messageTime-nYfb_i4O.js",
+  "uploadHeaderAssetSha256": "9ed02c6ada030256d4fbd74f58a892346295a1b2c38a49c82f60676213b8570e",
+  "runtimeSourceSha256": {
+    "_shared/chat-image-deployment.ts": "de1f10b390bac27ec8a760c2e847c1673e8895d5e1788b300a843b3b90c4321e",
+    "_shared/chat-image.ts": "794d06cd356a406cb6d3f5ba2566ef6638974112826a5d7df7925ba0f282f5ea",
+    "_shared/cors.ts": "36e9851dbb1e3a201883baf9f66751cac73c5ab2a9cc6d0f15531ada83a76f72",
+    "chat-image-upload/index.ts": "0560bad002dcb7353085374df1ca41c01a09d3bc69722a695db683088d562d2f",
+    "chat-image-confirm/index.ts": "89fd18a4c003d7682269fe7e621bc1b9133663f63ca8f61894d312813ee6eba7"
+  },
+  "exactReadbackSha256": "996f517515d6ce0de4816b032981dca2647ee8cf09f9349eacff90e80c89355c",
+  "hostedBackendChanged": false,
+  "tests": {
+    "app": 59,
+    "deno": 26,
+    "denoCutoverSubcases": 17,
+    "lint": "passed"
+  },
+  "database": {
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "serviceRoleCanWriteAdmissionTime": true
+  },
+  "remaining": "Managed Supabase attachment journey, connected engineering-wallet desktop acceptance, and the coordinated release approval remain open."
+}

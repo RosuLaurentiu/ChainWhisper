@@ -1,6 +1,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'supabase';
 import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
+import { chatImageDeploymentAt } from '../_shared/chat-image-deployment.ts';
 import {
   constantTimeEqualHex,
   sha256Hex
@@ -27,8 +28,6 @@ const CHAT_IMAGE_RATE_LIMIT_SECRET = Deno.env.get('CHAT_IMAGE_RATE_LIMIT_SECRET'
 const CHAT_IMAGE_CHAIN_ID_HEX = (
   Deno.env.get('CHAT_IMAGE_CHAIN_ID_HEX') ?? COTI_CHAIN_ID_HEX
 ).trim().toLowerCase();
-const DIRECT_CHAT_V2_ADDRESS = (Deno.env.get('DIRECT_CHAT_V2_ADDRESS') ?? '').trim().toLowerCase();
-const GROUP_CHAT_V2_ADDRESS = (Deno.env.get('GROUP_CHAT_V2_ADDRESS') ?? '').trim().toLowerCase();
 const BLOCK_TIME_SKEW_MS = 2 * 60 * 1000;
 const MAX_CONFIRM_BODY_BYTES = 4096;
 const RPC_TIMEOUT_MS = 10_000;
@@ -97,28 +96,6 @@ const buildErrorResponse = (
 const normalizeString = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 const normalizeAddress = (value: string): string => value.trim().toLowerCase();
 
-const expectedMessageContract = (kind: ImageUploadRow['conversation_kind'], createdAtMs: number): string => {
-  const current = kind === 'direct' ? DIRECT_CHAT_V2_ADDRESS : GROUP_CHAT_V2_ADDRESS;
-  const predecessor = Deno.env.get('CHAT_IMAGE_CONFIRM_PREDECESSOR');
-  if (!predecessor) return current;
-
-  try {
-    const config = JSON.parse(predecessor) as Record<string, unknown> | null;
-    if (!config || typeof config !== 'object' || Object.keys(config).length !== 3) throw new Error();
-    const cutoverAt = normalizeString(config.cutoverAt);
-    const cutoverAtMs = Date.parse(cutoverAt);
-    const direct = normalizeAddress(normalizeString(config.direct));
-    const group = normalizeAddress(normalizeString(config.group));
-    const addresses = [DIRECT_CHAT_V2_ADDRESS, GROUP_CHAT_V2_ADDRESS, direct, group];
-    if (!Number.isFinite(cutoverAtMs) || new Date(cutoverAtMs).toISOString() !== cutoverAt ||
-        !addresses.every(address => WALLET_ADDRESS_REGEX.test(address) && address !== `0x${'0'.repeat(40)}`) ||
-        new Set(addresses).size !== addresses.length) throw new Error();
-    // The creation time is read from the protected upload row. A receipt can never select its own deployment.
-    return createdAtMs < cutoverAtMs ? (kind === 'direct' ? direct : group) : current;
-  } catch {
-    throw new ChatImageRequestError('Image confirmation deployment is unavailable.', 503);
-  }
-};
 const DIRECT_CHAT_V2_MESSAGE_POSTED_TOPIC =
   '0xc1b1cd53414aa748881be289567f95e4860fba25bed82b5ae31129f90b5f9e6a';
 const DIRECT_CHAT_V2_SEND_MESSAGE_SELECTOR = '0x9c37c00d';
@@ -406,7 +383,8 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
     ) {
       return buildErrorResponse('Pending image upload expired before confirmation.', 410);
     }
-    const expectedContract = expectedMessageContract(upload.conversation_kind, createdAtMs);
+    // The protected upload timestamp selects the deployment before checking the receipt.
+    const { contractAddress: expectedContract } = chatImageDeploymentAt(upload.conversation_kind, createdAtMs);
 
     const admission = await claimConfirmationWork(
       supabaseAdmin as unknown as WorkAdmissionClient,
