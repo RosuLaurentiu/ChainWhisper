@@ -1,6 +1,7 @@
 import { isCurrentDexBrowserSigner } from './currentDexBrowserPolicy';
 import { STAGED_BUILD13_DEX_CANDIDATE as build13 } from './currentDexBuild13Candidate';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as selected } from './selectedCurrentDexCandidate';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
 import { isCurrentPoolClaimAction, usesClosedPoolRecoveryLayout, type CurrentPoolClaimAction } from './currentDexPoolPosition';
 import { usesTransactionScopedPoolSnapshots } from './currentDexSnapshotAdmission';
 
@@ -181,11 +182,12 @@ export const assertCurrentAppSigningCount = (graph:string,owner:string,phase:str
   if(maximum!==undefined&&charges.filter(c=>c.phase===phase).length>=maximum)throw new Error('Current App signing scope is already reserved. Reconcile the original action.');
 };
 export const assertCurrentD06AppAuthority = (graph: string, scope?: CurrentAppSwapScope, signer?: object): void => {
+  if (graph === selected.graph && (graph === build13.graph || graph === CW235_DESKTOP_RELEASE.dex.graph) && scope &&
+      isCurrentDexBrowserSigner(signer,graph,scope.principal) && scope.destination.toLowerCase() === scope.principal.toLowerCase() &&
+      ['fast-pool','cheap-async'].includes(scope.profile) && scope.maximumInput > 0n && scope.maximumInput < 1n << 256n &&
+      selected.pairs.some(pair => pair.tokens.some(token => token === scope.inputToken.toLowerCase()) &&
+        pair.tokens.some(token => token === scope.outputToken.toLowerCase()) && scope.inputToken.toLowerCase() !== scope.outputToken.toLowerCase())) return;
   if (graph === selected.graph && graph === build13.graph) {
-    if (scope && isCurrentDexBrowserSigner(signer,graph,scope.principal) && scope.destination.toLowerCase() === scope.principal.toLowerCase() &&
-        ['fast-pool','cheap-async'].includes(scope.profile) && scope.maximumInput > 0n && scope.maximumInput < 1n << 256n &&
-        build13.pairs.some(pair => pair.tokens.some(token => token === scope.inputToken.toLowerCase()) &&
-          pair.tokens.some(token => token === scope.outputToken.toLowerCase()) && scope.inputToken.toLowerCase() !== scope.outputToken.toLowerCase())) return;
     const a = CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY;
     if (scope && typeof scope.principal === 'string' && typeof scope.destination === 'string' &&
         typeof scope.inputToken === 'string' && typeof scope.outputToken === 'string' &&

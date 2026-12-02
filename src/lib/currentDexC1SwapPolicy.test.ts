@@ -243,7 +243,20 @@ it('does not migrate the Build 13 signing grant when CW-233 is selected', async 
     expect(policy.CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY.graph).toBe(history.graph);
     expect(() => policy.assertCurrentD06AppAuthority(graph, {
       principal: owner, destination: owner, profile: 'cheap-async', inputToken, outputToken, maximumInput: 1n
-    }, signer)).toThrow('admission is absent');
+    })).toThrow('admission is absent');
+    const candidate = CW235_DESKTOP_RELEASE.dex;
+    const [cw233Input, cw233Output] = candidate.pairs[1].tokens;
+    const { assertCurrentSwapCandidate: assertSelectedSwapCandidate } = await import('./currentDexNativeSwapPolicy');
+    for (const profile of ['fast-pool', 'cheap-async']) {
+      const scope = { principal: owner, destination: owner, profile,
+        inputToken: cw233Input, outputToken: cw233Output, maximumInput: 1n };
+      expect(() => assertSelectedSwapCandidate(candidate, scope, signer)).not.toThrow();
+      expect(() => assertSelectedSwapCandidate(candidate, scope)).toThrow('admission is absent');
+      expect(() => assertSelectedSwapCandidate(candidate, { ...scope, destination: candidate.core }, signer)).toThrow('admission is absent');
+      expect(() => assertSelectedSwapCandidate(candidate, { ...scope, inputToken: cw233Output }, signer)).toThrow('admission is absent');
+      expect(() => assertSelectedSwapCandidate(candidate, { ...scope, maximumInput: 1n << 256n }, signer)).toThrow('admission is absent');
+      expect(() => assertSelectedSwapCandidate({ ...candidate, packageSha256: history.packageSha256 }, scope, signer)).toThrow('identity changed');
+    }
     expect(() => policy.assertCurrentAppSharedFundingAuthority(graph, owner, inputToken, 'refill', signer)).toThrow('signing is held');
     expect(() => policy.assertCurrentAppLimitAuthority(graph, { owner, action: 'snapshot' }, signer)).toThrow('admission is absent');
     expect(() => policy.assertCurrentAppPoolAuthority(graph, { owner, action: 'snapshot', positionId: 44n }, signer)).toThrow('admission is absent');
