@@ -166,3 +166,65 @@ test('CW-235 publishes one pinned App tree and keeps the verified predecessor as
     /PAGES_CW235_PREDECESSOR/);
   assert.deepEqual(prepareStaticSite(rerun).manifest, manifest);
 });
+
+test('hosted verification checks the approved commit, exact Pages manifest, and served App bytes', async t => {
+  const {verifyHostedRelease} = require('./verify-cw235-hosted.cjs');
+  const f = fixture(t);
+  fs.unlinkSync(path.join(f.build, 'DEX_BUILD_IDENTITY.json'));
+  const identity = {
+    schema: 'CW235_DESKTOP_CANDIDATE_V1', network: 'cotiTestnet', releaseAdmission: false,
+    dex: {graph}, p2p: {release: 'book'}, chat: {release: 'chat'},
+  };
+  const releaseSha256 = sha(JSON.stringify(identity));
+  const compiled = JSON.stringify({releaseSha256, ...identity});
+  fs.writeFileSync(path.join(f.build, 'CW235_BUILD_IDENTITY.json'), compiled);
+  const served = {
+    'CW235_BUILD_IDENTITY.json': compiled,
+    'assets/current-12345678.js': 'current',
+    'index.html': '<script src="/assets/current-12345678.js"></script>',
+  };
+  const files = Object.fromEntries(Object.entries(served).map(([name, bytes]) => [name, sha(bytes)]));
+  const buildSha256 = sha(JSON.stringify(files));
+  const manifest = JSON.stringify({
+    schema: 'CHECKED_BETA_APP_STATIC_TREE_V1', graph, indexSha256: files['index.html'], buildSha256, releaseSha256,
+    build13ManifestSha256: '62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956',
+    files: {...files, 'assets/predecessor.js': sha('predecessor')},
+  });
+  const commit = 'a'.repeat(40);
+  const pagesManifestSha256 = sha(manifest);
+  const requests = [];
+  let variant;
+  const fetch = async (target, options) => {
+    const url = new URL(target);
+    assert.equal(url.origin, 'https://chainwhisper.app');
+    assert.equal(options.redirect, 'error');
+    const name = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
+    requests.push(name);
+    let bytes = served[name];
+    if (name === 'release.json') {
+      const firstMarker = requests.length === 1;
+      const unknownCommit = variant === 'wrong commit' || (variant === 'changed during verification' && !firstMarker);
+      bytes = JSON.stringify({commit: unknownCommit ? 'b'.repeat(40) : commit, network: 'coti-testnet'});
+    }
+    if (name === 'BUILD_MANIFEST.json') bytes = variant === 'changed manifest' ? manifest + '\n' : manifest;
+    if (name === 'assets/current-12345678.js' && variant === 'changed asset') bytes = 'changed';
+    return {status: bytes === undefined ? 404 : 200, arrayBuffer: async () => Buffer.from(bytes)};
+  };
+  const args = {build: f.build, commit, pagesManifestSha256, fetch};
+  for (const [mode, error] of [
+    ['wrong commit', /CW235_HOSTED_RELEASE/], ['changed manifest', /CW235_HOSTED_MANIFEST/],
+    ['changed asset', /CW235_HOSTED_FILE/], ['changed during verification', /CW235_HOSTED_RELEASE/],
+  ]) {
+    variant = mode;
+    requests.length = 0;
+    await assert.rejects(verifyHostedRelease(args), error);
+    if (mode === 'wrong commit') assert.deepEqual(requests, ['release.json']);
+  }
+  variant = undefined;
+  requests.length = 0;
+  const result = await verifyHostedRelease(args);
+  assert.deepEqual(result, {commit, graph, releaseSha256, buildSha256, pagesManifestSha256, filesVerified: 3});
+  assert.deepEqual(requests.slice(0, 2), ['release.json', 'BUILD_MANIFEST.json']);
+  assert.equal(requests.at(-1), 'release.json');
+  assert(!requests.includes('assets/predecessor.js'));
+});

@@ -8,18 +8,24 @@ const build13ManifestSha256='62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f
 const fileDigests=(files,names=[...files.keys()].sort((a,b)=>a.localeCompare(b)))=>
  Object.fromEntries(names.map(name=>[name,sha(files.get(name))]));
 
+function readStaticFiles(directory) {
+ const files=new Map();
+ function walk(current,prefix='') {
+  for(const entry of fs.readdirSync(current,{withFileTypes:true})) {
+   const name=prefix+entry.name,file=path.join(current,entry.name);assert(safe(name)&&!entry.isSymbolicLink(),'PAGES_BUILD_PATH');
+   if(entry.isDirectory())walk(file,name+'/');else{assert(entry.isFile(),'PAGES_BUILD_FILE');files.set(name,fs.readFileSync(file));}
+  }
+ }
+ walk(directory);
+ return files;
+}
+
 function prepareStaticSite({build,output,graph,previous=[],rehearsalReleaseSha256,cw235BuildSha256}) {
  assert(/^[0-9a-f]{64}$/.test(graph),'PAGES_GRAPH');assert(!fs.existsSync(output),'PAGES_OUTPUT_EXISTS');
  const rehearsal=rehearsalReleaseSha256!==undefined,combinedRelease=cw235BuildSha256!==undefined;
  assert(!(rehearsal&&combinedRelease),'PAGES_CW235_MODE');
- const files=new Map(),retained=[];
- function walk(directory,prefix='') {
-  for(const entry of fs.readdirSync(directory,{withFileTypes:true})) {
-   const name=prefix+entry.name,file=path.join(directory,entry.name);assert(safe(name)&&!entry.isSymbolicLink(),'PAGES_BUILD_PATH');
-   if(entry.isDirectory())walk(file,name+'/');else{assert(entry.isFile(),'PAGES_BUILD_FILE');files.set(name,fs.readFileSync(file));}
-  }
- }
- walk(build);const index=files.get('index.html');assert(index,'PAGES_INDEX');
+ const files=readStaticFiles(build),retained=[];
+ const index=files.get('index.html');assert(index,'PAGES_INDEX');
  const candidate=files.get('CW235_BUILD_IDENTITY.json'),dex=files.get('DEX_BUILD_IDENTITY.json');
  const buildSha256=rehearsal||combinedRelease?sha(JSON.stringify(fileDigests(files,[...files.keys()].sort()))):undefined;
  let combinedReleaseSha256;
@@ -129,7 +135,7 @@ function saveRetainedCache(output,cache) {
  for(const entry of fs.readdirSync(from,{withFileTypes:true}))if(entry.isFile()){fs.copyFileSync(path.join(from,entry.name),path.join(cache,'assets',entry.name));count++;}
  return count;
 }
-module.exports={prepareStaticSite,gitSource,httpSource,localAssets,saveRetainedCache};
+module.exports={prepareStaticSite,gitSource,httpSource,localAssets,saveRetainedCache,readStaticFiles,fileDigests,build13ManifestSha256};
 if(require.main===module)(async()=>{
  const {values}=parseArgs({options:{build:{type:'string'},output:{type:'string'},graph:{type:'string'},'previous-ref':{type:'string',multiple:true,default:[]},'previous-url':{type:'string',multiple:true,default:[]},'retained-cache':{type:'string'},
   'cw235-rehearsal':{type:'string'},'cw235-build-sha256':{type:'string'},'build13-directory':{type:'string'}}});

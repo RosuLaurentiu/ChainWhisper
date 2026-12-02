@@ -58,6 +58,20 @@ and the combined contract release digest. An empty build digest keeps the
 current Pages selection. Connected acceptance and publication approval remain
 required.
 
+### Verify the hosted switch
+
+Run this after the approved Pages deployment. Use the reviewed App build
+and the combined Pages manifest digest recorded before publication.
+
+```powershell
+node scripts/verify-cw235-hosted.cjs --build .tmp/cw235-desktop `
+  --commit <approved-main-commit> --pages-manifest-sha256 <approved-manifest-digest>
+```
+
+The check reads the live commit before and after the file checks. It compares
+the Pages manifest and all files in the App build, including the combined DEX,
+P2P and Chat marker. The reviewed Pages manifest also pins the retained assets.
+Verify the worker and backend state and connected hosted journeys separately.
 
 ### Check Build 13 P2P exits
 
