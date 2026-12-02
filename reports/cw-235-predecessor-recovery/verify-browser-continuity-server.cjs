@@ -8,15 +8,18 @@ const http = require('node:http');
 const {createRequire} = require('node:module');
 const path = require('node:path');
 
-const [app, work] = process.argv.slice(2);
+const [app, work, mode] = process.argv.slice(2);
 assert(path.isAbsolute(app) && path.isAbsolute(work));
+assert(mode === undefined || mode === '--current');
 const hash = data => createHash('sha256').update(data).digest('hex');
 const moduleNames = ['currentDexPendingAttempt.ts', 'currentDexPoolProofError.ts', 'linkTradeV2CreationStore.ts'];
 const predecessor = 'f24640fa06935d6d3f53cf3285da0b3323e434c6';
-const successor = '2de6ce6cb69fa96c3c4217b7c56741cba77f6378';
-const release = path.join(app, '.tmp/cw235-two-pool-release');
-const candidate = path.join(release, 'desktop-a');
-const rehearsal = path.join(release, 'pages-rehearsal');
+const current = mode === '--current';
+const release = path.join(app, current ? '.tmp/cw235-refund-pages' : '.tmp/cw235-two-pool-release');
+const candidate = path.join(release, current ? 'desktop-linux' : 'desktop-a');
+const rehearsal = path.join(release, current ? 'pages-publication-preflight-verified' : 'pages-rehearsal');
+const evidence = current ? JSON.parse(fs.readFileSync(path.join(app, 'reports/cw-235-current-candidate-evidence.json'))) : null;
+const successor = evidence?.app.commit ?? '2de6ce6cb69fa96c3c4217b7c56741cba77f6378';
 const esbuild = createRequire(path.join(app, 'package.json'))('esbuild');
 const marker = fs.readFileSync(path.join(candidate, 'CW235_BUILD_IDENTITY.json'));
 assert.equal(hash(marker), '26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281');
@@ -24,8 +27,17 @@ const {dex, p2p, releaseSha256} = JSON.parse(marker);
 const oldManifestBytes = fs.readFileSync(path.join(work, 'old-app/BUILD_MANIFEST.json'));
 assert.equal(hash(oldManifestBytes), '62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956');
 const old = JSON.parse(oldManifestBytes);
-const next = JSON.parse(fs.readFileSync(path.join(release, 'pages-rehearsal.manifest.json')));
+const nextManifestBytes = fs.readFileSync(current ? path.join(rehearsal, 'BUILD_MANIFEST.json') : path.join(release, 'pages-rehearsal.manifest.json'));
+const next = JSON.parse(nextManifestBytes);
 assert.equal(next.releaseSha256, releaseSha256);
+if (current) {
+  assert.equal(evidence.schema, 'CW235_CURRENT_CANDIDATE_EVIDENCE_V1');
+  assert.equal(hash(marker), evidence.app.markerSha256);
+  assert.equal(hash(nextManifestBytes), evidence.app.pagesManifestSha256);
+  assert.equal(next.buildSha256, evidence.app.buildSha256);
+  assert.equal(next.indexSha256, evidence.app.indexSha256);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(rehearsal, 'release.json'))).commit, successor);
+}
 const originalIndex = fs.readFileSync(path.join(work, 'old-app/index.html'));
 assert.equal(hash(originalIndex), old.indexSha256);
 const currentIndex = fs.readFileSync(path.join(candidate, 'index.html'));
@@ -33,6 +45,8 @@ assert.equal(hash(currentIndex), next.indexSha256);
 const entry = bytes => /<script type="module" crossorigin src="([^\"]+)"/.exec(String(bytes))[1];
 const currentBook = p2p.components.find(row => row.contract === 'ChainWhisperPrivateOTCEscrowV2');
 assert(currentBook && /^0x[0-9a-f]{40}$/i.test(currentBook.address));
+const direct = current ? p2p.components.find(row => row.protocol === 'direct-v2') : null;
+if (current) assert(direct && /^0x[0-9a-f]{40}$/.test(direct.address) && /^0x[0-9a-f]{64}$/.test(direct.runtimeBytecodeHash));
 
 function bundle(commit, directory) {
   fs.mkdirSync(directory, {recursive: true});
@@ -56,6 +70,7 @@ const config = {
   next: {graph: dex.graph, core: dex.core, book: currentBook.address, entry: entry(currentIndex),
     entrySha256: next.files[entry(currentIndex).slice(1)]},
   releaseSha256, chainId: dex.chainId, oldCommit: predecessor, candidateCommit: successor,
+  ...(current ? {buildSha256: next.buildSha256, pagesManifestSha256: hash(nextManifestBytes), direct} : {}),
   sourceHashes: {old: before.hashes, next: after.hashes},
 };
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -72,6 +87,7 @@ const server = http.createServer((request, response) => {
   if (pathname === '/__blank') return send(200, '<title>Isolated test</title>', 'text/html');
   if (pathname === '/__config') return send(200, JSON.stringify(config));
   if (pathname === '/__journal.mjs') return send(200, (active === 'old' ? before : after).bytes, types['.mjs']);
+  if (current && pathname === '/__candidate-journal.mjs') return send(200, after.bytes, types['.mjs']);
   if (pathname === '/') return send(200, active === 'old' ? originalIndex : currentIndex, types['.html']);
   const name = decodeURIComponent(pathname).slice(1);
   const manifest = active === 'old' ? old : next;

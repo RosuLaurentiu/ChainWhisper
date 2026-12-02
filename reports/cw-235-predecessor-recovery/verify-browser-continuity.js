@@ -67,7 +67,16 @@ async page => {
       ownerKey: `${newLock}:book:${config.next.book}`, sealed: 'synthetic-only-candidate-envelope'};
     await store.claim(nextRow);
     store.close();
-    return {nextKey, nextBytes: localStorage.getItem(nextKey), nextRow};
+    const direct = config.direct;
+    if (!direct) return {nextKey, nextBytes: localStorage.getItem(nextKey), nextRow};
+    const directKey = `${config.chainId}:${direct.address}:${direct.runtimeBytecodeHash}:${owner}`;
+    const refundRow = {...row, id: '44444444-5555-4666-8777-888888888888', ownerKey: directKey, activeOwner: directKey,
+      sealed: JSON.stringify({tradeId: '1', record: {state: 'submitted', step: 'claim-superseded-refund',
+        chainId: config.chainId, owner, to: direct.address, nonce: 33, gasLimit: '1000000', gasPrice: '50000000',
+        dataHash: '0x44b057e136be7b12919b12a56a00a25f4715db908f5bef0d1afb164c381e381e', transactionHash: '0x' + '5'.repeat(64)}})};
+    const refunds = api.createIndexedDbLinkTradeV2CreationStore(undefined, 'chainwhisper-direct-refund-v1');
+    try { await refunds.claim(refundRow); } finally { refunds.close(); }
+    return {nextKey, nextBytes: localStorage.getItem(nextKey), nextRow, refundRow};
   }, {config, before});
   const second = await context.newPage();
   try {
@@ -78,6 +87,17 @@ async page => {
       const db = createIndexedDbLinkTradeV2CreationStore();
       const active = await db.active(before.row.activeOwner);
       db.close();
+      if (after.refundRow) {
+        const refunds = createIndexedDbLinkTradeV2CreationStore(undefined, 'chainwhisper-direct-refund-v1');
+        try {
+          const saved = await refunds.active(after.refundRow.ownerKey);
+          if (JSON.stringify(saved) !== JSON.stringify(after.refundRow)) return false;
+          let blocked = false;
+          try { await refunds.claim({...after.refundRow, id: '55555555-6666-4777-8888-999999999999'}); }
+          catch (error) { blocked = /already pending/.test(error.message); }
+          if (!blocked) return false;
+        } finally { refunds.close(); }
+      }
       return localStorage.getItem(before.oldKey) === before.oldBytes && localStorage.getItem(after.nextKey) === after.nextBytes &&
         JSON.stringify(active) === JSON.stringify(before.row) && typeof window.ethereum === 'undefined';
     }, {before, after});
@@ -97,15 +117,29 @@ async page => {
       const scope = {chainId: config.chainId, graph: '0x' + config[selected].graph, owner: before.owner};
       const selectedAttempt = api.readCurrentDexPendingAttempt(api.currentDexPendingStorage(scope));
       const selectedBytes = selected === 'old' ? before.oldBytes : after.nextBytes;
+      if (after.refundRow) {
+        const {createIndexedDbLinkTradeV2CreationStore} = await import('/__candidate-journal.mjs');
+        const refunds = createIndexedDbLinkTradeV2CreationStore(undefined, 'chainwhisper-direct-refund-v1');
+        try {
+          const [chain, escrow, runtime, maker] = after.refundRow.ownerKey.split(':');
+          const otherScope = `${chain}:${config.old.book}:${runtime}:${maker}`;
+          if (escrow !== config.direct.address) return 'Direct refund scope';
+          if (await refunds.active(otherScope)) return 'Direct refund visible in another escrow';
+          if (JSON.stringify(await refunds.active(after.refundRow.ownerKey)) !== JSON.stringify(after.refundRow)) return 'Direct refund row';
+        } finally { refunds.close(); }
+      }
       const candidateAsset = await fetch(config.next.entry);
-      if (!candidateAsset.ok) return false;
+      if (!candidateAsset.ok) return `candidate entry HTTP ${candidateAsset.status}`;
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await candidateAsset.arrayBuffer()));
       const assetSha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
-      return localStorage.getItem(before.oldKey) === before.oldBytes && localStorage.getItem(after.nextKey) === after.nextBytes &&
-        JSON.stringify(selectedAttempt) === selectedBytes && JSON.stringify(originalRow) === JSON.stringify(before.row) &&
-        JSON.stringify(candidateRow) === JSON.stringify(after.nextRow) && assetSha256 === config.next.entrySha256;
+      if (localStorage.getItem(before.oldKey) !== before.oldBytes) return 'predecessor DEX bytes';
+      if (localStorage.getItem(after.nextKey) !== after.nextBytes) return 'candidate DEX bytes';
+      if (JSON.stringify(selectedAttempt) !== selectedBytes) return 'selected DEX journal';
+      if (JSON.stringify(originalRow) !== JSON.stringify(before.row)) return 'predecessor P2P row';
+      if (JSON.stringify(candidateRow) !== JSON.stringify(after.nextRow)) return 'candidate P2P row';
+      return assetSha256 === config.next.entrySha256 ? null : 'candidate entry digest';
     }, {before, after, config, selected});
-    if (!kept) throw Error('Restore or reinstall changed a pending record or candidate asset');
+    if (kept) throw Error(`${selected} build: ${kept} did not match`);
   }
   return {oldCommit: config.oldCommit, candidateCommit: config.candidateCommit, releaseSha256: config.releaseSha256,
     oldEntry: config.old.entry, candidateEntry: config.next.entry, sourceHashes: config.sourceHashes,
@@ -113,5 +147,8 @@ async page => {
     p2pExactIndexedDbRowPreserved: true, p2pDuplicateOperationBlocked: true, secondTabVerified: true,
     rollbackAndReinstallVerified: true, bothDexPendingRecordsPreserved: true, bothP2pPendingRecordsPreserved: true,
     candidateEntryStillServedDuringRollback: true,
+    ...(config.direct ? {buildSha256: config.buildSha256, pagesManifestSha256: config.pagesManifestSha256,
+      directEscrow: config.direct.address, directRuntimeBytecodeHash: config.direct.runtimeBytecodeHash,
+      directRefundPreserved: true, directRefundDuplicateBlockedInSecondTab: true} : {}),
     syntheticOnly: true, connectedWalletVerified: false};
 }

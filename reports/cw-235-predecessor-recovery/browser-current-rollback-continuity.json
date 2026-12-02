@@ -1,0 +1,51 @@
+{
+  "schema": "CW235_CURRENT_BROWSER_ROLLBACK_CONTINUITY_V1",
+  "oldCommit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+  "candidateCommit": "71f3a00dab776d3c9c9b786dfc016edcff28d9ab",
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "oldEntry": "/assets/index-C13XdzKV.js",
+  "candidateEntry": "/assets/index-DBQFEwlp.js",
+  "sourceHashes": {
+    "old": {
+      "currentDexPendingAttempt.ts": "0ddc4145af5657ad07b5fd045a9e73a23cca14ba9b6da43c0bef1f2ffd9e74ab",
+      "currentDexPoolProofError.ts": "8be32626482ab16bf8d10e0fe02f5190013bd1737e1dc2d7c3728f3217e64266",
+      "linkTradeV2CreationStore.ts": "520fd61ba39f26841a572015008a552f25eebdade9ec41dd2cd2e407508fc41f"
+    },
+    "next": {
+      "currentDexPendingAttempt.ts": "0ddc4145af5657ad07b5fd045a9e73a23cca14ba9b6da43c0bef1f2ffd9e74ab",
+      "currentDexPoolProofError.ts": "0c91265ea2cbf065ba7cb8375b5f8e2237c14b45865c239e3033de2fa8aad4e4",
+      "linkTradeV2CreationStore.ts": "e05753545c31b6eddaf6ee71589f63a615d9ae94d63d6c817cf0efa0fe8f328c"
+    }
+  },
+  "sameOriginReloadVerified": true,
+  "dexExactBytesPreserved": true,
+  "dexWalletChainAndReleaseScopesVerified": true,
+  "p2pExactIndexedDbRowPreserved": true,
+  "p2pDuplicateOperationBlocked": true,
+  "secondTabVerified": true,
+  "rollbackAndReinstallVerified": true,
+  "bothDexPendingRecordsPreserved": true,
+  "bothP2pPendingRecordsPreserved": true,
+  "candidateEntryStillServedDuringRollback": true,
+  "buildSha256": "d53acab78616e2c4e6b73ae28fb71f24472cc9fe3c4c2e3a8e984928b3681069",
+  "pagesManifestSha256": "3b597f9e2a93ed3350708bcc73fa7d6372d47319c9b812527c5081f3d3996e22",
+  "directEscrow": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+  "directRuntimeBytecodeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+  "directRefundPreserved": true,
+  "directRefundDuplicateBlockedInSecondTab": true,
+  "syntheticOnly": true,
+  "connectedWalletVerified": false,
+  "predecessorArchiveSha256": "f99282637f21972443b13b85eead1dc703fe8f4dd9484cb5874c5d1d444305ff",
+  "candidateEvidenceSha256": "a204f4b2e98f2ab881e2ec46dfcba31a754c60c4ed43506ece00c870f589f6fd",
+  "browser": "Chrome with Playwright CLI 0.1.25 in an isolated profile",
+  "externalAppRequestsAllowed": false,
+  "originalUserBrowserJournalRead": false,
+  "transactionsSent": 0,
+  "hostedRollbackVerified": false,
+  "workerOrBackendRollbackVerified": false,
+  "releaseAdmission": false,
+  "harnessSha256": {
+    "reports/cw-235-predecessor-recovery/verify-browser-continuity-server.cjs": "7e19f2e59438800af32508e9abae0afee47ce4dafa5ba525e1360f9adc2503c1",
+    "reports/cw-235-predecessor-recovery/verify-browser-continuity.js": "07606fe2ba7c22af2ff0e0f8e7fb52982b11cec8d88c955f82ab3ee3d6059b94"
+  }
+}
