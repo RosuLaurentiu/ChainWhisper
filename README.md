@@ -25,6 +25,27 @@ Build 13 uploads use their existing scope. The upload row keeps the admitting
 contract for confirmation after cutover. Apply the attachment contract-scope
 migration before deploying confirmation, then upload.
 
+### Rehearse Pages packaging
+
+Use the local desktop build and the exact retained Build 13 App archive.
+Check the archive with the [rollback verifier](reports/cw-235-build-13-rollback/README.md).
+Extract its `artifact.tar` into a separate directory. Use the directory
+that contains the original `BUILD_MANIFEST.json` as `--build13-directory`.
+
+```powershell
+$release = Get-Content -Raw .tmp/cw235-desktop/CW235_BUILD_IDENTITY.json | ConvertFrom-Json
+node scripts/prepare-pages-static-site.cjs --build .tmp/cw235-desktop `
+  --output .tmp/cw235-pages-rehearsal --graph $release.dex.graph `
+  --cw235-rehearsal $release.releaseSha256 --build13-directory .tmp/build13-site
+```
+
+The rehearsal checks the combined DEX, P2P and Chat identity and the archived
+Build 13 manifest. It verifies and retains immutable files used by open tabs.
+The output keeps the candidate HTML and has a local rehearsal manifest. The
+normal Pages workflow still rejects the desktop build. Connected acceptance
+and publication approval remain required.
+
+
 ## Hosted Testnet build
 
 The `main` branch deploys the current Testnet App to https://chainwhisper.app/.

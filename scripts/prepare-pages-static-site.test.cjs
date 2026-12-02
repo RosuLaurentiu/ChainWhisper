@@ -74,3 +74,50 @@ test('the local asset reader refuses unsafe names, other folders and links',t=>{
  assert.equal(read('../secret'),null);assert.equal(read('index.html'),null);assert.equal(read('assets/missing-00000000.js'),null);
  assert(Buffer.isBuffer(read('assets/current-12345678.js')));
 });
+
+test('CW-235 combines the exact candidate with Build 13 assets only in a local rehearsal', t => {
+  const f = fixture(t);
+  const oldGraph = '5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239';
+  const build13 = prior({ 'assets/build13-FK65hrqw.js': 'old', 'index.html': 'old index',
+    'release.json': 'old release', 'DEX_BUILD_IDENTITY.json': 'old identity' }, oldGraph);
+  const marker = {
+    schema: 'CW235_DESKTOP_CANDIDATE_V1', network: 'cotiTestnet', releaseAdmission: false,
+    dex: { graph }, p2p: { fake: 'p2p' }, chat: { fake: 'chat' },
+  };
+  const releaseSha256 = sha(JSON.stringify(marker));
+  const filename = path.join(f.build, 'CW235_BUILD_IDENTITY.json');
+  fs.writeFileSync(filename, JSON.stringify({ releaseSha256, ...marker }));
+  assert.throws(() => prepareStaticSite(f), /PAGES_BUILD_IDENTITY_MISSING/);
+  const rehearsal = { ...f, rehearsalReleaseSha256: releaseSha256, previous: [build13] };
+  assert.throws(() => prepareStaticSite(rehearsal), /PAGES_CW235_IDENTITY/);
+  fs.unlinkSync(path.join(f.build, 'DEX_BUILD_IDENTITY.json'));
+  assert.throws(() => prepareStaticSite(f), /PAGES_BUILD_IDENTITY_MISSING/);
+  assert.throws(() => prepareStaticSite({ ...rehearsal, previous: [] }), /PAGES_CW235_BUILD13_REQUIRED/);
+  const hostedMetadata = path.join(f.build, 'release.json');
+  fs.writeFileSync(hostedMetadata, '{}');
+  assert.throws(() => prepareStaticSite(rehearsal), /PAGES_CW235_IDENTITY/);
+  fs.unlinkSync(hostedMetadata);
+  fs.writeFileSync(filename, JSON.stringify({ releaseSha256, ...marker, chat: { fake: 'wrong chat' } }));
+  assert.throws(() => prepareStaticSite(rehearsal), /PAGES_CW235_IDENTITY/);
+  assert(!fs.existsSync(f.output));
+  fs.writeFileSync(filename, JSON.stringify({ releaseSha256, ...marker }));
+  const result = prepareStaticSite(rehearsal);
+  assert.equal(result.manifest.schema, 'CW235_LOCAL_PAGES_REHEARSAL_V1');
+  assert.equal(result.manifest.releaseAdmission, false);
+  assert.equal(result.manifest.releaseSha256, releaseSha256);
+  assert.equal(result.manifest.files['CW235_BUILD_IDENTITY.json'], sha(fs.readFileSync(filename)));
+  assert.equal(result.manifest.files['assets/build13-FK65hrqw.js'], sha('old'));
+  assert.equal(result.retained.length, 1);
+  assert(!fs.existsSync(path.join(f.output, 'release.json')));
+  assert(!fs.existsSync(path.join(f.output, 'DEX_BUILD_IDENTITY.json')));
+  assert.throws(() => prepareStaticSite({ ...fixture(t),
+    previous: [{ manifest: result.manifest }] }), /PAGES_PREVIOUS_GRAPH/);
+});
+
+test('a predecessor cannot supply a missing current entry asset', t => {
+  const f = fixture(t);
+  fs.unlinkSync(path.join(f.build, 'assets/current-12345678.js'));
+  assert.throws(() => prepareStaticSite({ ...f, previous: [prior({ 'assets/current-12345678.js': 'old' })] }),
+    /PAGES_ENTRY_ASSET/);
+  assert(!fs.existsSync(f.output));
+});
