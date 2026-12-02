@@ -1,0 +1,279 @@
+{
+  "schema": "CW235_CURRENT_CANDIDATE_EVIDENCE_V1",
+  "observedAt": "2026-12-02T13:04:35.894Z",
+  "app": {
+    "commit": "71f3a00dab776d3c9c9b786dfc016edcff28d9ab",
+    "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "buildSha256": "d53acab78616e2c4e6b73ae28fb71f24472cc9fe3c4c2e3a8e984928b3681069",
+    "pagesManifestSha256": "3b597f9e2a93ed3350708bcc73fa7d6372d47319c9b812527c5081f3d3996e22",
+    "filesVerified": 173,
+    "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "indexSha256": "790855f5e57014541666fc5e94081f8e9efb91bd16cb1c46e366a5a6581e3bf1",
+    "previousAppSourceCommit": "2de6ce6cb69fa96c3c4217b7c56741cba77f6378",
+    "appSourcePathsChanged": [
+      "src/lib/currentDexAppScope.test.ts",
+      "src/lib/directTradeV2Refund.test.ts",
+      "src/lib/directTradeV2Refund.ts",
+      "src/lib/otcV2ActionRuntime.ts"
+    ],
+    "verificationTarget": "local Pages package"
+  },
+  "contracts": {
+    "repositoryCommit": "38cd40653322e6d46fffd5446251d621d1ed74f8",
+    "dexGrade": "CW-233 Build 2",
+    "p2pAndChatBaseline": "CW-215 Components Build 2",
+    "correction": "CW-225",
+    "chainId": "7082400",
+    "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+    "dexCore": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+    "dexCoreAbiSha256": "237cd63c1c451b1ca797fddd8f7c7fc7dce8a5255e8258d6a86fc635847da3a8",
+    "componentManifestSha256": "0c16f18a63e1c002bac269cc9aa6c5ff9bfe9b015444db49de32786e34f0b6cb",
+    "componentDeploymentSha256": "a8f17a71da9c9e2b60bf86f2a2edb3f350ef58d4b9f1c03e5ebe0a6716a40817",
+    "canonicalBlock": {
+      "number": "10922665",
+      "hash": "0xb7b94cf37c56a78d796a7bbb829ceea22b66cc97f603b018d12baff6343986f6"
+    },
+    "runtimeListSha256": "362dfef93c599efc5d2bb6f836e8c8a2c439d7791f3bf46ad09240779a14f0f2",
+    "contractRuntimes": 87,
+    "componentAbisVerified": 12
+  },
+  "workerPackage": {
+    "metadata": {
+      "schema": "CHAINWHISPER_CW233_OFFLINE_RUNTIME_V1",
+      "chainId": 7082400,
+      "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+      "core": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+      "bindingSha256": "e192f42aa73c984ff9ea8aaa84b3bacee5370136cf8539c1a7ca8649d40e5765",
+      "baseSha256": "fe65ff7af14e2b53d609bd0b429321ed19cdfb179e90b60c80ff025dacbf232a",
+      "sourceCommit": "405ef1ccbb52cf43e2423879f468487f80583d9a",
+      "readyToStart": false
+    },
+    "archiveSha256": "4cbac52e0dec312d052b0a9aaab5b799d8ebbfe9ec2d14bd7cd5977a9fbdd5e9",
+    "nodeVersion": "v24.13.1",
+    "builderSha256": "92a6b8f6695e59a486cc523ab666e6988746779b3d9c3ffc93e65612e842b4e3",
+    "packageSha256": "299c14e60570b420a7975192bdd986ee08a3b849907edbc035dcc042b67e92f2",
+    "fileCount": 1229,
+    "offlineWorkers": 4
+  },
+  "chatBackend": {
+    "projectId": "ousgmjyajyorywpqbdkf",
+    "functions": [
+      {
+        "slug": "chat-image-cleanup",
+        "version": 15,
+        "status": "ACTIVE",
+        "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba"
+      },
+      {
+        "slug": "chat-image-confirm",
+        "version": 5,
+        "status": "ACTIVE",
+        "bundleSha256": "91d5a2d01728b3195f788a5b41f975b71ceb668b054e9dc6ba71063bd46c0526"
+      },
+      {
+        "slug": "chat-image-session",
+        "version": 3,
+        "status": "ACTIVE",
+        "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4"
+      },
+      {
+        "slug": "chat-image-upload",
+        "version": 5,
+        "status": "ACTIVE",
+        "bundleSha256": "470d6485b3e65c13874947396a597ea4ee7209a764dd9dec25eee7d36872b434"
+      }
+    ],
+    "migration": {
+      "version": "20261202062054",
+      "name": "chat_image_upload_contract_scope",
+      "sourceSha256": "4a7a8ce884f33848cd21b30352c233876ac850f8b9e37a3f4427dad71662ba3f"
+    },
+    "originalPendingObservation": {
+      "observed_at": "2026-12-02 11:26:09.809077+00",
+      "confirmable": 0,
+      "unpinned": 0,
+      "pinned_predecessor": 0,
+      "pinned_candidate": 0,
+      "pinned_other": 0,
+      "row_security": true,
+      "forced_row_security": false,
+      "service_can_pin": true,
+      "anon_can_pin": false,
+      "authenticated_can_pin": false
+    },
+    "authenticatedPostVerified": false,
+    "cutoverVerified": false
+  },
+  "preservation": {
+    "olderSyntheticBrowserBuildSha256": "6233eace644ccef8eb392835c7c0da12acff7bc0626d0a754ae9b40e7ba667fa",
+    "earlierSameOriginRollbackRehearsed": true,
+    "predecessorPagesAssetsKeptInCandidate": 5670,
+    "originalUserBrowserRead": false,
+    "freshFundedExitAndPendingWorkRecheckRequiredAtCutover": true
+  },
+  "verifiedEvidence": [
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-exact-candidate-identity.json",
+      "sha256": "ae332822fd7960b7c844f8358c73fe98d5925d94e7ff6cb2370ef933528e781e"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-direct-refund-pages-rehearsal.json",
+      "sha256": "d295a4855dfa24c6b3ea740fb22b58d51e06147dd9794443c798910585fd29ba"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-direct-refund-accounting.json",
+      "sha256": "c04eb764aa124638c8147b4ff36da43125b8495b351efede73257dedd18b0da3"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-private-direct-app-refund-replay.json",
+      "sha256": "8f4e95c7c4f03a9eea2173fb1a830f2f64ce0d9d19159a7937a48e49a7c100e6"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-clean-contract-source-reproduction.json",
+      "sha256": "bc8764c9f0c98cbec003a363167a99516005a74fa015664ad3e3de2eb19c411e"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-chat-backend-http-readback.json",
+      "sha256": "d924de17a4d7894144dcede0b51c98a2462119cb0596ec085072b9f547cb4eae"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-chat-attachment-live-readiness.json",
+      "sha256": "15020e27caa0cdc17f3004faf3c710c665a506df4ecc784b3564272a79bdeed8"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-direct-chat-request-replay.json",
+      "sha256": "af36b19f6120b722af0e236f40f745f3923ff5979e44d621aded96f721843a3f"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-group-chat-replay.json",
+      "sha256": "e1fa78887fb01d7c02b3252366249f6f6a0abafe8f30478f004e0bfee921af98"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-predecessor-recovery/browser-rollback-continuity.json",
+      "sha256": "261ce230f48b7367c5c0bac456e2576341d74155b6be2dec3b474b7881105853"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-predecessor-recovery/build13-open-custody.json",
+      "sha256": "d84c0dc62379199791d7ec451889f184d1b4b7725dfd9957445a16d0431c80ec"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-predecessor-recovery/build13-p2p-liabilities.json",
+      "sha256": "bdaf5f1abbd99f6a492a017fc3f2a058bf2c82e829fc352a547d59f77762e783"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-dex-accounting-replay.json",
+      "sha256": "1c7e80af6d151764a5207712120eae9d8e09b578eb344f27e14c661adc15b890"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-two-pool-app-replay.json",
+      "sha256": "ce58217919d642a784b07de87d50102373f0d7b96cdafb3b2b82f42eb8a548c3"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-open-limit-proceeds-replay.json",
+      "sha256": "26985b501a50c67c83700e516d0761aebc668de38cf437ba183b35f6b40007bd"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-222-cw233-c1/cw-235-c1-recovery.json",
+      "sha256": "a009168e6cc370e1794980d2b18ee62560444eebca1523caac8e2684f55ea989"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-public-standard-result.json",
+      "sha256": "21b4885f24e698d091b21e8185956a20e0b282d3296ec2e79692f7039b7de301"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-public-standard-counter-result.json",
+      "sha256": "1eef5d6c289e45c9cfb7b802766dbd1be6ce54afa87e53eb7a783461b79142f3"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-public-link-counter-result.json",
+      "sha256": "de184cde7fd136a0166cd4d11833172adab4f4cfbdcf9d86171518915b91b585"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-public-direct-result.json",
+      "sha256": "2299d62132b8e54af24532b693594d88d85b581a339a74b2093dd28b3ccf9231"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-private-counter-private-v2-result.json",
+      "sha256": "c313837955d86320b895f46354ee39fa2a6481bc4b67f499861c1cb1091d2c13"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-private-counter-link-v2-result.json",
+      "sha256": "3a634f79aed7201dc2f0d8ad15f50a26873367cb69e14e9bca0fa9ef4147489a"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-direct-chat-request-result.json",
+      "sha256": "7e11d5d89d65238fff25e799ad93173189e3a5c2f78855b2d27619c2dea654fd"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-group-chat-result.json",
+      "sha256": "490779df2ba326c5fa79ec4a1201293b02edcc412dbb75cc146eccedd7acbedd"
+    },
+    {
+      "workspace": "app",
+      "file": "reports/cw-235-predecessor-recovery/browser-journal-continuity.json",
+      "sha256": "e24ef1c35683f99a87c8773d2ec42f1c025ce6f8e82dd3b46cac07692ff9c9f0"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-222-cw233-recorders/cw-235-exact-worker-public-preflight.json",
+      "sha256": "ec0c1978f121a5691c0a884421c5cd9cf4237b969b5d043292efc54419d10d49"
+    },
+    {
+      "workspace": "validation",
+      "file": "reports/cw-235-private-direct-result.json",
+      "sha256": "97a563690f53287fcd2e54f04434e76eb7f08a6a071c151b45fd187da9f96403"
+    }
+  ],
+  "hosted": {
+    "origin": "https://chainwhisper.app",
+    "at": "2026-12-02T13:04:35.894Z",
+    "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "manifestSha256": "62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956",
+    "indexSha256": "a18f05a420fc0817319b5478cb35c133647316bf48795d5cc49be690618c4a1b",
+    "markerSha256": "95a169ce70566c28439bccab22c0a1b21a54d7a84fc13adde3dd222cbf4b9cde",
+    "publishedFileCount": 5695,
+    "entryAssets": {
+      "assets/crypto-vendor-CZVLQh5U.js": "99bfa4c620144b625029eb9b583204b4c95d81db7e7defead0e0c2eafdecf3d1",
+      "assets/ethers-vendor-Cd6v7BKl.js": "e308f4a468a0c64571aad1dcdad8633806456c7f31af355c62083bc714aeefe1",
+      "assets/favicon-ENdHNVzS.png": "506043b16606fddd92a542b7308f0af6784f2d9be5c0fef216fb4dabce47dacf",
+      "assets/index-C13XdzKV.js": "2b2b4b7b810d06a88161dfc5b291ba29badb5b700e6c8719ddf4d207676ddc94",
+      "assets/index-CENmFPbz.css": "d0f199411683bfca2e04e29f4333c7a17d5fd46dff88e9c31e2686166fdc3e99",
+      "assets/react-vendor-BWwah_Rx.js": "55bd6c7f5d3446813d38e14dfe90449931e0876bd38be0b46c6047135a9aaf61",
+      "assets/vite-runtime-BXl3LOEh.js": "d887044e7c17fd90344fc4f74f53cac686584daf2a458ab2136d36f1946e9ab6"
+    },
+    "commit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+    "network": "coti-testnet"
+  },
+  "releaseAdmission": {
+    "connectedDesktop": false,
+    "signedWorkerQualification": false,
+    "backendCutover": false,
+    "publicationApproved": false,
+    "publishedCandidate": false
+  }
+}
