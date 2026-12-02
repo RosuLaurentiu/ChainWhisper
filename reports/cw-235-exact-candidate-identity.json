@@ -1,0 +1,292 @@
+{
+  "schema": "CW235_EXACT_CANDIDATE_IDENTITY_V1",
+  "observedAt": "2026-12-02T11:50:28.4250702+00:00",
+  "app": {
+    "sourceCommit": "2de6ce6cb69fa96c3c4217b7c56741cba77f6378",
+    "testedOn": [
+      "Windows",
+      "Linux Node 22.23.5"
+    ],
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "compiledMarkerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "buildSha256": "6233eace644ccef8eb392835c7c0da12acff7bc0626d0a754ae9b40e7ba667fa",
+    "pagesManifestSha256": "7faa6521ca1634b98dd18668f14197f213f41a0d1657bad6f5a82c70263ed328"
+  },
+  "contracts": {
+    "repositoryCommit": "38cd40653322e6d46fffd5446251d621d1ed74f8",
+    "dexGrade": "CW-233 Build 2",
+    "componentBaseline": "CW-215 Components Build 2",
+    "qualifiedComponentCandidate": "CW-225",
+    "p2p": [
+      {
+        "contract": "ChainWhisperLinkPrivateMath",
+        "address": "0xa71c9d4f93e284e640010efc03bd0e68cd5d64e2",
+        "runtimeBytecodeHash": "0x36acc1f38a29548301adbf8a45fbdce2bf58fc2cc2f46a87f4d9523bfae77c27",
+        "deploymentBlock": "10914249",
+        "deploymentBlockHash": "0xe2e1ef30b4985630fe8239713c01ae75291551f94a7bb71890fa37ccd4c7c6be",
+        "abiSha256": "417447c3201be1cccce125dc25a60ca7e73063448e2a5c44aa5967d6cc093f85"
+      },
+      {
+        "contract": "ChainWhisperP2PDisclosure",
+        "address": "0xe9d679b20b97a8f24efb3c1cdb2a009e6747d8da",
+        "runtimeBytecodeHash": "0x0c9c15c597afb27b32cd6d2a53c9a4ca12dd072c0ca96aa155e8bdbd5ca396b5",
+        "deploymentBlock": "10914289",
+        "deploymentBlockHash": "0xca9a91ab0551d289d9fcb1d88b2504f6bb7b79e4397ce8642515e2fea268e27e",
+        "abiSha256": "11145ac505591410f18cf75aeeac8a27d419a183b18da4117139059b9cbd4b3e"
+      },
+      {
+        "contract": "ChainWhisperP2PTokenValidation",
+        "address": "0x3e05f3791356344aaf5ef8b2e63f0a340188e166",
+        "runtimeBytecodeHash": "0x1fff162e025d5ec3d3acb84083be9e45470279652f484f7a964c14312bb62498",
+        "deploymentBlock": "10914290",
+        "deploymentBlockHash": "0x0527da16f7b808e449e1f26ee2bce29c8501d2e865ad476a5399056949af1519",
+        "abiSha256": "8d42984055643dac991684208999f04728b3c625834ca5f986ab42c562a30194"
+      },
+      {
+        "contract": "ChainWhisperPrivateBookMath",
+        "address": "0xda11fce24b98c999bc54ff8d7a963788aeb01352",
+        "runtimeBytecodeHash": "0xe0eb64e71871b23bd97710e8d19e050764766ba8eab595c2b99ba6ede42f7197",
+        "deploymentBlock": "10914291",
+        "deploymentBlockHash": "0xa4560acce3481b3bea17a35dd38910fc543920b3b37992c0a7180d52cf3395c7",
+        "abiSha256": "4e933400e5d6ce11fb9e4ffa3d2285857bbdcd429b39c4f0460547450fefd06d"
+      },
+      {
+        "contract": "ChainWhisperPrivateOTCEscrowV2",
+        "address": "0x89a07fd188a86c10c15c74ffcc764b4cbac14cc3",
+        "runtimeBytecodeHash": "0x1213404cffe4893adda1d9d9da5f1b6e8090b28992ed8ff15d6518d199705daa",
+        "deploymentBlock": "10914354",
+        "deploymentBlockHash": "0xc59c44eb6c60d8817d6a9c16891c100b8942caf89d8cbc6270b14430ed4e3916",
+        "abiSha256": "09c94f2dea9089df9038bc69b2ee3f943719d4f7f60e4ad6ef854e48074c1e31",
+        "protocol": "private-v2"
+      },
+      {
+        "contract": "ChainWhisperStandardOTCEscrowV2",
+        "address": "0xf2b622a482cbb62bd673fca9595ca572b3c19774",
+        "runtimeBytecodeHash": "0xdcf88e113131dba9972791be98e37607ae2df780abbed4f1d690e80d74ba9857",
+        "deploymentBlock": "10914355",
+        "deploymentBlockHash": "0x1a5e972521191610402f9c32231c4a37c138e8f1db415db75857073ade8261cd",
+        "abiSha256": "437d84de28781c1663f227b49e2ada0751b184b17b0ae4b8d40741f7dc7e6ac4",
+        "protocol": "standard-v2"
+      },
+      {
+        "contract": "ChainWhisperCounterOTCEscrowV2",
+        "address": "0x14c2026392728229c3a2e367ad2f6d35584da793",
+        "runtimeBytecodeHash": "0xffcc0b8307c70b2aac76413d26cccf0840ddffd732f4ba36ad6de1a890e322b8",
+        "deploymentBlock": "10914356",
+        "deploymentBlockHash": "0x5289d573f8cc6665b6a5ecf98dc9bed93887c9efb1b360c4d0edbd56f56d4491",
+        "abiSha256": "71e175286c46742d7b9b4b13b1643f030928df6b886bb92a7822bb3c0b0a1a90",
+        "protocol": "counter-v2"
+      },
+      {
+        "contract": "ChainWhisperDirectOTCEscrowV2",
+        "address": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+        "runtimeBytecodeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+        "deploymentBlock": "10914357",
+        "deploymentBlockHash": "0xaa3a3a14f721b9854f1a99d2d2fa94c35d9e03ddc55ccee7a52cfd9184ae4ff1",
+        "abiSha256": "d35c3f59465302d44838bd0fbc796bc117b32a0917b94859d7b75e7a88e100a1",
+        "protocol": "direct-v2"
+      },
+      {
+        "contract": "ChainWhisperLinkOTCEscrowV2",
+        "address": "0x020f40dd10cf7c8d879ed79607b01da7808c2533",
+        "runtimeBytecodeHash": "0xce9780e58558b0a4cc3b49899dbf050fdc23666398a094e226824f6ec8e909d1",
+        "deploymentBlock": "10914358",
+        "deploymentBlockHash": "0xa935640c4b8072bea01872acd3add228990f9938b648c651982892fc18528eff",
+        "abiSha256": "70ba6c72d12ce7d5f525c55cb33497d2d2853f1abc33d146b076ee6bedb23460",
+        "protocol": "link-v2"
+      }
+    ],
+    "chat": {
+      "directChatV2": {
+        "contract": "ChainWhisperChatV2",
+        "address": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+        "runtimeBytecodeHash": "0xb77dcb0e730d79ce3d1a7687d590e5ef6404aebac2fb138cea892ca4bbeb82d2",
+        "deploymentBlock": "10914359",
+        "deploymentBlockHash": "0xdeec5e02cb01b04338833254e2541b233fbf4e2f592ab2cb10cfdf6d5191cb29",
+        "abiSha256": "1410ba627b0044ba049e00c33ce39b66eab99ef7975d039b84e24d514349987d"
+      },
+      "groupChatV2": {
+        "contract": "ChainWhisperGroupChatV2",
+        "address": "0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971",
+        "runtimeBytecodeHash": "0x604054436dfafde5ea63a8c440ffeee48340c4261ea84c083517eac5089e5ebc",
+        "deploymentBlock": "10914360",
+        "deploymentBlockHash": "0x82789701ec3b7bdaa81e4c83188251ebbc58238cd32044cbbfa15746825da0fa",
+        "abiSha256": "0d0807b76599682245a695f477fc6f9a13930f886a9749a5d400f8f044374938"
+      },
+      "chatReactionsV1": {
+        "contract": "ChatReactionsV1",
+        "address": "0xb5a6eac3834d3eb8bb54e1554c8b3c0bc3f0a40d",
+        "runtimeBytecodeHash": "0x843fc77b14307af00704e09d028f06080ab50cd9c5d4a02436daf9d13ae94551",
+        "deploymentBlock": "10914383",
+        "deploymentBlockHash": "0xa6022517a86bbdd03d749047cc175eebadabaf0805f5ecb22c1dc00b8e796f48",
+        "abiSha256": "36a7da82421b749b6e9dda3754c285e3da72b0848dc12f6d17a330eaf32773ee"
+      }
+    }
+  },
+  "readback": {
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "chainId": "7082400",
+    "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+    "dexGraph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+    "dexCore": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+    "dexCoreAbiSha256": "237cd63c1c451b1ca797fddd8f7c7fc7dce8a5255e8258d6a86fc635847da3a8",
+    "componentsManifestSha256": "0c16f18a63e1c002bac269cc9aa6c5ff9bfe9b015444db49de32786e34f0b6cb",
+    "componentDeploymentSha256": "a8f17a71da9c9e2b60bf86f2a2edb3f350ef58d4b9f1c03e5ebe0a6716a40817",
+    "canonicalBlock": {
+      "number": "10922665",
+      "hash": "0xb7b94cf37c56a78d796a7bbb829ceea22b66cc97f603b018d12baff6343986f6"
+    },
+    "contractRuntimes": 87,
+    "groups": {
+      "p2p": 9,
+      "dex": 63,
+      "price-recorders": 6,
+      "chat": 3,
+      "dex-tokens": 4,
+      "p2p-tokens": 6
+    },
+    "codeListSha256": "362dfef93c599efc5d2bb6f836e8c8a2c439d7791f3bf46ad09240779a14f0f2",
+    "componentAbisVerified": 12,
+    "reads": 92,
+    "readOnly": true,
+    "releaseAdmission": false
+  },
+  "dexEvidence": {
+    "accounting": {
+      "workspace": "app",
+      "file": "reports/cw-235-dex-accounting-replay.json",
+      "sha256": "1c7e80af6d151764a5207712120eae9d8e09b578eb344f27e14c661adc15b890"
+    },
+    "pools": {
+      "workspace": "app",
+      "file": "reports/cw-235-two-pool-app-replay.json",
+      "sha256": "ce58217919d642a784b07de87d50102373f0d7b96cdafb3b2b82f42eb8a548c3"
+    },
+    "limitProceeds": {
+      "workspace": "app",
+      "file": "reports/cw-235-open-limit-proceeds-replay.json",
+      "sha256": "26985b501a50c67c83700e516d0761aebc668de38cf437ba183b35f6b40007bd"
+    },
+    "c1LocalRecovery": {
+      "workspace": "validation",
+      "file": "reports/cw-222-cw233-c1/cw-235-c1-recovery.json",
+      "sha256": "a009168e6cc370e1794980d2b18ee62560444eebca1523caac8e2684f55ea989"
+    }
+  },
+  "p2pEvidence": {
+    "public": [
+      {
+        "contract": "0xf2b622a482cbb62bd673fca9595ca572b3c19774",
+        "receipts": 6,
+        "proof": {
+          "workspace": "validation",
+          "file": "reports/cw-235-public-standard-result.json",
+          "sha256": "21b4885f24e698d091b21e8185956a20e0b282d3296ec2e79692f7039b7de301"
+        }
+      },
+      {
+        "contract": "0xf2b622a482cbb62bd673fca9595ca572b3c19774",
+        "receipts": 12,
+        "proof": {
+          "workspace": "validation",
+          "file": "reports/cw-235-public-standard-counter-result.json",
+          "sha256": "1eef5d6c289e45c9cfb7b802766dbd1be6ce54afa87e53eb7a783461b79142f3"
+        }
+      },
+      {
+        "contract": "0x020f40dd10cf7c8d879ed79607b01da7808c2533",
+        "receipts": 15,
+        "proof": {
+          "workspace": "validation",
+          "file": "reports/cw-235-public-link-counter-result.json",
+          "sha256": "de184cde7fd136a0166cd4d11833172adab4f4cfbdcf9d86171518915b91b585"
+        }
+      },
+      {
+        "contract": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+        "receipts": 13,
+        "proof": {
+          "workspace": "validation",
+          "file": "reports/cw-235-public-direct-result.json",
+          "sha256": "2299d62132b8e54af24532b693594d88d85b581a339a74b2093dd28b3ccf9231"
+        }
+      }
+    ],
+    "private": [
+      {
+        "protocol": "private-v2",
+        "receipts": 11,
+        "proof": {
+          "workspace": "validation",
+          "file": "reports/cw-235-private-counter-private-v2-result.json",
+          "sha256": "c313837955d86320b895f46354ee39fa2a6481bc4b67f499861c1cb1091d2c13"
+        }
+      },
+      {
+        "protocol": "link-v2",
+        "receipts": 12,
+        "proof": {
+          "workspace": "validation",
+          "file": "reports/cw-235-private-counter-link-v2-result.json",
+          "sha256": "3a634f79aed7201dc2f0d8ad15f50a26873367cb69e14e9bca0fa9ef4147489a"
+        }
+      }
+    ]
+  },
+  "chatEvidence": {
+    "direct": {
+      "workspace": "validation",
+      "file": "reports/cw-235-direct-chat-request-result.json",
+      "sha256": "7e11d5d89d65238fff25e799ad93173189e3a5c2f78855b2d27619c2dea654fd"
+    },
+    "group": {
+      "workspace": "validation",
+      "file": "reports/cw-235-group-chat-result.json",
+      "sha256": "490779df2ba326c5fa79ec4a1201293b02edcc412dbb75cc146eccedd7acbedd"
+    },
+    "attachmentAndManagedBackend": {
+      "workspace": "app",
+      "file": "reports/cw-235-chat-attachment-live-readiness.json",
+      "sha256": "15020e27caa0cdc17f3004faf3c710c665a506df4ecc784b3564272a79bdeed8"
+    }
+  },
+  "workers": {
+    "package": {
+      "builderCommit": "4339f7f22f34a55e532a398ce29c84f50f1dab12",
+      "sourceCommit": "405ef1ccbb52cf43e2423879f468487f80583d9a",
+      "manifestSha256": "299c14e60570b420a7975192bdd986ee08a3b849907edbc035dcc042b67e92f2",
+      "files": 1229,
+      "offlineWorkerChecks": 4,
+      "priceTests": 2,
+      "reverifiedAfterTests": true,
+      "readyToStart": false
+    },
+    "publicPreflight": {
+      "workspace": "validation",
+      "file": "reports/cw-222-cw233-recorders/cw-235-exact-worker-public-preflight.json",
+      "sha256": "ec0c1978f121a5691c0a884421c5cd9cf4237b969b5d043292efc54419d10d49"
+    }
+  },
+  "journalContinuity": {
+    "workspace": "app",
+    "file": "reports/cw-235-predecessor-recovery/browser-journal-continuity.json",
+    "sha256": "e24ef1c35683f99a87c8773d2ec42f1c025ce6f8e82dd3b46cac07692ff9c9f0"
+  },
+  "hosted": {
+    "observedCommit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+    "network": "coti-testnet",
+    "candidateHosted": false
+  },
+  "outstanding": [
+    "Connected engineering-wallet desktop flows and owner acceptance",
+    "C1 recovery owner decision",
+    "Signed worker qualification, restart, exact fees and native recovery",
+    "Matched native DEX cost comparison and CW-210 owner scope",
+    "Final live backend binding and pending-work recheck",
+    "Host operation and App publication approvals"
+  ],
+  "releaseAdmission": false,
+  "connectedDesktopVerified": false,
+  "readyToPublish": false
+}
