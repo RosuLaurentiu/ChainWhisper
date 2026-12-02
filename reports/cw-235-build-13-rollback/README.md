@@ -34,3 +34,9 @@ graph, and every file listed in the hosted manifest.
 The archive covers the App files. The browser journals, worker state, backend
 configuration, and chain assets require separate verification. The original
 Book exit remains a cutover gate.
+
+
+The [local browser rehearsal](../cw-235-predecessor-recovery/browser-rollback-continuity.json)
+restored Build 13 at the same origin and then reopened the candidate. Both
+releases kept their pending DEX and P2P records. The candidate entry asset
+remained available during the restore. The rehearsal used synthetic records.

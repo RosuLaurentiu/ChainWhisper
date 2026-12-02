@@ -53,7 +53,8 @@ const before = bundle(predecessor, path.join(work, 'old-sources'));
 const after = bundle(successor, path.join(work, 'new-sources'));
 const config = {
   old: {graph: old.graph, core: '0xbbe7fc39f326fdebc018476cde9b46bf71af90b1', book: '0x17c75096ffa51bd27541bcd2ff06e1d616c00b16', entry: entry(originalIndex)},
-  next: {graph: dex.graph, core: dex.core, book: currentBook.address, entry: entry(currentIndex)},
+  next: {graph: dex.graph, core: dex.core, book: currentBook.address, entry: entry(currentIndex),
+    entrySha256: next.files[entry(currentIndex).slice(1)]},
   releaseSha256, chainId: dex.chainId, oldCommit: predecessor, candidateCommit: successor,
   sourceHashes: {old: before.hashes, next: after.hashes},
 };
@@ -65,6 +66,7 @@ const server = http.createServer((request, response) => {
     {'Content-Type': type, 'Cache-Control': 'no-store'}).end(data);
   const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
   if (pathname === '/__switch' && request.method === 'POST') { active = 'next'; return send(200, '{}'); }
+  if (pathname === '/__rollback' && request.method === 'POST') { active = 'old'; return send(200, '{}'); }
   if (pathname === '/__stop' && request.method === 'POST') { send(200, '{}'); return server.close(); }
   if (request.method !== 'GET') return send(405, '{}');
   if (pathname === '/__blank') return send(200, '<title>Isolated test</title>', 'text/html');
@@ -73,11 +75,15 @@ const server = http.createServer((request, response) => {
   if (pathname === '/') return send(200, active === 'old' ? originalIndex : currentIndex, types['.html']);
   const name = decodeURIComponent(pathname).slice(1);
   const manifest = active === 'old' ? old : next;
-  if (!name.split('/').every(item => item && item !== '.' && item !== '..' && !item.includes('\\')) || !Object.hasOwn(manifest.files, name)) return send(404, '{}');
+  if (!name.split('/').every(item => item && item !== '.' && item !== '..' && !item.includes('\\'))) return send(404, '{}');
+  // Open candidate tabs still request hash-named assets after restoring the old entry.
+  const pinned = Object.hasOwn(manifest.files, name) ? manifest.files[name] :
+    active === 'old' && name.startsWith('assets/') && Object.hasOwn(next.files, name) ? next.files[name] : null;
+  if (!pinned) return send(404, '{}');
   const file = path.join(active === 'old' ? rehearsal : candidate, name);
   if (!fs.existsSync(file)) return send(404, '{}');
   const bytes = fs.readFileSync(file);
-  if (hash(bytes) !== manifest.files[name]) return send(404, '{}');
+  if (hash(bytes) !== pinned) return send(404, '{}');
   send(200, bytes, types[path.extname(name)] ?? 'application/octet-stream');
 });
 server.listen(0, '127.0.0.1', () => console.log(`http://127.0.0.1:${server.address().port}`));

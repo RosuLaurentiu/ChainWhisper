@@ -1,0 +1,39 @@
+{
+  "schema": "CW235_BROWSER_ROLLBACK_CONTINUITY_V1",
+  "oldCommit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+  "candidateCommit": "2de6ce6cb69fa96c3c4217b7c56741cba77f6378",
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "oldEntry": "/assets/index-C13XdzKV.js",
+  "candidateEntry": "/assets/index-DFhf6OHW.js",
+  "sourceHashes": {
+    "old": {
+      "currentDexPendingAttempt.ts": "0ddc4145af5657ad07b5fd045a9e73a23cca14ba9b6da43c0bef1f2ffd9e74ab",
+      "currentDexPoolProofError.ts": "8be32626482ab16bf8d10e0fe02f5190013bd1737e1dc2d7c3728f3217e64266",
+      "linkTradeV2CreationStore.ts": "520fd61ba39f26841a572015008a552f25eebdade9ec41dd2cd2e407508fc41f"
+    },
+    "next": {
+      "currentDexPendingAttempt.ts": "0ddc4145af5657ad07b5fd045a9e73a23cca14ba9b6da43c0bef1f2ffd9e74ab",
+      "currentDexPoolProofError.ts": "0c91265ea2cbf065ba7cb8375b5f8e2237c14b45865c239e3033de2fa8aad4e4",
+      "linkTradeV2CreationStore.ts": "e05753545c31b6eddaf6ee71589f63a615d9ae94d63d6c817cf0efa0fe8f328c"
+    }
+  },
+  "sameOriginReloadVerified": true,
+  "dexExactBytesPreserved": true,
+  "dexWalletChainAndReleaseScopesVerified": true,
+  "p2pExactIndexedDbRowPreserved": true,
+  "p2pDuplicateOperationBlocked": true,
+  "secondTabVerified": true,
+  "rollbackAndReinstallVerified": true,
+  "bothDexPendingRecordsPreserved": true,
+  "bothP2pPendingRecordsPreserved": true,
+  "candidateEntryStillServedDuringRollback": true,
+  "syntheticOnly": true,
+  "connectedWalletVerified": false,
+  "buildSha256": "6233eace644ccef8eb392835c7c0da12acff7bc0626d0a754ae9b40e7ba667fa",
+  "browser": "Chrome through Playwright CLI, temporary context with remote App requests blocked",
+  "priorForwardEvidence": "reports/cw-235-predecessor-recovery/browser-journal-continuity.json",
+  "originalUserBrowserJournalRead": false,
+  "hostedRollbackVerified": false,
+  "workerOrBackendRollbackVerified": false,
+  "releaseAdmission": false
+}
