@@ -1,0 +1,57 @@
+{
+  "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+  "core": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+  "coreHash": "0x3f42c901c1e7f8cd20095801a685c23c4ac61ce0921822b29c08a3d974c94807",
+  "nft": "0x4934b38889eb4748f1059bb1cf77739a1c0921d5",
+  "nftHash": "0x733a98c7c4490bd134b0227cc54f651c5bed7e416e9d747afc0d991f41c70946",
+  "chainId": "7082400",
+  "releaseHash": "a677370269556eaf9d3749a16b7d156afb78c11c24d246710c3cab9f8615f8d5",
+  "deploymentHash": "6851a1394895f15b7d1564ad3f25455db89336cba1626c70c3d504a28b2a90bd",
+  "block": {
+    "number": "10921595",
+    "hash": "0x7cc51f52424665a275ccd260fdd0e878c17d97f40ed7100cf26185ddd13811bd"
+  },
+  "positions": {
+    "allocatedIds": 57,
+    "liveNfts": 14,
+    "burnedNfts": 1,
+    "unmintedIds": 42,
+    "liveNonPoolNfts": 0,
+    "distinctPoolOwners": 2,
+    "pools": {
+      "activeFullRange": 14,
+      "pausedFullRange": 0,
+      "pendingFullRange": 0,
+      "activeConcentrated": 0,
+      "pausedConcentrated": 0,
+      "pendingConcentrated": 0,
+      "closed": 1
+    }
+  },
+  "swaps": {
+    "operationIds": 8,
+    "fundedOpenSwaps": 0,
+    "unfundedOpenAsyncQuotes": 0,
+    "readyFastQuotes": 0,
+    "coreStatuses": [
+      8,
+      0,
+      0,
+      0,
+      0
+    ],
+    "asyncStages": [
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "reads": 180,
+  "readOnly": true
+}
