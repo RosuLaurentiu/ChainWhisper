@@ -15,11 +15,11 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const moduleNames = ['currentDexPendingAttempt.ts', 'currentDexPoolProofError.ts', 'linkTradeV2CreationStore.ts'];
 const predecessor = 'f24640fa06935d6d3f53cf3285da0b3323e434c6';
 const current = mode === '--current';
-const release = path.join(app, current ? '.tmp/cw235-refund-pages' : '.tmp/cw235-two-pool-release');
-const candidate = path.join(release, current ? 'desktop-linux' : 'desktop-a');
-const rehearsal = path.join(release, current ? 'pages-publication-preflight-verified' : 'pages-rehearsal');
-const evidence = current ? JSON.parse(fs.readFileSync(path.join(app, 'reports/cw-235-current-candidate-evidence.json'))) : null;
-const successor = evidence?.app.commit ?? '2de6ce6cb69fa96c3c4217b7c56741cba77f6378';
+const release = path.join(app, current ? '.tmp/cw235-pool-pages-repro' : '.tmp/cw235-two-pool-release');
+const candidate = path.join(release, current ? 'linux-dist' : 'desktop-a');
+const rehearsal = path.join(release, current ? 'pages-site' : 'pages-rehearsal');
+const evidence = current ? JSON.parse(fs.readFileSync(path.join(app, 'reports/cw-235-active-pool-pages-rehearsal.json'))) : null;
+const successor = evidence?.sourceCommit ?? '2de6ce6cb69fa96c3c4217b7c56741cba77f6378';
 const esbuild = createRequire(path.join(app, 'package.json'))('esbuild');
 const marker = fs.readFileSync(path.join(candidate, 'CW235_BUILD_IDENTITY.json'));
 assert.equal(hash(marker), '26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281');
@@ -31,11 +31,13 @@ const nextManifestBytes = fs.readFileSync(current ? path.join(rehearsal, 'BUILD_
 const next = JSON.parse(nextManifestBytes);
 assert.equal(next.releaseSha256, releaseSha256);
 if (current) {
-  assert.equal(evidence.schema, 'CW235_CURRENT_CANDIDATE_EVIDENCE_V1');
-  assert.equal(hash(marker), evidence.app.markerSha256);
-  assert.equal(hash(nextManifestBytes), evidence.app.pagesManifestSha256);
-  assert.equal(next.buildSha256, evidence.app.buildSha256);
-  assert.equal(next.indexSha256, evidence.app.indexSha256);
+  assert.equal(evidence.schema, 'CW235_ACTIVE_POOL_PAGES_REHEARSAL_V1');
+  assert.equal(evidence.byteIdentical, true);
+  assert.equal(hash(marker), evidence.markerSha256);
+  assert.equal(hash(nextManifestBytes), evidence.pagesManifestSha256);
+  assert.equal(next.buildSha256, evidence.buildSha256);
+  assert.equal(releaseSha256, evidence.localPagesVerification.releaseSha256);
+  assert.equal(dex.graph, evidence.localPagesVerification.graph);
   assert.equal(JSON.parse(fs.readFileSync(path.join(rehearsal, 'release.json'))).commit, successor);
 }
 const originalIndex = fs.readFileSync(path.join(work, 'old-app/index.html'));

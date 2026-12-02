@@ -41,6 +41,13 @@ restored Build 13 at the same origin and then reopened the candidate. Both
 releases kept their pending DEX and P2P records, including a Direct refund. The candidate entry asset
 remained available during the restore. The rehearsal used synthetic records.
 
+The [current Pool build rehearsal](../cw-235-predecessor-recovery/active-pool-rollback-continuity.json)
+repeated the browser check with the byte-verified replacement App. It also
+verified the local rollback package and reproduced all 5,750 replacement
+files on reinstall. The current harness reads the checked Pages package
+and the extracted Build 13 archive.
+
+
 ## Exact rollback package rehearsal
 
 The rollback package keeps every verified Build 13 file and restores its

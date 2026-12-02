@@ -1,0 +1,161 @@
+{
+  "schema": "CW235_ACTIVE_POOL_PREDECESSOR_CONTINUITY_V1",
+  "observedAt": "2026-12-02T18:35:55.813Z",
+  "archive": {
+    "zipSha256": "f99282637f21972443b13b85eead1dc703fe8f4dd9484cb5874c5d1d444305ff",
+    "hostedManifestSha256": "62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956",
+    "verifiedFiles": 5699,
+    "workflowRun": 46721065843
+  },
+  "browser": {
+    "oldCommit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+    "candidateCommit": "b6fc987d469beae0942b66c07a014c2e0da3db9e",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "oldEntry": "/assets/index-C13XdzKV.js",
+    "candidateEntry": "/assets/index-xdb6bi44.js",
+    "sourceHashes": {
+      "old": {
+        "currentDexPendingAttempt.ts": "0ddc4145af5657ad07b5fd045a9e73a23cca14ba9b6da43c0bef1f2ffd9e74ab",
+        "currentDexPoolProofError.ts": "8be32626482ab16bf8d10e0fe02f5190013bd1737e1dc2d7c3728f3217e64266",
+        "linkTradeV2CreationStore.ts": "520fd61ba39f26841a572015008a552f25eebdade9ec41dd2cd2e407508fc41f"
+      },
+      "next": {
+        "currentDexPendingAttempt.ts": "0ddc4145af5657ad07b5fd045a9e73a23cca14ba9b6da43c0bef1f2ffd9e74ab",
+        "currentDexPoolProofError.ts": "0c91265ea2cbf065ba7cb8375b5f8e2237c14b45865c239e3033de2fa8aad4e4",
+        "linkTradeV2CreationStore.ts": "e05753545c31b6eddaf6ee71589f63a615d9ae94d63d6c817cf0efa0fe8f328c"
+      }
+    },
+    "sameOriginReloadVerified": true,
+    "dexExactBytesPreserved": true,
+    "dexWalletChainAndReleaseScopesVerified": true,
+    "p2pExactIndexedDbRowPreserved": true,
+    "p2pDuplicateOperationBlocked": true,
+    "secondTabVerified": true,
+    "rollbackAndReinstallVerified": true,
+    "bothDexPendingRecordsPreserved": true,
+    "bothP2pPendingRecordsPreserved": true,
+    "candidateEntryStillServedDuringRollback": true,
+    "buildSha256": "c2c08b6bfee5486df873b582dd178aa4c597d3c14bf2f442dbd9279f5c3febba",
+    "pagesManifestSha256": "0730adf4a6209d64b24004278de1a04a2dc6e906d4ec677fa541d82fcf706a3d",
+    "directEscrow": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+    "directRuntimeBytecodeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+    "directRefundPreserved": true,
+    "directRefundDuplicateBlockedInSecondTab": true,
+    "syntheticOnly": true,
+    "connectedWalletVerified": false,
+    "kind": "isolated Chrome via Playwright CLI 0.1.25",
+    "externalAppRequestsAllowed": false,
+    "blankFixtureFaviconStatus": 404,
+    "originalUserBrowserJournalRead": false,
+    "transactionsSent": 0
+  },
+  "packaging": {
+    "rollback": {
+      "commit": "f24640fa06935d6d3f53cf3285da0b3323e434c6",
+      "manifestSha256": "62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956",
+      "verifiedFiles": 5695,
+      "exactHostingMetadata": [
+        "BUILD_MANIFEST.json",
+        "release.json",
+        "CNAME",
+        ".nojekyll"
+      ],
+      "candidateAssetsRetained": 55
+    },
+    "reinstall": {
+      "commit": "b6fc987d469beae0942b66c07a014c2e0da3db9e",
+      "manifestSha256": "0730adf4a6209d64b24004278de1a04a2dc6e906d4ec677fa541d82fcf706a3d",
+      "buildSha256": "c2c08b6bfee5486df873b582dd178aa4c597d3c14bf2f442dbd9279f5c3febba",
+      "verifiedFiles": 5750
+    },
+    "noHostChange": true,
+    "localProof": true
+  },
+  "dexInventory": {
+    "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "core": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+    "coreHash": "0x3f42c901c1e7f8cd20095801a685c23c4ac61ce0921822b29c08a3d974c94807",
+    "nft": "0x4934b38889eb4748f1059bb1cf77739a1c0921d5",
+    "nftHash": "0x733a98c7c4490bd134b0227cc54f651c5bed7e416e9d747afc0d991f41c70946",
+    "chainId": "7082400",
+    "releaseHash": "a677370269556eaf9d3749a16b7d156afb78c11c24d246710c3cab9f8615f8d5",
+    "deploymentHash": "6851a1394895f15b7d1564ad3f25455db89336cba1626c70c3d504a28b2a90bd",
+    "block": {
+      "number": "10927518",
+      "hash": "0x43d7569c9b6d67b45dbccd6a25d2366c73cf53f44bc2937380bc3962e2b88e72"
+    },
+    "positions": {
+      "allocatedIds": 57,
+      "liveNfts": 13,
+      "burnedNfts": 2,
+      "unmintedIds": 42,
+      "liveNonPoolNfts": 0,
+      "distinctPoolOwners": 2,
+      "pools": {
+        "activeFullRange": 13,
+        "pausedFullRange": 0,
+        "pendingFullRange": 0,
+        "activeConcentrated": 0,
+        "pausedConcentrated": 0,
+        "pendingConcentrated": 0,
+        "closed": 2
+      }
+    },
+    "swaps": {
+      "operationIds": 8,
+      "fundedOpenSwaps": 0,
+      "unfundedOpenAsyncQuotes": 0,
+      "readyFastQuotes": 0,
+      "coreStatuses": [
+        8,
+        0,
+        0,
+        0,
+        0
+      ],
+      "asyncStages": [
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "reads": 179,
+    "readOnly": true
+  },
+  "p2pInventory": {
+    "chainId": "7082400",
+    "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "block": {
+      "number": "10927519",
+      "hash": "0x536fa8dcc04f67b45548652b9e3d6a064c375bc6dd58a867225c19e1604fe50f"
+    },
+    "escrowOrderCount": 38,
+    "reads": 83,
+    "retainedOffers": [
+      {
+        "protocol": "private-v2",
+        "address": "0x17c75096ffa51bd27541bcd2ff06e1d616c00b16",
+        "runtime": "0x13922e9f286dab357b6cd703473e91eee45000bb4ff0b2a72176d53a1058471c",
+        "id": "1",
+        "stored": "open",
+        "effective": "expired",
+        "mayHoldOffer": true,
+        "unsignedMakerReclaimGas": "1962266"
+      }
+    ],
+    "walletSession": false,
+    "transactionSent": false
+  },
+  "remaining": [
+    "The owner still has an on-chain exit on the original Book contract. Just the funded state and unsigned estimate were checked.",
+    "The browser replay used synthetic records. Original user wallet and browser reconciliation and live rollback remain unverified."
+  ],
+  "hostedChanged": false,
+  "releaseAdmission": false
+}
