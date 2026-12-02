@@ -1,0 +1,237 @@
+{
+  "schema": "CW235_MANAGED_CHAT_IMAGE_STAGE_V1",
+  "projectId": "ousgmjyajyorywpqbdkf",
+  "scope": "Dedicated Testnet Edge Function source staging",
+  "appSourceCommit": "c5b6419db657cf7c0b6e2295b410d11baaa474d6",
+  "releaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+  "observedAt": "2026-12-02T06:12:05.350Z",
+  "hostedGraph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+  "hostedSwitch": false,
+  "before": [
+    {
+      "slug": "chat-image-confirm",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "92f4c0355aab878ea657cb5321dd8254bc6aafab7ba9a35adb003f8137939811"
+    },
+    {
+      "slug": "chat-image-cleanup",
+      "version": 15,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba"
+    },
+    {
+      "slug": "chat-image-upload",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "b31f93fa92068611761998fdc3000cc1f5d5641b820347ac69a8a4888557b32b"
+    },
+    {
+      "slug": "chat-image-session",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4"
+    }
+  ],
+  "after": [
+    {
+      "slug": "chat-image-cleanup",
+      "version": 15,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba"
+    },
+    {
+      "slug": "chat-image-upload",
+      "version": 4,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "8abfc1f5e82c258550318fcef54ed976e6deb5413726bc871ffbe57125858250"
+    },
+    {
+      "slug": "chat-image-confirm",
+      "version": 4,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "8fbca75c3853491546a0a38a47175159b8759bcdeafe1c2194d955edf74a615f"
+    },
+    {
+      "slug": "chat-image-session",
+      "version": 3,
+      "status": "ACTIVE",
+      "verifyJwt": false,
+      "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4"
+    }
+  ],
+  "sourceReadback": [
+    {
+      "slug": "chat-image-upload",
+      "version": 4,
+      "bundle": "8abfc1f5e82c258550318fcef54ed976e6deb5413726bc871ffbe57125858250",
+      "runtimeFiles": 8,
+      "mismatches": [],
+      "hasConfigPath": true,
+      "jwt": false,
+      "inputs": [
+        {
+          "name": "functions/chat-image-upload/index.ts",
+          "sha256": "0560bad002dcb7353085374df1ca41c01a09d3bc69722a695db683088d562d2f"
+        },
+        {
+          "name": "functions/chat-image-upload/deno.json",
+          "sha256": "1730e258140d7c0da7b687a8a0498e580debc6aafe3ef74695b1d96aa6e7ef2b"
+        },
+        {
+          "name": "functions/chat-image-upload/deno.lock",
+          "sha256": "b5c19556efd7d6d48db72a877c1a1a89d8b9db65b125f30b5ce19375793cd89d"
+        },
+        {
+          "name": "functions/_shared/chat-image-authorization.ts",
+          "sha256": "ad867031c3aa78ae1c272f01e156523acfe0531bcdce58c86d710da5de700359"
+        },
+        {
+          "name": "functions/_shared/chat-image-deployment.ts",
+          "sha256": "de1f10b390bac27ec8a760c2e847c1673e8895d5e1788b300a843b3b90c4321e"
+        },
+        {
+          "name": "functions/_shared/chat-image-request-security.ts",
+          "sha256": "855d0ed54d06b4f996ed0f4ac167bf7e64ccb3f8bd7691db2130338e58e59233"
+        },
+        {
+          "name": "functions/_shared/chat-image.ts",
+          "sha256": "794d06cd356a406cb6d3f5ba2566ef6638974112826a5d7df7925ba0f282f5ea"
+        },
+        {
+          "name": "functions/_shared/cors.ts",
+          "sha256": "36e9851dbb1e3a201883baf9f66751cac73c5ab2a9cc6d0f15531ada83a76f72"
+        },
+        {
+          "name": "functions/_shared/client-rate-key.ts",
+          "sha256": "ff746fe66e40f40bfe2bf4fbcc9d436e331187aa55732e393e5b6144d94eab4c"
+        },
+        {
+          "name": "functions/_shared/chat-image-session.ts",
+          "sha256": "78b182ba1ef71fa97ef9b2788482a8f0537b28f4c5e73e11907ea47b8ced8946"
+        }
+      ]
+    },
+    {
+      "slug": "chat-image-confirm",
+      "version": 4,
+      "bundle": "8fbca75c3853491546a0a38a47175159b8759bcdeafe1c2194d955edf74a615f",
+      "runtimeFiles": 7,
+      "mismatches": [],
+      "hasConfigPath": true,
+      "jwt": false,
+      "inputs": [
+        {
+          "name": "functions/chat-image-confirm/index.ts",
+          "sha256": "89fd18a4c003d7682269fe7e621bc1b9133663f63ca8f61894d312813ee6eba7"
+        },
+        {
+          "name": "functions/chat-image-confirm/deno.json",
+          "sha256": "08ef98b52ff3ee79324d886c550b9dbb0ed059ce7b0322666dc0322417ee29f9"
+        },
+        {
+          "name": "functions/chat-image-confirm/deno.lock",
+          "sha256": "1df9b740fd60c17381e3abdc2489dd06000aebca4bd448f0ed1d9c9219300883"
+        },
+        {
+          "name": "functions/_shared/chat-image-authorization.ts",
+          "sha256": "ad867031c3aa78ae1c272f01e156523acfe0531bcdce58c86d710da5de700359"
+        },
+        {
+          "name": "functions/_shared/chat-image-deployment.ts",
+          "sha256": "de1f10b390bac27ec8a760c2e847c1673e8895d5e1788b300a843b3b90c4321e"
+        },
+        {
+          "name": "functions/_shared/chat-image-request-security.ts",
+          "sha256": "855d0ed54d06b4f996ed0f4ac167bf7e64ccb3f8bd7691db2130338e58e59233"
+        },
+        {
+          "name": "functions/_shared/chat-image.ts",
+          "sha256": "794d06cd356a406cb6d3f5ba2566ef6638974112826a5d7df7925ba0f282f5ea"
+        },
+        {
+          "name": "functions/_shared/cors.ts",
+          "sha256": "36e9851dbb1e3a201883baf9f66751cac73c5ab2a9cc6d0f15531ada83a76f72"
+        },
+        {
+          "name": "functions/_shared/client-rate-key.ts",
+          "sha256": "ff746fe66e40f40bfe2bf4fbcc9d436e331187aa55732e393e5b6144d94eab4c"
+        }
+      ]
+    }
+  ],
+  "baselineHttp": [
+    {
+      "slug": "chat-image-upload",
+      "preflight": 200,
+      "methodRefusal": 405,
+      "acceptsContractHeader": false
+    },
+    {
+      "slug": "chat-image-confirm",
+      "preflight": 200,
+      "methodRefusal": 405,
+      "acceptsContractHeader": false
+    },
+    {
+      "slug": "chat-image-session",
+      "preflight": 200,
+      "methodRefusal": 405,
+      "acceptsContractHeader": false
+    }
+  ],
+  "stagedHttp": [
+    {
+      "slug": "chat-image-upload",
+      "preflight": 200,
+      "methodRefusal": 405,
+      "invalidRequestRefusal": 400,
+      "acceptsContractHeader": true
+    },
+    {
+      "slug": "chat-image-confirm",
+      "preflight": 200,
+      "methodRefusal": 405,
+      "invalidRequestRefusal": 400,
+      "acceptsContractHeader": true
+    },
+    {
+      "slug": "chat-image-session",
+      "preflight": 200,
+      "methodRefusal": 405,
+      "invalidRequestRefusal": 400,
+      "acceptsContractHeader": false
+    }
+  ],
+  "deno": {
+    "tests": 22,
+    "cutoverCases": 17,
+    "cachedOnly": true,
+    "frozen": true
+  },
+  "recentAggregateBefore": {
+    "confirmablePending": 0,
+    "recentConfirmed": 0
+  },
+  "recentAggregateAfter": {
+    "confirmablePending": 0,
+    "recentConfirmed": 0
+  },
+  "schemaChanged": false,
+  "environmentConfigurationChanged": false,
+  "attachmentPayloadsReadOrWritten": false,
+  "walletOrSignerUsed": false,
+  "managedAuthenticatedCandidateRoundTripVerified": false,
+  "limits": [
+    "The readback proves the active source and import configuration of both changed functions. The provider does not return the submitted lock file in source readback.",
+    "The HTTP checks prove routing, CORS and invalid-request refusal. Actual predecessor or successor receipt confirmation was not exercised.",
+    "The aggregate snapshot does not read individual records, original browser journals or attachment objects. No cleanup was requested."
+  ]
+}
