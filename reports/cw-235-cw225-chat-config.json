@@ -1,0 +1,31 @@
+{
+  "kind": "CW235_CW225_COMPILED_CHAT_CONFIG",
+  "sourceDeploymentSha256": "a8f17a71da9c9e2b60bf86f2a2edb3f350ef58d4b9f1c03e5ebe0a6716a40817",
+  "configuration": "explicit local environment",
+  "network": "7082400",
+  "components": [
+    {
+      "contract": "ChainWhisperChatV2",
+      "contractAddress": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+      "deploymentBlock": "10914359",
+      "runtimeBytecodeHash": "0xb77dcb0e730d79ce3d1a7687d590e5ef6404aebac2fb138cea892ca4bbeb82d2"
+    },
+    {
+      "contract": "ChainWhisperGroupChatV2",
+      "contractAddress": "0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971",
+      "deploymentBlock": "10914360",
+      "runtimeBytecodeHash": "0x604054436dfafde5ea63a8c440ffeee48340c4261ea84c083517eac5089e5ebc"
+    },
+    {
+      "contract": "ChatReactionsV1",
+      "contractAddress": "0xb5a6eac3834d3eb8bb54e1554c8b3c0bc3f0a40d",
+      "deploymentBlock": "10914383",
+      "runtimeBytecodeHash": "0x843fc77b14307af00704e09d028f06080ab50cd9c5d4a02436daf9d13ae94551"
+    }
+  ],
+  "mismatchedChatTargetRejected": true,
+  "appBuildSelected": false,
+  "connected": false,
+  "backendChanged": false,
+  "appCommit": "d24783aed16285643cdd3557bc0c1f2bc3bd36a0"
+}
