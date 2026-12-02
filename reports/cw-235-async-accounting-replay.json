@@ -1,0 +1,71 @@
+{
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "markerSha": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+  "core": "0xced1598246689f5afd7ea12a63d7bc4468130705",
+  "appVerifierSha256": "d678c03c6919dca5cbe990874ec9242c6dcad9466346a750e67f78bd37dc0583",
+  "sourceSha256": "ee74b75e20bc16396dbf110a3f232c02427652e0babe9b06e51346919a9c54e8",
+  "currentBlock": {
+    "number": "10921826",
+    "hash": "0x61f9ebf55b2edcabbf557de7082168e67038cf6d44d4ddfa609b96a700f820de"
+  },
+  "syntheticRefundBaseUnits": "300",
+  "results": [
+    {
+      "operation": "3",
+      "stage": "7",
+      "nativeEvidenceSha256": "947c284c9db6aba543ca3e3a93bcd2bd5c9baa647e42308a737add0fffd50935",
+      "ownerReceiptAmountsVerified": true,
+      "receipts": [
+        {
+          "phase": "accept",
+          "hash": "0x833fe11739800a2c891bc2085dc6f443907e38d7bce2e59903d96ec63acedff3",
+          "block": {
+            "number": 10916378,
+            "hash": "0x1282e334d83d4e424e9614ca0bfaddd0acf02ff585a586cc8938aa04e4cf68bd"
+          },
+          "gasUsed": "12063888"
+        },
+        {
+          "phase": "terminal",
+          "hash": "0x59f436f988225845822b731f01c787fc87d1c69bdac4213df361ebf050e7f606",
+          "block": {
+            "number": 10916379,
+            "hash": "0x9e0544daa9655dde24bdcda2677e0bd3f47bf405d5bba9bf831fe79dc28ae00f"
+          },
+          "gasUsed": "57782393"
+        }
+      ]
+    },
+    {
+      "operation": "4",
+      "stage": "8",
+      "nativeEvidenceSha256": "f0eed71fa6b8f2b10ff2eaffa4ed32329aed8400c41e829103c5d076af376399",
+      "ownerReceiptAmountsVerified": true,
+      "receipts": [
+        {
+          "phase": "accept",
+          "hash": "0xa94ac453aa98bd4ba3e72429e9051afd58b383d6831b267771646f4faf4485e1",
+          "block": {
+            "number": 10916421,
+            "hash": "0x8bf4b2777046cff2550762891adee8d9ef5268d6fb1600f17cccdad427527f6c"
+          },
+          "gasUsed": "12063888"
+        },
+        {
+          "phase": "recover",
+          "hash": "0xd3b8fae5ee50c7b7535559214cae8b7eb694e231d3766230535cbf3dc60cd0c8",
+          "block": {
+            "number": 10916422,
+            "hash": "0x8618607c1e04fd72a72d7a0d8e8f53ec14aa6499b35aa722307cd1eefbea5e24"
+          },
+          "gasUsed": "3815497"
+        }
+      ]
+    }
+  ],
+  "reads": 55,
+  "readOnly": true,
+  "browserWalletVerified": false,
+  "releaseAdmission": false
+}
