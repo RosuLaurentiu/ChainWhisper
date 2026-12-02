@@ -194,7 +194,11 @@ export const createOtcV2ActionRuntime = ({
   const deployments = verifiedHistory.deployments;
   const directRefund = !readOnly && deployments['direct-v2'].directSupersededRefund
     ? createDirectTradeV2Refund({ deployment: deployments['direct-v2'], ownerAddress: verifiedHistory.ownerAddress,
-      readCapability: verifiedHistory.readCapability }) : undefined;
+      readCapability: verifiedHistory.readCapability, getPrivateCapability: async () => {
+        const capability = await getOwnerCapability(true);
+        if (!alive || !verifiedHistory.isCurrent()) throw new Error('OTC V2 action runtime closed before refund accounting.');
+        return capability;
+      } }) : undefined;
   const budgetAdmission: CurrentP2PBookBudgetAdmission = bookBudgetAdmission ?? Object.freeze({ ...deployments['private-v2'], mode: 'held' });
   const linkCreation = linkCreationInput && Object.freeze({ capability: linkCreationInput.capability,
     deployment: linkCreationInput.deployment, journal: Object.freeze({ ...linkCreationInput.journal }),

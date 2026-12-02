@@ -1,26 +1,32 @@
 import { Interface, keccak256 } from '@coti-io/coti-ethers';
-import { readDirectTradeV2PublicTradeTerms } from './directTradeV2Actions';
+import { readDirectTradeV2PublicTradeTerms, readDirectTradeV2TradeTerms } from './directTradeV2Actions';
 import { confirmLinkTradeV2Transaction, sendLinkTradeV2Transaction, type LinkTradeV2CreationRecord } from './linkTradeV2CreationFlow';
 import { createIndexedDbLinkTradeV2CreationStore, type LinkTradeV2CreationStore, type LinkTradeV2CreationStoredRow } from './linkTradeV2CreationStore';
 import { findLinkTradeV2Transaction } from './linkTradeV2TransactionRecovery';
-import { assertOwnerTradeV2CapabilityCurrent, getOwnerTradeV2CapabilityBinding, type OwnerTradeV2MetaMaskCapability } from './ownerTradeV2Capability';
+import { readLinkTradeV2ReceiptEvents } from './linkTradeV2OwnerActions';
+import { decryptPrivateUint256Output } from './privateUint256';
+import { assertOwnerTradeV2CapabilityCurrent, assertOwnerTradeV2CapabilitySnapshotCurrent, getOwnerTradeV2CapabilityBinding, type OwnerTradeV2MetaMaskCapability } from './ownerTradeV2Capability';
 import { assertAttestedTradeHistoryV2Deployment, type AttestedTradeHistoryV2Deployment, type TradeHistoryV2ReadCapability } from './tradeHistoryV2Chain';
 
 const step = 'claim-superseded-refund';
 const abi = new Interface([
   'function claimSupersededTradeRefund(uint256)',
-  'event DirectTradeRefundClaimed(uint256 indexed tradeId,address indexed maker)'
+  'event DirectTradeRefundClaimed(uint256 indexed tradeId,address indexed maker)',
+  'event NativeCreditRecorded(address indexed recipient,uint256 amount)'
 ]);
+const publicTransfer = new Interface(['event Transfer(address indexed from,address indexed to,uint256 value)']);
+const privateTransfer = new Interface(['event Transfer(address indexed from,address indexed to,(uint256 ciphertextHigh,uint256 ciphertextLow) senderValue,(uint256 ciphertextHigh,uint256 ciphertextLow) receiverValue)']);
 
 const calldata = (tradeId: string): string => {
   if (!/^[1-9][0-9]*$/.test(tradeId) || BigInt(tradeId) >= 1n << 256n) throw new Error('Invalid Direct refund offer ID.');
   return abi.encodeFunctionData('claimSupersededTradeRefund', [tradeId]);
 };
 
-export const createDirectTradeV2Refund = ({ ownerAddress, readCapability, deployment, store }: {
+export const createDirectTradeV2Refund = ({ ownerAddress, readCapability, deployment, getPrivateCapability, store }: {
   ownerAddress: string;
   readCapability: TradeHistoryV2ReadCapability;
   deployment: AttestedTradeHistoryV2Deployment;
+  getPrivateCapability?: () => Promise<OwnerTradeV2MetaMaskCapability>;
   store?: LinkTradeV2CreationStore;
 }) => {
   assertAttestedTradeHistoryV2Deployment(deployment, 'direct-v2');
@@ -71,9 +77,10 @@ export const createDirectTradeV2Refund = ({ ownerAddress, readCapability, deploy
     if (trade.maker !== owner || trade.tradeId !== tradeId || trade.status !== 'superseded' || trade.offerLocked !== locked) {
       throw new Error(locked ? 'This wallet has no locked refund for the selected offer.' : 'The selected refund lock did not clear.');
     }
+    return trade;
   };
 
-  const verifyRelease = (tradeId: string) => async (value: unknown) => {
+  const verifyRelease = (capability: OwnerTradeV2MetaMaskCapability, tradeId: string) => async (value: unknown) => {
     type Log = { address: string; transactionHash: string; blockHash: string; blockNumber: number; removed?: boolean; topics: readonly string[]; data: string };
     const receipt = value as { hash?: string; transactionHash?: string; blockNumber: number; blockHash: string; logs: readonly Log[] };
     const expected = abi.encodeEventLog(abi.getEvent('DirectTradeRefundClaimed')!, [tradeId, owner]);
@@ -81,7 +88,30 @@ export const createDirectTradeV2Refund = ({ ownerAddress, readCapability, deploy
       log.blockNumber === receipt.blockNumber && log.blockHash === receipt.blockHash && log.removed !== true &&
       log.data === expected.data && log.topics.join(',') === expected.topics.join(','));
     if (matches.length !== 1) throw new Error('Direct receipt does not contain the exact refund event.');
-    await requireLock(tradeId, false);
+    const trade = await requireLock(tradeId, false);
+    if (trade.offerAsset.assetType === 'native') {
+      // The attested escrow sends the full amount or records the same amount as a maker credit.
+      const credits = readLinkTradeV2ReceiptEvents(value, to, abi, 'NativeCreditRecorded');
+      if (credits.length > 1 || credits.some(credit => credit.recipient.toLowerCase() !== owner ||
+          credit.amount.toString() !== trade.offerAmount)) throw new Error('Direct native refund credit is not exact.');
+      return;
+    }
+    const privateAsset = trade.offerAsset.assetType === 'private-erc20';
+    const transfers = readLinkTradeV2ReceiptEvents(value, trade.offerAsset.token, privateAsset ? privateTransfer : publicTransfer, 'Transfer');
+    if (transfers.length !== 1 || transfers[0].from.toLowerCase() !== to || transfers[0].to.toLowerCase() !== owner) {
+      throw new Error('Direct refund transfer is not exact.');
+    }
+    let amount = trade.offerAmount;
+    let received = transfers[0].value as bigint | undefined;
+    if (privateAsset) {
+      const current = getPrivateCapability ? await getPrivateCapability() : capability;
+      const { binding } = bind(current);
+      const terms = await readDirectTradeV2TradeTerms({ capability: current, readCapability, deployment, tradeId, decryptPrivateAmounts: true });
+      amount = terms.offerAmount;
+      received = decryptPrivateUint256Output(binding.signer, transfers[0].receiverValue);
+      await assertOwnerTradeV2CapabilitySnapshotCurrent(binding);
+    }
+    if (!amount || !received || received.toString() !== amount) throw new Error('Direct refund amount differs from the locked offer.');
   };
 
   return Object.freeze({
@@ -99,7 +129,7 @@ export const createDirectTradeV2Refund = ({ ownerAddress, readCapability, deploy
           }
         }
         await save(record);
-      }, admit: () => requireLock(tradeId, true), complete: verifyRelease(tradeId) });
+      }, admit: async () => { await requireLock(tradeId, true); }, complete: verifyRelease(capability, tradeId) });
     },
     reconcile: async (capability: OwnerTradeV2MetaMaskCapability, tradeId: string): Promise<'pending' | 'confirmed' | 'failed'> => {
       const { binding, provider } = bind(capability);
@@ -116,7 +146,7 @@ export const createDirectTradeV2Refund = ({ ownerAddress, readCapability, deploy
       if (!found) return 'pending';
       const head = await provider.getBlock('latest');
       if (!head || BigInt(head.number) < BigInt(found.receipt.blockNumber) + finalityLagBlocks) return 'pending';
-      await confirmLinkTradeV2Transaction(binding, found.record, found.receipt, save, verifyRelease(tradeId), async () => {});
+      await confirmLinkTradeV2Transaction(binding, found.record, found.receipt, save, verifyRelease(capability, tradeId), async () => {});
       return found.record.mined?.outcome ? 'failed' : 'confirmed';
     },
     close: () => store?.close?.()

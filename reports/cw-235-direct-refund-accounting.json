@@ -1,0 +1,56 @@
+{
+  "schema": "CW235_DIRECT_REFUND_ACCOUNTING_V1",
+  "build": {
+    "files": 173,
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "buildSha256": "d53acab78616e2c4e6b73ae28fb71f24472cc9fe3c4c2e3a8e984928b3681069",
+    "indexSha256": "790855f5e57014541666fc5e94081f8e9efb91bd16cb1c46e366a5a6581e3bf1"
+  },
+  "replay": {
+    "schema": "CW235_APP_DIRECT_REFUND_REPLAY_V1",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "bundleSha256": "7a64f20894b9cf0e2bff9c3da5d329d1f9943496eced7ee8f9b7cc7e629f2426",
+    "nativeSha256": "2299d62132b8e54af24532b693594d88d85b581a339a74b2093dd28b3ccf9231",
+    "chainId": "7082400",
+    "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+    "escrow": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+    "runtimeBytecodeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+    "attestationBlock": {
+      "number": "10923389",
+      "hash": "0xf68cef1c2200f1e40dff9afe1ecca1b68314c467ad7a910067371275db5d35f8"
+    },
+    "tradeId": "4",
+    "maker": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+    "before": {
+      "receipt": "0x7c4e513992ad768a47ae1c0ad3c7a71638340a836eeeab818328bb363bafd105",
+      "blockHash": "0xf78a6ca5168b4f4ee7770f5f9dd6e4a098068aca450254499b71fbe6d2ade450",
+      "locked": true,
+      "fromArchivedNativeState": true
+    },
+    "after": {
+      "receipt": "0x8eba636452e4e031a8a01a4b3ecaa37854e71ab93badc2644493d632d5b36994",
+      "blockHash": "0xc93f390b027d0de336a263253fd26d8923fddabd84789ad62ede22f60db7e2a3",
+      "status": "superseded",
+      "locked": false,
+      "token": "0x6e3d27341b860e6e63513b102c7d547ce0171f11",
+      "payoutBaseUnits": "70000",
+      "feeWei": "3109250000000"
+    },
+    "missingReceiptRemainsPending": true,
+    "missingEventKeepsLock": true,
+    "missingTransferKeepsLock": true,
+    "canonicalReceiptClearsPending": true,
+    "publicReads": 55,
+    "connectedWallet": false,
+    "journal": "in-memory replay",
+    "transactionsSent": 0
+  },
+  "focusedTestsPassed": 429,
+  "lintPassed": true,
+  "typeCheckPassed": true,
+  "browserWalletVerified": false,
+  "nativePrivateAppReplayVerified": false,
+  "hostedPackageRenewed": false
+}

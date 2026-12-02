@@ -99,7 +99,7 @@ async function main(markerPath, nativePath) {
     value: BigInt(raw.value), maxFeePerGas: raw.maxFeePerGas == null ? null : BigInt(raw.maxFeePerGas) };
   const mined = { ...receipt, status: Number(receipt.status), blockNumber: Number(receipt.blockNumber),
     gasUsed: BigInt(receipt.gasUsed), gasPrice: BigInt(receipt.effectiveGasPrice),
-    logs: receipt.logs.map(log => ({ ...log, blockNumber: Number(log.blockNumber) })) };
+    logs: receipt.logs.map(log => ({ ...log, blockNumber: Number(log.blockNumber), index: Number(log.logIndex) })) };
   const abi = new Interface(['function claimSupersededTradeRefund(uint256)',
     'event Transfer(address indexed from,address indexed to,uint256 amount)']);
   const data = abi.encodeFunctionData('claimSupersededTradeRefund', [tradeId]);
@@ -142,6 +142,9 @@ async function main(markerPath, nativePath) {
     visibleReceipt = { ...mined, logs: [] };
     await assert.rejects(reopen().reconcile(capability, tradeId), /exact refund event/);
     assert.equal(await reopen().pending(), tradeId);
+    visibleReceipt = { ...mined, logs: mined.logs.filter(log => log.address !== payout.token) };
+    await assert.rejects(reopen().reconcile(capability, tradeId), /refund transfer/);
+    assert.equal(await reopen().pending(), tradeId);
     visibleReceipt = mined;
     assert.equal(await reopen().reconcile(capability, tradeId), 'confirmed');
     assert.equal(await reopen().pending(), null);
@@ -158,7 +161,8 @@ async function main(markerPath, nativePath) {
       before: { receipt: acceptance.hash, blockHash: acceptance.blockHash, locked: before.locked, fromArchivedNativeState: true },
       after: { receipt: claim.hash, blockHash: claim.blockHash, status: terms.status, locked: terms.offerLocked,
         token: payout.token, payoutBaseUnits: native.refundBaseUnits, feeWei: record.feeWei },
-      missingReceiptRemainsPending: true, missingEventKeepsLock: true, canonicalReceiptClearsPending: true,
+      missingReceiptRemainsPending: true, missingEventKeepsLock: true, missingTransferKeepsLock: true,
+      canonicalReceiptClearsPending: true,
       publicReads: requests, connectedWallet: false, journal: 'in-memory replay', transactionsSent: 0
     }, null, 2) + '\n');
   } finally {
