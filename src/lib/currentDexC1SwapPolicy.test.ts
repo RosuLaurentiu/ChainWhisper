@@ -226,3 +226,29 @@ describe('Decision-030 selected owner terms', () => {
     }
   });
 });
+
+it('does not migrate the Build 13 signing grant when CW-233 is selected', async () => {
+  const graph = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
+  vi.resetModules();
+  vi.doMock('./selectedCurrentDexCandidate', () => ({ STAGED_SHARED_HISTORY_DEX_CANDIDATE: { ...history, graph } }));
+  try {
+    const policy = await import('./currentDexC1SwapPolicy');
+    const owner = policy.CURRENT_APP_SWAP_OWNER;
+    const [inputToken, outputToken] = history.pairs[0].tokens;
+    const signer = {};
+    bindCurrentDexBrowserSigner(signer, owner, 7082400n, () => undefined);
+    expect(policy.hasCurrentPartialRefundProof(history.graph, owner, partialRefundPrior)).toBe(true);
+    expect(policy.hasCurrentPartialRefundProof(graph, owner, partialRefundPrior)).toBe(false);
+    expect(policy.CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY.graph).toBe(history.graph);
+    expect(() => policy.assertCurrentD06AppAuthority(graph, {
+      principal: owner, destination: owner, profile: 'cheap-async', inputToken, outputToken, maximumInput: 1n
+    }, signer)).toThrow('admission is absent');
+    expect(() => policy.assertCurrentAppSharedFundingAuthority(graph, owner, inputToken, 'refill', signer)).toThrow('signing is held');
+    expect(() => policy.assertCurrentAppLimitAuthority(graph, { owner, action: 'snapshot' }, signer)).toThrow('admission is absent');
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, { owner, action: 'snapshot', positionId: 44n }, signer)).toThrow('admission is absent');
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, { owner, action: 'close-to-escrow', positionId: 44n }, signer)).not.toThrow();
+  } finally {
+    vi.doUnmock('./selectedCurrentDexCandidate');
+    vi.resetModules();
+  }
+});

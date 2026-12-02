@@ -1,19 +1,21 @@
 import { isCurrentDexBrowserSigner } from './currentDexBrowserPolicy';
-import { STAGED_SHARED_HISTORY_DEX_CANDIDATE } from './selectedCurrentDexCandidate';
+import { STAGED_BUILD13_DEX_CANDIDATE as build13 } from './currentDexBuild13Candidate';
+import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as selected } from './selectedCurrentDexCandidate';
 import { isCurrentPoolClaimAction, usesClosedPoolRecoveryLayout, type CurrentPoolClaimAction } from './currentDexPoolPosition';
 
 // This hold is not caller-controlled and cannot be cleared by a receipt, a gas
 // estimate, a prepared intent or local storage. Technical checks do not lift it.
 // decision-034: the d06 and b2aa candidates and their holds were removed with the old candidate modules.
 // Keep this guard independent of technical phase admission and gas evidence.
+// Historical receipts and general signing authority stay on the graph that proved them.
 export type CurrentAppSwapScope = Readonly<{ principal: string; destination: string; profile: string;
   inputToken: string; outputToken: string; maximumInput: bigint }>;
 export const CURRENT_APP_SWAP_OWNER = '0x5dfcee20b5a3fdd3577436a32f62d4c0b39e979d';
 // Standing Testnet engineering scope; current Fast native proof: current-fast-app-integration-2026-10-15/native-fast-1/RESULT.json.
-export const CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY = Object.freeze({ graph: STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph,
+export const CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY = Object.freeze({ graph: build13.graph,
   owner: '0x8b749251cf1f712d4e39fd048c53394af03e10be',
-  inputToken: STAGED_SHARED_HISTORY_DEX_CANDIDATE.tokenMetadata[0].address,
-  outputToken: STAGED_SHARED_HISTORY_DEX_CANDIDATE.tokenMetadata[1].address,
+  inputToken: build13.tokenMetadata[0].address,
+  outputToken: build13.tokenMetadata[1].address,
   maximumInput: 1_000_000n, profile: 'cheap-async', maximumClaims: 0, maximumApprovals: 1, maximumQuotes: 1 });
 // Owner authorized this wallet for current Testnet engineering on 2026-10-17; old trial ledgers stay separate.
 const CURRENT_HISTORY_SWAP_OWNERS = Object.freeze([CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY.owner, CURRENT_APP_SWAP_OWNER]);
@@ -25,7 +27,7 @@ export const CURRENT_APP_HISTORY_REPLACEMENT_TRIAL = Object.freeze({ approvedAt:
   recoverHash:'0x63c23cf27c534f777428e61d3be280867a5f9ee57b1660c03c4457864331a13d' });
 export const hasCurrentHistoryReplacementProof = (graph:string,owner:string,charges:readonly {phase:string;hash?:string|null}[]) => {
   const r=CURRENT_APP_HISTORY_REPLACEMENT_TRIAL;
-  return graph===STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph&&owner.toLowerCase()===CURRENT_APP_SWAP_OWNER&&
+  return graph===build13.graph&&owner.toLowerCase()===CURRENT_APP_SWAP_OWNER&&
     charges.length>=4&&['token-funding','quote','accept','recover'].every((phase,i)=>charges[i].phase===phase&&
       charges[i].hash===[r.approvalHash,r.quoteHash,r.acceptHash,r.recoverHash][i]);
 };
@@ -62,7 +64,7 @@ export const CURRENT_APP_PARTIAL_LEDGER_RECOVERY=Object.freeze({approvedAt:17924
     '0xb95911ec63dd48c89c266faa2498640f80edecb9afe9aefea9b23018266fe432',
     '0x2af62aa18799348b848617c93a64515f482d7179b610a209d6a8aa684dc655e2'])});
 export const currentPartialLedgerRecoveryAllowed=(graph:string,owner:string,now:bigint)=>
-  graph===STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph&&owner.toLowerCase()===CURRENT_APP_SWAP_OWNER&&
+  graph===build13.graph&&owner.toLowerCase()===CURRENT_APP_SWAP_OWNER&&
   now>=CURRENT_APP_PARTIAL_LEDGER_RECOVERY.approvedAt&&now<CURRENT_APP_PARTIAL_REFUND_TRIAL.expiresAt;
 export const hasCurrentPartialRefundProof=(graph:string,owner:string,charges:readonly {phase:string;hash?:string|null;nonce?:number;scope?:string}[])=>
   hasCurrentHistoryFastReplacementProof(graph,owner,charges)&&charges.length>=CURRENT_APP_PARTIAL_REFUND_TRIAL.retainedLedgerStarts&&
@@ -99,8 +101,8 @@ export const assertCurrentAppInitialClaimAuthority = (_graph:string,_owner:strin
 // Owner authorized four-token funding on 2026-10-17; token policy still bounds each credit.
 // This grants no approval or DEX phase and does not renew consumed swap ledgers.
 export const assertCurrentAppSharedFundingAuthority = (graph: string, owner: string, token: string, action: string, signer?: object) => {
-  if (graph !== STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph || !isCurrentDexBrowserSigner(signer,graph,owner) && !CURRENT_HISTORY_SWAP_OWNERS.includes(owner.toLowerCase()) ||
-      !STAGED_SHARED_HISTORY_DEX_CANDIDATE.tokenMetadata.some(asset => asset.address === token.toLowerCase()) ||
+  if (graph !== selected.graph || graph !== build13.graph || !isCurrentDexBrowserSigner(signer,graph,owner) && !CURRENT_HISTORY_SWAP_OWNERS.includes(owner.toLowerCase()) ||
+      !build13.tokenMetadata.some(asset => asset.address === token.toLowerCase()) ||
       action !== 'initial' && action !== 'refill') throw new Error('Beta token signing is held: this funding action has no current App admission.');
 };
 export type CurrentAppLimitScope = Readonly<{ owner: string; action: 'create' | 'snapshot' | 'refresh' | 'claim' | 'pause' | 'resume' | 'close' | 'topup' | 'reprice' | 'approve-create' | 'approve-topup'; amount?: bigint }>;
@@ -111,7 +113,7 @@ export const CURRENT_APP_POOL_ENGINEERING_OWNERS = Object.freeze([
   '0x23abde1d22019d52852d6845c9444326dde1d99e'
 ]);
 export const assertCurrentAppPoolAllowanceCleanupAuthority = (graph: string, owner: string, signer?: object) => {
-  if (graph !== STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph || !isCurrentDexBrowserSigner(signer,graph,owner) && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner.toLowerCase())) {
+  if (graph !== selected.graph || graph !== build13.graph || !isCurrentDexBrowserSigner(signer,graph,owner) && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner.toLowerCase())) {
     throw new Error('Shared-history DEX App signing hold remains active: Pool allowance cleanup owner or candidate is outside engineering scope.');
   }
 };
@@ -120,11 +122,12 @@ export type CurrentAppPoolScope = Readonly<{ owner: string;
   positionId?: bigint; budgets?: readonly [bigint, bigint]; classId?: bigint; tolerance?: readonly [bigint, bigint]; recipient?: string | null }>;
 // Existing Testnet actors only; the shared sender also requires authentic issuer objects.
 export const assertCurrentAppPoolAuthority = (graph: string, scope: CurrentAppPoolScope, signer?: object) => {
-  if (graph !== STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph) return assertCurrentD06AppAuthority(graph);
+  if (graph !== selected.graph) return assertCurrentD06AppAuthority(graph);
   const owner = scope.owner.toLowerCase(), funded = ['create','top-up','approve-create','approve-top-up','clear-create','clear-top-up'].includes(scope.action);
   const creation = ['create','approve-create','clear-create'].includes(scope.action);
   const browser = isCurrentDexBrowserSigner(signer,graph,owner);
   const recovery = scope.action === 'close-to-escrow' || isCurrentPoolClaimAction(scope.action);
+  if (graph !== build13.graph && !recovery) return assertCurrentD06AppAuthority(graph);
   const maximum = browser ? (1n << 256n) - 1n : 1_000_000n;
   if (!browser && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner) ||
       (recovery ? !browser || !usesClosedPoolRecoveryLayout(graph) :
@@ -142,7 +145,7 @@ export const assertCurrentAppPoolAuthority = (graph: string, scope: CurrentAppPo
 };
 // Owner authorized the current wallet's Limit journey on 2026-10-18; other trial ledgers stay separate.
 export const assertCurrentAppLimitAuthority = (graph: string, scope: CurrentAppLimitScope, signer?: object) => {
-  if (graph !== STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph) return assertCurrentD06AppAuthority(graph);
+  if (graph !== selected.graph || graph !== build13.graph) return assertCurrentD06AppAuthority(graph);
   const funding = ['create', 'topup', 'approve-create', 'approve-topup'].includes(scope.action);
   const browser = isCurrentDexBrowserSigner(signer,graph,scope.owner);
   const maximum = browser ? (1n << 256n) - 1n : 1_000_000n;
@@ -174,10 +177,10 @@ export const assertCurrentAppSigningCount = (graph:string,owner:string,phase:str
   if(maximum!==undefined&&charges.filter(c=>c.phase===phase).length>=maximum)throw new Error('Current App signing scope is already reserved. Reconcile the original action.');
 };
 export const assertCurrentD06AppAuthority = (graph: string, scope?: CurrentAppSwapScope, signer?: object): void => {
-  if (graph === STAGED_SHARED_HISTORY_DEX_CANDIDATE.graph) {
+  if (graph === selected.graph && graph === build13.graph) {
     if (scope && isCurrentDexBrowserSigner(signer,graph,scope.principal) && scope.destination.toLowerCase() === scope.principal.toLowerCase() &&
         ['fast-pool','cheap-async'].includes(scope.profile) && scope.maximumInput > 0n && scope.maximumInput < 1n << 256n &&
-        STAGED_SHARED_HISTORY_DEX_CANDIDATE.pairs.some(pair => pair.tokens.some(token => token === scope.inputToken.toLowerCase()) &&
+        build13.pairs.some(pair => pair.tokens.some(token => token === scope.inputToken.toLowerCase()) &&
           pair.tokens.some(token => token === scope.outputToken.toLowerCase()) && scope.inputToken.toLowerCase() !== scope.outputToken.toLowerCase())) return;
     const a = CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY;
     if (scope && typeof scope.principal === 'string' && typeof scope.destination === 'string' &&
