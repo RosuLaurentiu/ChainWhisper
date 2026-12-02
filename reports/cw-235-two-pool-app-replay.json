@@ -1,0 +1,151 @@
+{
+  "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "markerSha": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "manifestSha": "bdd25c1181666686bce3cfd308bd3948d0dbd16fe23fa5f49629d295e951d1a5",
+  "terminalSha": "383f5af124861ca97e7bc37afef1792e57f272ada12dbf5c92490c2f915199e0",
+  "journalSha": "9591e1eaed7a41b31bdbea87d727e2366f88202b249300ccddffaa66ef456262",
+  "sourceSha256": "174f2e6e9b2f883efcf771255ced7c6fdbd5b42fa8361cd6716a6864c5c5e300",
+  "proofSha256": "b15c30fc905eafc473c87926d86e7d68ed95407e0f2c2348f9bcad6a538d45f1",
+  "evidence": [
+    {
+      "step": [
+        "close",
+        0
+      ],
+      "hash": "0x5bb86e39c243daa63894bdf4ff7b67c80d22be594b8cffbc82cff6b35eb0e4a9",
+      "block": {
+        "number": 10922075,
+        "hash": "0xd4574cf963f06822c683c7743edf06af03511cde5589a0669c66cc9f77d8a649"
+      },
+      "claimFlags": [
+        [
+          true,
+          true
+        ],
+        null
+      ]
+    },
+    {
+      "step": [
+        "close",
+        1
+      ],
+      "hash": "0x6bf6937d0789de5932e803bd23b919daac48a54dd6c8d83361f2e4f754fe347c",
+      "block": {
+        "number": 10922076,
+        "hash": "0x175224cd77b558e157846c6a09943eec09d9f9ef2b3aeb69d74d8bfc57e3343b"
+      },
+      "claimFlags": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "step": [
+        "claim",
+        1,
+        1
+      ],
+      "hash": "0xd2b3bfdd28e7a98b473bfcf962161024706c2f7636418abe2c371c074a9d7ae8",
+      "block": {
+        "number": 10922077,
+        "hash": "0xf2990e6d1460cdf46c082b135b7a553967e4063e7a7b85e821b919cd309edb2a"
+      },
+      "claimFlags": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "step": [
+        "claim",
+        0,
+        0
+      ],
+      "hash": "0xbf4c063ccd2a248e16747a7ade9d5ef830f50d884dccda4c9e4994bd94fe1e42",
+      "block": {
+        "number": 10922078,
+        "hash": "0x1dc37e3cebda7486557f850ed49a54c02bb2c8109f2ec0e82d0523da3ef208e0"
+      },
+      "claimFlags": [
+        [
+          false,
+          true
+        ],
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "step": [
+        "claim",
+        1,
+        0
+      ],
+      "hash": "0x3362bb2bc908a74375ab9d4d553ada41e7d0bdef441132041829c6061c914925",
+      "block": {
+        "number": 10922079,
+        "hash": "0xc6c8fcf69edd752648d4009df7a90a35bca0d71781e9c540d5754879e4248f01"
+      },
+      "claimFlags": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ]
+    },
+    {
+      "step": [
+        "claim",
+        0,
+        1
+      ],
+      "hash": "0x19479860eea54258c3dc1103ae4bff783b1aa455f0dd88fe7359c6c8b6f99d78",
+      "block": {
+        "number": 10922080,
+        "hash": "0x7474e27ae83c3e635adf958007cbedbce18bcf72229bdea8352787dadeeea405"
+      },
+      "claimFlags": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          false
+        ]
+      ]
+    }
+  ],
+  "canonicalBlock": {
+    "number": "10922122",
+    "hash": "0x016228628e82637ebb3eefc3d69b19981f75e5ca93c60a3087523abf61780c32"
+  },
+  "exactNativeClaimsVerified": 4,
+  "bothNftsBurnedBeforeAnyClaim": true,
+  "allClaimsCleared": true,
+  "noPending": true,
+  "reads": 71,
+  "readOnly": true,
+  "connectedBrowserVerified": false,
+  "releaseAdmission": false
+}
