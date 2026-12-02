@@ -62,7 +62,7 @@ const allowed = new Set(['eth_chainId', 'eth_getBlockByNumber', 'eth_getCode', '
 const end = Date.now() + 60_000;
 let reads = 0;
 async function rpc(method, params = []) {
-  assert(allowed.has(method) && ++reads <= 70 && Date.now() < end, 'Testnet read limit');
+  assert(allowed.has(method) && ++reads <= 100 && Date.now() < end, 'Testnet read limit');
   const reply = await fetch(COTI_TESTNET_POLICY.endpoint, {method: 'POST', headers: {'content-type': 'application/json'},
     body: JSON.stringify({jsonrpc: '2.0', id: reads, method, params}), redirect: 'error', signal: AbortSignal.timeout(9000)});
   assert.equal(reply.status, 200, 'Testnet HTTP stop');
@@ -118,15 +118,17 @@ async function main() {
       assert.equal(Number(BigInt(raw.blockNumber)), row.head.number);
       const decoded = abi.parseTransaction({data: tx.input});
       assert(decoded?.name === fn && decoded.args[0] === operationId);
-      if (phase === 'accept') assert.equal(decoded.args[1], row.context);
+      if (phase === 'accept' || phase === 'fast-settle') assert.equal(decoded.args[1], row.context);
       const receipt = {hash: raw.transactionHash, status: Number(BigInt(raw.status)), from: raw.from, to: raw.to,
         blockNumber: row.head.number, blockHash: raw.blockHash, logs: raw.logs.map(log => ({address: log.address,
           topics: log.topics, data: log.data, index: Number(BigInt(log.logIndex)), transactionHash: log.transactionHash,
           blockNumber: Number(BigInt(log.blockNumber)), blockHash: log.blockHash, removed: log.removed}))};
-      const event = receipt.logs.filter(log => same(log.address, core) && log.topics[0] === abi.getEvent('CheapAsyncAdvanced').topicHash);
-      assert.equal(event.length, 1);
-      const args = abi.parseLog(event[0]).args;
-      assert(args.quoteId === operationId && String(args.stage) === row.stage && args.context === row.context);
+      if (phase !== 'fast-settle') {
+        const event = receipt.logs.filter(log => same(log.address, core) && log.topics[0] === abi.getEvent('CheapAsyncAdvanced').topicHash);
+        assert.equal(event.length, 1);
+        const args = abi.parseLog(event[0]).args;
+        assert(args.quoteId === operationId && String(args.stage) === row.stage && args.context === row.context);
+      }
       const transaction = {hash: tx.hash, chainId: BigInt(tx.chainId), from: tx.from, to: tx.to, value: BigInt(tx.value),
         data: tx.input, nonce: Number(BigInt(tx.nonce)), gasLimit: BigInt(tx.gas), blockNumber: Number(BigInt(tx.blockNumber)), blockHash: tx.blockHash};
       const binding = {graph: candidate.graph, packageSha256: candidate.packageSha256, chainId: BigInt(candidate.chainId),
@@ -138,6 +140,31 @@ async function main() {
       assert(result.ownerTokenMovementsVerified && !result.nativeAdmission && !result.readyToSign);
       return {phase, hash: row.hash, block: row.head, gasUsed: row.gasUsed};
     }
+
+    function privateAmounts(raw) {
+      const amounts = Object.fromEntries(['maximumInput','actualInput','refund','grossOutput','fee','netOutput']
+        .map(field => [field, decrypt(raw[field].userCiphertext)]));
+      return {...amounts, filled: api.decryptPrivateBoolOutput(privacy, raw.filled.userCiphertext)};
+    }
+
+    const fastLogSha = '5edac414ae297cc76b91b572c4732cb1a28f3c6585a1142f39425e427be6bd29';
+    const fastLog = fs.readFileSync(path.join(reports, 'native-fast-cw233-bcn-embr-restart/stdout.log'));
+    assert.equal(sha(fastLog), fastLogSha);
+    const nativeFast = fastLog.toString('utf8').trimEnd().split(/\r?\n/).map(JSON.parse);
+    assert.deepEqual(nativeFast.map(row => row.name), ['quote','grant','accept']);
+    assert(nativeFast.every(row => row.kind === 'verified' && row.success && row.privateAccountingVerified));
+    const [fastQuote, , fastAccept] = nativeFast;
+    assert.deepEqual(fastQuote.quote, fastAccept.quote);
+    assert(fastAccept.filled);
+    const fastId = BigInt(fastAccept.quote.id);
+    const [fastContext, fastDeadline, fastReady] = await call('fastPoolQuotePublic', fastId);
+    assert(fastContext === fastAccept.quote.context && String(fastDeadline) === fastAccept.quote.deadline && !fastReady);
+    const fastAmounts = privateAmounts((await call('fastPoolPrincipalReceipt', fastId))[0]);
+    assert(fastAmounts.filled && fastAmounts.maximumInput === 300n && fastAmounts.netOutput >= 295n);
+    assert(decrypt((await call('fastPoolDestinationReceipt', fastId))[0].userCiphertext) === fastAmounts.netOutput);
+    const fastSettlement = await verifyRow({...fastAccept, context: fastContext, nonce: fastAccept.nonceAfter, head: fastAccept.mined},
+      fastId, 'acceptFastPool', 'fast-settle', fastAmounts);
+    const fast = {operation: String(fastId), nativeEvidenceSha256: fastLogSha, ownerReceiptAmountsVerified: true, receipt: fastSettlement};
 
     const results = [];
     for (const [operation, terminal, fn, stage, phase, report, digest] of proofs) {
@@ -152,10 +179,7 @@ async function main() {
       assert(accept.stage === '6' && final.stage === stage && final.exactRefundChecked);
       const live = await call('cheapAsyncPublic', operationId);
       assert(String(live[0]) === stage && live[1] === final.context && String(live[2]) === document.deadline);
-      const [raw] = await call('principalReceipt', operationId);
-      const amounts = Object.fromEntries(['maximumInput','actualInput','refund','grossOutput','fee','netOutput']
-        .map(field => [field, decrypt(raw[field].userCiphertext)]));
-      amounts.filled = api.decryptPrivateBoolOutput(privacy, raw.filled.userCiphertext);
+      const amounts = privateAmounts((await call('principalReceipt', operationId))[0]);
       assert(amounts.maximumInput === 300n && amounts.filled === final.filled && amounts.filled === (phase === 'terminal'));
       if (phase === 'terminal') {
         assert(amounts.actualInput === 300n && amounts.netOutput >= 295n);
@@ -170,7 +194,7 @@ async function main() {
     assert.equal((await rpc('eth_getBlockByNumber', [head.number, false])).hash, head.hash);
     console.log(JSON.stringify({releaseSha256: marker.releaseSha256, markerSha, graph: candidate.graph, core,
       appVerifierSha256, sourceSha256, currentBlock: {number: String(BigInt(head.number)), hash: head.hash},
-      syntheticRefundBaseUnits: '300', results, reads, readOnly: true, browserWalletVerified: false, releaseAdmission: false}, null, 2));
+      syntheticRefundBaseUnits: '300', fast, results, reads, readOnly: true, browserWalletVerified: false, releaseAdmission: false}, null, 2));
   } finally { provider.destroy(); }
 }
 
