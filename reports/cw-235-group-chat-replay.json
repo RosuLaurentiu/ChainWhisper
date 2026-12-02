@@ -1,0 +1,40 @@
+{
+  "schema": "CW235_APP_GROUP_CHAT_READBACK_V1",
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "nativeSha256": "490779df2ba326c5fa79ec4a1201293b02edcc412dbb75cc146eccedd7acbedd",
+  "appBundleSha256": "2c1110581e7874ca62979b997594bc502e25a1104f665904a3d0695475ef4633",
+  "chainId": "7082400",
+  "contract": "0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971",
+  "runtimeBytecodeHash": "0x604054436dfafde5ea63a8c440ffeee48340c4261ea84c083517eac5089e5ebc",
+  "groupId": "1",
+  "canonicalReadback": {
+    "number": "10923015",
+    "hash": "0x2ec9e20e22b838e765998ba7b070f9de21c4e6080d2c8a5ebd43d9082cfc503b"
+  },
+  "receipts": {
+    "invite": "0xb5854ae51f371b79d58674f02087b6e5e0265263e094cfd4a6a302947e2e2750",
+    "beforeJoin": "0xd4d85f766b649c94c1c18e67f45f81392ea500c5dd34e2a644e3af1d6c797610",
+    "accepted": "0x720012807212a62fe09010a45a3a2d61bb5ae3c1d1c3b4257ab7783bbe3076c9",
+    "synced": "0x81099963c88e74e68f60a512910425f4e614bf6b657282a0a22b797f95fb81e8",
+    "afterJoin": "0x09a31a7ba5243d52c5cddf0a3380e9936f9d80fdf21d28a4c059fdcc658cff34"
+  },
+  "membershipAndMessageAnchorAfterReopen": {
+    "member": "0xddbfe89f9decad1b99406be4af8bb613065144be",
+    "currentEpoch": "2",
+    "memberCount": "2",
+    "firstReadableMessageId": "2",
+    "invitePending": false,
+    "priorMessageIdExcluded": "1",
+    "priorMessageEpoch": "1",
+    "postJoinMessageId": "2",
+    "postJoinMessageEpoch": "2",
+    "postJoinMessageBlock": "10914756",
+    "postJoinMessageBlockHash": "0x87d405acbb6b18384bf6a80307e6e5256e1996487ba0e980401c587dae4786fc"
+  },
+  "preJoinMessageCountedWithoutPrivacyKey": true,
+  "publicReads": 84,
+  "connectedWallet": false,
+  "messageDecryption": false,
+  "transactionsSent": 0
+}
