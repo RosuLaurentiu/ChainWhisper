@@ -1,0 +1,120 @@
+{
+  "schema": "CW235_BUILD13_C1_CONTINUATION_REPLAY_V1",
+  "status": "RESTART_HELD",
+  "chainId": 7082400,
+  "operator": "0xddbfe89f9decad1b99406be4af8bb613065144be",
+  "terminalRunSha256": "41119ea5444024c91d20754164b7f4880b145295df1315e709834fdec7f78081",
+  "originalStandingApprovalSha256": "cbb8934c0b60adfaa4c7273996e8e001ed8f33896c8c0209b65146f3dd728822",
+  "originalStandingInitialNonce": "1866",
+  "installedPlanner": {
+    "parentCount": 819,
+    "parent": {
+      "bundleHash": "79294c81f8b3f1ec869cc59a3acd0c8982ec0057fdad0a85d47b4cd125a03b73",
+      "manifestHash": "da406c0774e3fb0ad131f3c91bf8187c11cd0b417e841124cd67e306ee131c9d",
+      "journalSha256": "68a616435ec89e452bf1abe1ef7dd1cff6ed659e4f67eec1b2666a9ea860e60d",
+      "journalTail": "de0fc435dd977885824e7604e1be5f526da457dd8f46c04f6f26c2b302904733",
+      "cursorSha256": "87a6438cc3099cad939aab3c99319910b84c2e44d8385f897fd90a2f7e81bfb7",
+      "nonce": "2347"
+    },
+    "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "window": 820,
+    "expectedOperatorNonce": "2347",
+    "priorActualFeesWei": "909157625850000000",
+    "cumulativeCommitmentWei": "265024000000000000000",
+    "rejectsChangedInitialNonce": true,
+    "rejectsChangedParentDigest": true,
+    "refusedAtBoundary": false,
+    "nextCursorBlock": 10914623,
+    "sign": false,
+    "send": false,
+    "requiresFreshAdmission": true,
+    "source": {
+      "planner": "036cf8684f9dbb0372bb68097be19430060dc89c41676b83ad7fec41eec0e3b6",
+      "disk": "fffc499b568f9b8a9a05df4fa104f93044fc433a5073216dac65d1753e9f61fe",
+      "bundle": "a839660fa891efac0f71297b7bdab64f5b6876c66ef91d679cbd5d3e78ab35a0"
+    },
+    "at": "2026-12-02T04:47:12.190Z"
+  },
+  "confirmedGap": {
+    "block": 10917547,
+    "blockHash": "0x29827158a40d8b8d2b75b12fa1ef4025de987ff12cff2b5eef95912c21110f65",
+    "expectedBefore": 2347,
+    "confirmedNext": 2353,
+    "pendingNext": 2353,
+    "receipts": [
+      {
+        "nonce": 2347,
+        "hash": "0x1b15ac4d8aba71550ab4e5d5b778626808f81299ec2439a3eca38b5e8d2b64c5",
+        "block": 10914631,
+        "blockHash": "0x7ebeb6efe34f65cbd04b6375038ab96f559da5ca0f05d2ba5a86e4a2457799e1",
+        "to": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+        "selector": "0x28f756f7",
+        "status": 1,
+        "step": "accept",
+        "evidence": "ChainWhisper Contracts V2/validation/reports/cw-235-direct-chat-request-result.json"
+      },
+      {
+        "nonce": 2348,
+        "hash": "0x720012807212a62fe09010a45a3a2d61bb5ae3c1d1c3b4257ab7783bbe3076c9",
+        "block": 10914754,
+        "blockHash": "0xb7358d8399e30c17e01333b64cdf746211a479570ba771f95478139cd492c440",
+        "to": "0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971",
+        "selector": "0x4afca1ef",
+        "status": 1,
+        "step": "accept",
+        "evidence": "ChainWhisper Contracts V2/validation/reports/cw-235-group-chat-result.json"
+      },
+      {
+        "nonce": 2349,
+        "hash": "0x68da06406109f61ff45923cedca9f36d1366ea734692f74f63bda5675ed4ef84",
+        "block": 10914932,
+        "blockHash": "0x7fa4ac8feb3e0f6ad8374e2f023faf5c62e8db9a8544a275c8e10079f742d763",
+        "to": "0xe595f63789d1d31b4b7c0bee69062daf5be81ac8",
+        "selector": "0x8e532c44",
+        "status": 1,
+        "step": "filler-allowance",
+        "evidence": "ChainWhisper Contracts V2/validation/reports/cw-235-private-link-result.json"
+      },
+      {
+        "nonce": 2350,
+        "hash": "0xc6316323b38b9a93d1632564ca5c0523bf86668db40f838bae57ef68b44a8954",
+        "block": 10914933,
+        "blockHash": "0xa236e2d52da3ec884bf7f3fb78677e0ced29fece076cc6904ca51959cd382274",
+        "to": "0x020f40dd10cf7c8d879ed79607b01da7808c2533",
+        "selector": "0x97758e97",
+        "status": 1,
+        "step": "fill-link",
+        "evidence": "ChainWhisper Contracts V2/validation/reports/cw-235-private-link-result.json"
+      },
+      {
+        "nonce": 2351,
+        "hash": "0x215a11e86818a5cdc0730e9370dae65c56df16782a30ade959b6060bb1d8a50a",
+        "block": 10915016,
+        "blockHash": "0xd9a9cd478a2a2ffa1cf156d48387ecb54cfd68da5aa073b99bd8bc9a21c4947a",
+        "to": "0xe595f63789d1d31b4b7c0bee69062daf5be81ac8",
+        "selector": "0x8e532c44",
+        "status": 1,
+        "step": "counter-allowance",
+        "evidence": "ChainWhisper Contracts V2/validation/reports/cw-235-private-direct-result.json"
+      },
+      {
+        "nonce": 2352,
+        "hash": "0xafb4abbe83704e28d68c5b3e930805490cae796489c83bbbbd77f4820656fad1",
+        "block": 10915017,
+        "blockHash": "0x50b0c7095f5f734887683b4e4fae2ee3b3da2c053ca6138adb75bde1805e86aa",
+        "to": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+        "selector": "0x79e50825",
+        "status": 1,
+        "step": "create-counter",
+        "evidence": "ChainWhisper Contracts V2/validation/reports/cw-235-private-direct-result.json"
+      }
+    ],
+    "actorReserveFloorWei": "333200000000000000"
+  },
+  "restartConstraints": [
+    "Preserve the original standing approval, its initial nonce, and all 819 predecessor windows. Keep the last parent at its verified C1 nonce.",
+    "Require an approved continuation bound to the exact six canonical receipts and parent journal. Account for the six candidate receipts separately from service fees and reject any additional nonce difference.",
+    "Recheck the journal identity, fee totals, exclusive sender, canonical and pending nonces, runtime pins and reserve before any start. An ordinary restart and the previous manual restart tooling both reject the nonce gap."
+  ],
+  "authorizesStart": false
+}
