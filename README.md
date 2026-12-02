@@ -45,8 +45,18 @@ node scripts/prepare-pages-static-site.cjs --build .tmp/cw235-desktop `
 The rehearsal checks the combined DEX, P2P and Chat identity and the archived
 Build 13 manifest. It verifies and retains immutable files used by open tabs.
 The output keeps the candidate HTML and has a local rehearsal manifest. The
-normal Pages workflow still rejects the desktop build. Connected acceptance
-and publication approval remain required.
+command also prints `buildSha256`. This digest covers each file in the exact App
+build, including its combined contract marker.
+
+For the approved switch, set `CW235_BUILD_SHA256` to that accepted build digest
+and `VITE_LOW_RPC_TRIAL` to its DEX graph in the main Pages workflow. The
+workflow builds all three components together and rejects a different file.
+It checks the hosted Build 13 manifest and retains the verified assets still
+used by open tabs. A rerun accepts the same combined release and preserves
+those assets. The hosted `BUILD_MANIFEST.json` records both the build digest
+and the combined contract release digest. An empty build digest keeps the
+current Pages selection. Connected acceptance and publication approval remain
+required.
 
 
 ### Check Build 13 P2P exits

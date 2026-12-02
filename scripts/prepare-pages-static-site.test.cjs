@@ -35,6 +35,7 @@ function hosted(files,{served=files,status=()=>null}={}) {
 test('a hosted site supplies previous lazy assets with the same checks',async t=>{const f=fixture(t),site=hosted({'assets/old-abcdefgh.js':'old lazy','index.html':'old index','deployments/current.json':'old config'});
  const source=await httpSource('https://site.example/',site.options),result=prepareStaticSite({...f,previous:[source]});
  assert.equal(fs.readFileSync(path.join(f.output,'assets/old-abcdefgh.js'),'utf8'),'old lazy');assert.equal(result.retained.length,1);assert(!fs.existsSync(path.join(f.output,'deployments/current.json')));
+ assert.equal(source.manifestSha256,sha(JSON.stringify(site.manifest)));
  assert.deepEqual(site.calls.map(call=>call.name),['BUILD_MANIFEST.json','assets/old-abcdefgh.js']);assert.match(site.calls[0].search,/^\?v=\d+$/);assert.equal(site.calls[1].search,'');
  assert(site.calls.every(call=>call.options.redirect==='error'));});
 test('a hosted site without a manifest or with a missing file fails closed',async t=>{const f=fixture(t);
@@ -120,4 +121,48 @@ test('a predecessor cannot supply a missing current entry asset', t => {
   assert.throws(() => prepareStaticSite({ ...f, previous: [prior({ 'assets/current-12345678.js': 'old' })] }),
     /PAGES_ENTRY_ASSET/);
   assert(!fs.existsSync(f.output));
+});
+
+test('CW-235 publishes one pinned App tree and keeps the verified predecessor assets', t => {
+  const f = fixture(t);
+  fs.unlinkSync(path.join(f.build, 'DEX_BUILD_IDENTITY.json'));
+  const identity = {
+    schema: 'CW235_DESKTOP_CANDIDATE_V1', network: 'cotiTestnet', releaseAdmission: false,
+    dex: { graph }, p2p: { release: 'book' }, chat: { release: 'chat' },
+  };
+  const releaseSha256 = sha(JSON.stringify(identity));
+  const filename = path.join(f.build, 'CW235_BUILD_IDENTITY.json');
+  fs.writeFileSync(filename, JSON.stringify({ releaseSha256, ...identity }));
+  const builtFiles = Object.fromEntries(['CW235_BUILD_IDENTITY.json', 'assets/current-12345678.js', 'index.html']
+    .map(name => [name, sha(fs.readFileSync(path.join(f.build, name)))]));
+  const cw235BuildSha256 = sha(JSON.stringify(builtFiles));
+  const build13 = prior({ 'assets/build13-FK65hrqw.js': 'old', 'index.html': 'old index',
+    'release.json': 'old release', 'DEX_BUILD_IDENTITY.json': 'old identity' },
+  '5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239');
+  const release = { ...f, cw235BuildSha256, previous: [build13] };
+  assert.throws(() => prepareStaticSite(release), /PAGES_CW235_PREDECESSOR/);
+  build13.manifestSha256 = '62412e4b563a8435015e129a92885eaaacab2d13a0894a4332f26329de584956';
+
+  assert.throws(() => prepareStaticSite({ ...release, cw235BuildSha256: 'f'.repeat(64) }), /PAGES_CW235_BUILD_HASH/);
+  assert.throws(() => prepareStaticSite({ ...release, rehearsalReleaseSha256: releaseSha256 }), /PAGES_CW235_MODE/);
+  const asset = path.join(f.build, 'assets/current-12345678.js');
+  fs.writeFileSync(asset, 'untested JavaScript');
+  assert.throws(() => prepareStaticSite(release), /PAGES_CW235_BUILD_HASH/);
+  fs.writeFileSync(asset, 'current');
+  fs.writeFileSync(filename, JSON.stringify({ releaseSha256, ...identity, p2p: undefined }));
+  assert.throws(() => prepareStaticSite(release), /PAGES_CW235_IDENTITY/);
+  assert(!fs.existsSync(f.output));
+  fs.writeFileSync(filename, JSON.stringify({ releaseSha256, ...identity }));
+
+  const { manifest } = prepareStaticSite(release);
+  assert.equal(manifest.schema, 'CHECKED_BETA_APP_STATIC_TREE_V1');
+  assert.equal(manifest.buildSha256, cw235BuildSha256);
+  assert.equal(manifest.releaseSha256, releaseSha256);
+  assert.equal(manifest.build13ManifestSha256, build13.manifestSha256);
+  assert.deepEqual(manifest.files, { ...builtFiles, 'assets/build13-FK65hrqw.js': sha('old') });
+  const rerun = { ...release, output: path.join(f.root, 'rerun'),
+    previous: [{ manifest, read: name => fs.readFileSync(path.join(f.output, name)) }] };
+  assert.throws(() => prepareStaticSite({ ...rerun, previous: [{ manifest: { ...manifest, buildSha256: 'f'.repeat(64) } }] }),
+    /PAGES_CW235_PREDECESSOR/);
+  assert.deepEqual(prepareStaticSite(rerun).manifest, manifest);
 });

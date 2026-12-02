@@ -5,13 +5,17 @@ import { currentDexAppPair, resolveCurrentDexAppCandidate } from './currentDexAp
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE, rejectUnprovenNativeAdmission } from './dexV2Deployment';
 import { currentLimitOwnerNativeAdmission } from './currentDexLimit';
 import { assertCurrentD06AppAuthority } from './currentDexC1SwapPolicy';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
 
 describe('main App DEX scope', () => {
   it('pins the public Testnet build and its deploy check to the selected current graph', () => {
-    const graph = selectCurrentDexCandidate(undefined).graph;
     const workflow = readFileSync(new URL('../../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
+    const fingerprint = workflow.match(/^ {6}CW235_BUILD_SHA256: '([0-9a-f]{64}|)'\r?$/m)?.[1];
+    expect(fingerprint).toBeDefined();
+    const graph = fingerprint ? CW235_DESKTOP_RELEASE.dex.graph : selectCurrentDexCandidate(undefined).graph;
     expect(workflow.split(/\r?\n/)).toContain(`      VITE_LOW_RPC_TRIAL: '${graph}'`);
     expect(workflow).toContain('run: npm run build:pages');
+    expect(workflow).toContain('--cw235-build-sha256 "$CW235_BUILD_SHA256"');
     expect(workflow).toContain('--graph "$VITE_LOW_RPC_TRIAL" ');
   });
   it('allows the exact shared-history Testnet scope while App swap signing remains held', () => {
