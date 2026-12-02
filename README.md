@@ -716,6 +716,15 @@ Chat session. Once the original confirmation window has closed and pending work
 has been checked, remove only the `predecessor` object. Keep the top-level
 `direct` and `group` settings so the admission check stays active.
 
+The CW-235 Testnet upload and confirmation functions already support both
+deployments. Use the reviewed function versions and the applied
+`20261202062054_chat_image_upload_contract_scope` migration for that switch.
+For rollback, restore the original deployment settings with the same
+confirmation function and migration. A pending upload with a stored contract
+address still confirms against that address until its existing deadline.
+The [cutover replay](reports/cw-235-chat-image-cutover-replay.ts) checks both
+Direct and Group confirmations with canonical Testnet receipts.
+
 Deployment outline:
 
 1. Generate the three independent Edge secrets above, configure the exact chain and Direct/Group Chat V2 addresses, and add the cleanup secret's duplicate Vault entry.

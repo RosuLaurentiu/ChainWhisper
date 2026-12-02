@@ -64,6 +64,7 @@ for (const [name, value] of Object.entries({
   SUPABASE_URL: database, SUPABASE_SERVICE_ROLE_KEY: 'synthetic-only',
   CHAT_IMAGE_RATE_LIMIT_SECRET: 'synthetic-only-confirmation-rate-limit-secret',
   CHAT_IMAGE_CHAIN_ID_HEX: chain, COTI_RPC_URL: rpcEndpoint,
+  DIRECT_CHAT_V2_ADDRESS: old.direct, GROUP_CHAT_V2_ADDRESS: old.group,
 })) Deno.env.set(name, value);
 const head = await readRpc<{ hash: string; number: string }>('eth_getBlockByNumber', ['latest', false]);
 assert(/^0x[0-9a-f]{64}$/.test(head.hash) && /^0x[0-9a-f]+$/.test(head.number), 'Runtime check block');
@@ -94,12 +95,14 @@ for (const fixture of fixtures) {
     { name: 'new upload rejects old receipt', contract: scope, hasPrevious: true, beforeCutoff: false, status: 400 },
   ] : [
     { name: 'current upload at cutoff', contract: contractAddress, hasPrevious: true, beforeCutoff: false, status: 200 },
+    { name: 'pinned successor upload after rollback', contract: contractAddress, hasPrevious: false, beforeCutoff: false, status: 200, rollback: true },
     { name: 'old upload rejects new receipt', contract: scope, hasPrevious: true, beforeCutoff: true, status: 400 },
   ];
   for (const scenario of scenarios) {
     const cutoff = sentAt;
     const createdAt = new Date(cutoff - Number(scenario.beforeCutoff)).toISOString();
-    Deno.env.set('CHAT_IMAGE_DEPLOYMENT', JSON.stringify({
+    if ('rollback' in scenario) Deno.env.delete('CHAT_IMAGE_DEPLOYMENT');
+    else Deno.env.set('CHAT_IMAGE_DEPLOYMENT', JSON.stringify({
       ...current,
       ...(scenario.hasPrevious ? { predecessor: { ...old, cutoverAt: new Date(cutoff).toISOString() } } : {}),
     }));
