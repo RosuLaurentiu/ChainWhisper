@@ -18,7 +18,7 @@ describe('main App DEX scope', () => {
     const scope=resolveCurrentDexAppCandidate('coti-testnet-candidate','cheap-history');
     expect(scope.key).toBe('cheap-history');expect(scope.candidate).toBe(STAGED_SHARED_HISTORY_DEX_CANDIDATE);
     for(const market of STAGED_SHARED_HISTORY_DEX_CANDIDATE.pairs){
-      const symbols=new Map(STAGED_SHARED_HISTORY_DEX_CANDIDATE.tokenMetadata.map(t=>[t.address,t.symbol]));
+      const symbols=new Map<string, string>(STAGED_SHARED_HISTORY_DEX_CANDIDATE.tokenMetadata.map(t=>[t.address,t.symbol]));
       const pair=market.tokens.map(token=>symbols.get(token)!)as[string,string];
       expect(currentDexAppPair(scope,pair)).toBe(pair);
     }

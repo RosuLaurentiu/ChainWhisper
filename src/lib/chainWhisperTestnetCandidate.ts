@@ -1,4 +1,5 @@
 import { getAddress, keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
+import { selectCw235DesktopRelease } from './cw235DesktopRelease';
 
 const DECIMAL = /^(0|[1-9][0-9]*)$/;
 const BYTES32 = /^0x[0-9a-fA-F]{64}$/;
@@ -227,8 +228,10 @@ const parseManifest = (text: string) => {
 export const parseTestnetCandidateConfig = (
   env: Readonly<Record<string, unknown>>
 ): TestnetCandidateConfig => {
+  const desktop = selectCw235DesktopRelease(env.VITE_CW235_DESKTOP, env.VITE_LOW_RPC_TRIAL);
   const enabled = env[TESTNET_CANDIDATE_ENV_KEYS.enabled];
   if (enabled === undefined || enabled === '' || enabled === 'false') {
+    if (desktop) throw new Error('CW-235 desktop requires the Testnet App configuration.');
     return Object.freeze({ status: 'inactive' });
   }
   if (enabled !== 'true') throw new Error(`${TESTNET_CANDIDATE_ENV_KEYS.enabled} must be exactly true or false.`);
@@ -236,13 +239,28 @@ export const parseTestnetCandidateConfig = (
   const finalityText = readRequiredEnv(env, TESTNET_CANDIDATE_ENV_KEYS.finalityLagBlocks);
   const finalityLagBlocks = BigInt(decimal(finalityText, 'Testnet finality lag', 4_096n));
   const resolvedRpcUrl = rpcUrl(readRequiredEnv(env, TESTNET_CANDIDATE_ENV_KEYS.rpcUrl));
+  if (desktop && env.VITE_SUPABASE_PROJECT_URL !== undefined &&
+      rpcUrl(env.VITE_SUPABASE_PROJECT_URL) !== rpcUrl(desktop.backendProjectUrl)) {
+    throw new Error('CW-235 desktop backend project differs from the release identity.');
+  }
+  const components = desktop ? Object.freeze({
+    ...manifest.components,
+    ...Object.fromEntries(Object.entries(desktop.chat).map(([key, target]) => [key, Object.freeze({ ...target, key })])),
+    ...Object.fromEntries(([
+      ['standardOtcV2', 'standard-v2'], ['privateOtcV2', 'private-v2'], ['directOtcV2', 'direct-v2']
+    ] as const).map(([key, protocol]) => {
+      const component = desktop.p2p.components.find(item => 'protocol' in item && item.protocol === protocol);
+      if (!component) throw new Error('CW-235 desktop P2P component is missing.');
+      return [key, Object.freeze({ ...component, key })];
+    }))
+  }) : manifest.components;
   return Object.freeze({
     status: 'active',
     manifestHash: manifest.manifestHash,
     chainId: COTI_TESTNET_CHAIN_ID,
     owner: manifest.owner,
     attestationBlock: manifest.attestationBlock,
-    components: manifest.components,
+    components,
     finalityLagBlocks,
     rpcUrl: resolvedRpcUrl,
     fingerprint: [
@@ -251,7 +269,8 @@ export const parseTestnetCandidateConfig = (
       manifest.attestationBlock.number,
       manifest.attestationBlock.hash,
       finalityLagBlocks.toString(),
-      resolvedRpcUrl
+      resolvedRpcUrl,
+      ...(desktop ? [desktop.dex.graph, desktop.componentDeploymentSha256] : [])
     ].join(':')
   });
 };

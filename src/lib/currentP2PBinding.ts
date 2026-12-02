@@ -1,4 +1,5 @@
-import binding from './currentP2PBinding.json';
+import build13 from './currentP2PBinding.json';
+import { selectCw235DesktopRelease } from './cw235DesktopRelease';
 import type { TradeHistoryV2ManifestInput } from './tradeHistoryV2Chain';
 
 type PublicDirectBinding = Readonly<{
@@ -66,8 +67,17 @@ type P2PRepairQualification = Readonly<{
 type RetainedP2PFinancialGraph = Readonly<{ previousBindingSha256: string; proofSha256: string;
   deployments: readonly (TradeHistoryV2ManifestInput<CurrentP2PProtocol> & { protocol: CurrentP2PProtocol; chainId: string;
     contractAddress: string; runtimeBytecodeHash: string; deploymentBlock: string })[] }>;
-// Optional proof/activation fields stay absent until the separate native and owner decisions.
-const publicDirectBinding: PublicDirectBinding = binding;
+const desktop = selectCw235DesktopRelease(import.meta.env.VITE_CW235_DESKTOP, import.meta.env.VITE_LOW_RPC_TRIAL);
+const binding = desktop ? {
+  ...desktop.p2p,
+  retainedBooks: [...build13.retainedBooks, ...build13.components.filter(item => item.protocol === 'private-v2')
+    .map(item => ({ contractAddress: item.address, runtimeBytecodeHash: item.runtimeBytecodeHash, deploymentBlock: item.deploymentBlock }))],
+  retainedLinks: [...build13.retainedLinks, ...build13.components.filter(item => item.protocol === 'link-v2')
+    .map(item => ({ contractAddress: item.address, runtimeBytecodeHash: item.runtimeBytecodeHash, deploymentBlock: item.deploymentBlock }))],
+  retainedFinancialGraphs: build13.retainedFinancialGraphs
+} : build13;
+// Only the selected deployment supplies proof and admission. Older scopes retain their original identities.
+const publicDirectBinding: PublicDirectBinding = desktop ? {} : build13;
 const privateCounterBinding = binding as PrivateCounterBinding;
 const publicBookLinkBinding = binding as PublicBookLinkBinding;
 const bookBudgetBinding = binding as BookBudgetBinding;
@@ -80,7 +90,7 @@ export const CURRENT_P2P_PROTOCOLS = ['standard-v2', 'private-v2', 'direct-v2', 
 export type CurrentP2PProtocol = typeof CURRENT_P2P_PROTOCOLS[number];
 
 const deployment = <P extends CurrentP2PProtocol>(protocol: P) => {
-  const component = binding.components.find(item => item.protocol === protocol);
+  const component = binding.components.find(item => 'protocol' in item && item.protocol === protocol);
   if (!component) throw new Error('Registered P2P component is missing.');
   return Object.freeze({ protocol, chainId: binding.chainId, contractAddress: component.address,
     deploymentBlock: component.deploymentBlock, runtimeBytecodeHash: component.runtimeBytecodeHash } satisfies TradeHistoryV2ManifestInput<P>);

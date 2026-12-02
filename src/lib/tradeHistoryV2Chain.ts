@@ -6,6 +6,7 @@ import {
   type Eip1193Provider
 } from '@coti-io/coti-ethers';
 import { describeCotiRpcQueueExpiry } from './appShared/cotiRpcPacing';
+import { selectCw235DesktopRelease } from './cw235DesktopRelease';
 import { COUNTER_TRADE_V2_ABI } from './counterTradeV2Abi';
 import {
   getTradeHistoryV2EventInterface,
@@ -580,7 +581,10 @@ const normalizeManifest = <P extends TradeV2DeploymentProtocol>(manifest: TradeH
   };
 };
 
-const matchesDirectSupersededRefundRuntime = (runtime: string): boolean => {
+const desktopDirect = selectCw235DesktopRelease(import.meta.env.VITE_CW235_DESKTOP, import.meta.env.VITE_LOW_RPC_TRIAL)
+  ?.p2p.components.find(component => 'protocol' in component && component.protocol === 'direct-v2');
+const matchesDirectSupersededRefundRuntime = (runtime: string, address: string, runtimeHash: string): boolean => {
+  if (desktopDirect?.address === address && desktopDirect.runtimeBytecodeHash === runtimeHash) return true;
   if (runtime.length !== 2 + 21_816 * 2) return false;
   // CW-215 Build 2 has seven linked sites and no immutable references.
   let normalized = runtime;
@@ -653,7 +657,7 @@ export const attestTradeHistoryV2Deployments = async <P extends TradeV2Deploymen
       deploymentBlock: expected.deploymentBlock.toString(),
       runtimeBytecodeHash: expected.runtimeBytecodeHash,
       contractVersion: policy.version,
-      ...(expected.protocol === 'direct-v2' && matchesDirectSupersededRefundRuntime(runtime) ? { directSupersededRefund: true as const } : {}),
+      ...(expected.protocol === 'direct-v2' && matchesDirectSupersededRefundRuntime(runtime, expected.contractAddress, expected.runtimeBytecodeHash) ? { directSupersededRefund: true as const } : {}),
       requiredFeatures: Object.freeze([...policy.features]),
       finalityLagBlocks: finalityLagBlocks.toString(),
       attestationBlock: Object.freeze({ number: safeHead.number.toString(), hash: safeHead.hash })

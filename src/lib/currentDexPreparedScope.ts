@@ -1,9 +1,7 @@
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE, type CurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
 import { CurrentPoolProofMismatch } from './currentDexPoolProofError';
 
-type Widen<T> = T extends string ? string : T extends number ? number
-  : T extends object ? { readonly [K in keyof T]: Widen<T[K]> } : T;
-export type PreparedDexCandidate = Widen<typeof STAGED_SHARED_HISTORY_DEX_CANDIDATE>;
+export type PreparedDexCandidate = CurrentCheapDexCandidate;
 
 // Compare every own field. JSON serialization can omit fields or call toJSON.
 const exactDescriptor = (supplied: unknown, expected: unknown): boolean => {

@@ -1,0 +1,118 @@
+{
+  "kind": "CW235_COMBINED_LOCAL_APP_BUILD",
+  "network": "cotiTestnet",
+  "baseAppCommit": "ec3d2a23d42579dc222f7ba315a0ff8cbc1d765c",
+  "selectionSourceSha256": "6d0fdc3257e6c2ee973e23a956239c56d2f5536315a36aad680519ef966afcce",
+  "buildNode": "24.13.1",
+  "vite": "7.3.2",
+  "compiled": {
+    "releaseSha256": "290171e7b3babe5082fccedeb71a3fbfa4a1e4e25aa4637662ea7b60c160cca9",
+    "desktopMarkerSha256": "d7cad07743e9ecfa55d563c94918756d14c9bb69c4f223fe0a5e9c879e38d925",
+    "desktopIndexSha256": "908b663eb6bd33f77da94143ca558da25438ae5973430020ce197164e762a2cc",
+    "pagesMarkerSha256": "95a169ce70566c28439bccab22c0a1b21a54d7a84fc13adde3dd222cbf4b9cde",
+    "pagesGraph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "localPagesPackagingRejected": true,
+    "exactDexProjection": true,
+    "dexRuntimeCount": 42,
+    "p2pDeploymentCount": 5,
+    "chatDeploymentCount": 3
+  },
+  "rebuild": {
+    "files": 173,
+    "outputTreeSha256": "a525d8082ce91567465f50793ebbdd16b5520560f6e695e49390c1cdf5d39704",
+    "reproducible": true
+  },
+  "liveAppReaders": {
+    "releaseSha256": "290171e7b3babe5082fccedeb71a3fbfa4a1e4e25aa4637662ea7b60c160cca9",
+    "appReaderBundleSha256": "68fcc1f8d2d1ce150976617411c3f3003d60c7eeb8781e1cf7818c6b640409ee",
+    "dex": {
+      "block": "10915220",
+      "hash": "0xdd1c979615d26ec4cabd1404804a8da761fb293ec3f8af87541ec5eba496a654",
+      "markets": 6,
+      "registryRevision": "7",
+      "readyToSign": false
+    },
+    "p2p": [
+      {
+        "protocol": "standard-v2",
+        "address": "0xf2b622a482cbb62bd673fca9595ca572b3c19774",
+        "runtimeHash": "0xdcf88e113131dba9972791be98e37607ae2df780abbed4f1d690e80d74ba9857",
+        "block": {
+          "number": "10915216",
+          "hash": "0xb301ad7c842428cdc25d59e9bf24e79e5adb4baf96a5dedc0b3bcecd95fb64c6"
+        },
+        "directSupersededRefund": false
+      },
+      {
+        "protocol": "private-v2",
+        "address": "0x89a07fd188a86c10c15c74ffcc764b4cbac14cc3",
+        "runtimeHash": "0x1213404cffe4893adda1d9d9da5f1b6e8090b28992ed8ff15d6518d199705daa",
+        "block": {
+          "number": "10915216",
+          "hash": "0xb301ad7c842428cdc25d59e9bf24e79e5adb4baf96a5dedc0b3bcecd95fb64c6"
+        },
+        "directSupersededRefund": false
+      },
+      {
+        "protocol": "direct-v2",
+        "address": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+        "runtimeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+        "block": {
+          "number": "10915216",
+          "hash": "0xb301ad7c842428cdc25d59e9bf24e79e5adb4baf96a5dedc0b3bcecd95fb64c6"
+        },
+        "directSupersededRefund": true
+      },
+      {
+        "protocol": "link-v2",
+        "address": "0x020f40dd10cf7c8d879ed79607b01da7808c2533",
+        "runtimeHash": "0xce9780e58558b0a4cc3b49899dbf050fdc23666398a094e226824f6ec8e909d1",
+        "block": {
+          "number": "10915216",
+          "hash": "0xb301ad7c842428cdc25d59e9bf24e79e5adb4baf96a5dedc0b3bcecd95fb64c6"
+        },
+        "directSupersededRefund": false
+      },
+      {
+        "protocol": "counter-v2",
+        "address": "0x14c2026392728229c3a2e367ad2f6d35584da793",
+        "runtimeHash": "0xffcc0b8307c70b2aac76413d26cccf0840ddffd732f4ba36ad6de1a890e322b8",
+        "block": {
+          "number": "10915216",
+          "hash": "0xb301ad7c842428cdc25d59e9bf24e79e5adb4baf96a5dedc0b3bcecd95fb64c6"
+        },
+        "directSupersededRefund": false
+      }
+    ],
+    "chat": {
+      "contractAddress": "0xb5A6eaC3834D3Eb8bb54E1554c8b3C0BC3F0A40D",
+      "block": {
+        "number": "10915216",
+        "hash": "0xb301ad7c842428cdc25d59e9bf24e79e5adb4baf96a5dedc0b3bcecd95fb64c6"
+      },
+      "reactionsBindExactDirectAndGroup": true
+    },
+    "requests": 256,
+    "readOnly": true
+  },
+  "checks": {
+    "fullAppBuild": true,
+    "focusedAppTests": 207,
+    "finalSelectionRetest": 56,
+    "pagesPackagingTests": 17,
+    "focusedLint": true
+  },
+  "guards": {
+    "dexSuccessorSigningHold": true,
+    "unverifiedNewPublicP2PAndStandaloneCounterWritesHeld": true,
+    "build13PagesSelectionPreserved": true
+  },
+  "releaseAdmission": false,
+  "remaining": [
+    "Connected desktop wallet journeys",
+    "Successor worker operation and restart reconciliation",
+    "Chat attachment backend confirmation",
+    "Predecessor pending transactions and funded exits",
+    "Release audit and operating and publication approvals"
+  ]
+}

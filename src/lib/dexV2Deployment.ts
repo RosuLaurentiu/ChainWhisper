@@ -1,12 +1,16 @@
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE } from './selectedCurrentDexCandidate';
 export { STAGED_SHARED_HISTORY_DEX_CANDIDATE } from './selectedCurrentDexCandidate';
-export const CW233_BUILD_2_GRAPH = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
-// Exact shared-Pool trial deployment: unsigned package 1efdd9c5..., confirmed journal of 33 rows.
-// This is a read identity only. It does not admit a transaction.
-// Staged identity only. This record does not change the active deployment or admit writes.
+import type { STAGED_BUILD13_DEX_CANDIDATE } from './currentDexBuild13Candidate';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
+
+export const CW233_BUILD_2_GRAPH = CW235_DESKTOP_RELEASE.dex.graph;
 type WidenCandidate<T> = T extends string ? string : T extends number ? number
   : T extends object ? { readonly [K in keyof T]: WidenCandidate<T[K]> } : T;
-export type CurrentCheapDexCandidate = WidenCandidate<typeof STAGED_SHARED_HISTORY_DEX_CANDIDATE>;
+type CandidateShape = WidenCandidate<typeof STAGED_BUILD13_DEX_CANDIDATE>;
+type DexRuntime = readonly [string, string, string];
+type CandidatePair = Omit<CandidateShape['pairs'][number], 'companions'> & Readonly<{ companions: readonly DexRuntime[] }>;
+export type CurrentCheapDexCandidate = Omit<CandidateShape, 'runtimes' | 'pairs' | 'primaryReviewedTokenSet' | 'additionalReviewedTokenSet'> &
+  Readonly<{ runtimes: readonly DexRuntime[]; pairs: readonly CandidatePair[] }>;
 export type CurrentCheapDexIdentity = Readonly<{ graph: string; packageSha256: string; core: string }>;
 // decision-034 (owner, 2026-11-26): the App uses one contract version, the current build 13 graph.
 export type CurrentCheapDexCandidateKey = 'cheap-history';

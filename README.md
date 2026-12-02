@@ -2,6 +2,23 @@
 
 ChainWhisper is a browser-based COTI app hub for private coordination. It combines a Home launcher, encrypted wallet chat, DEX and OTC trading, the Privacy Portal token-conversion page, and COTI Private TVL analytics in one Vite + React + TypeScript project.
 
+## CW-235 local desktop build
+
+Run this from PowerShell in the App worktree after `npm ci`. The two settings
+select the pinned DEX, P2P and Chat deployments together.
+
+```powershell
+$env:VITE_CW235_DESKTOP = 'cw-235'
+$env:VITE_LOW_RPC_TRIAL = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5'
+try { npm run build:pages -- --outDir .tmp/cw235-desktop }
+finally { Remove-Item Env:VITE_CW235_DESKTOP, Env:VITE_LOW_RPC_TRIAL }
+```
+
+Serve `.tmp/cw235-desktop` on a local address and check
+`CW235_BUILD_IDENTITY.json` before connecting a test wallet. The desktop output
+has no Pages deployment marker. The selected DEX keeps its existing phase-level
+signing holds. Worker and attachment confirmation acceptance are separate gates.
+
 ## Hosted Testnet build
 
 The `main` branch deploys the current Testnet App to https://chainwhisper.app/.

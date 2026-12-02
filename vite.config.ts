@@ -1,21 +1,37 @@
+import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { selectCurrentDexCandidate } from './src/lib/selectCurrentDexCandidate';
+import { selectCw235DesktopRelease } from './src/lib/cw235DesktopRelease';
+import { parseTestnetCandidateConfig } from './src/lib/chainWhisperTestnetCandidate';
 
 export default defineConfig(({ mode }) => {
   let graph: string;
+  let desktop: ReturnType<typeof selectCw235DesktopRelease>;
   const dexBuildIdentity: Plugin = {
     name: 'current-dex-build-identity',
     apply: 'build',
     configResolved(config) {
-      if (mode !== 'coti-testnet-candidate') return;
+      const desktopOption = config.env.VITE_CW235_DESKTOP;
+      if (mode !== 'coti-testnet-candidate') {
+        if (desktopOption !== undefined) throw new Error('CW-235 desktop requires the Testnet build mode.');
+        return;
+      }
       const requestedGraph = config.env.VITE_LOW_RPC_TRIAL;
       if (!/^[0-9a-f]{64}$/.test(requestedGraph ?? ''))
         throw new Error('Testnet build requires an explicit current DEX graph.');
-      graph = selectCurrentDexCandidate(requestedGraph).graph;
+      desktop = selectCw235DesktopRelease(desktopOption, requestedGraph);
+      if (desktop) parseTestnetCandidateConfig(config.env);
+      graph = selectCurrentDexCandidate(requestedGraph, desktopOption).graph;
     },
     generateBundle() {
+      if (desktop) {
+        const releaseSha256 = createHash('sha256').update(JSON.stringify(desktop)).digest('hex');
+        this.emitFile({ type: 'asset', fileName: 'CW235_BUILD_IDENTITY.json',
+          source: JSON.stringify({ releaseSha256, ...desktop }) + '\n' });
+        return;
+      }
       if (mode === 'coti-testnet-candidate') this.emitFile({ type: 'asset', fileName: 'DEX_BUILD_IDENTITY.json',
         source: JSON.stringify({ schema: 'CURRENT_DEX_BUILD_V1', graph }) + '\n' });
     }

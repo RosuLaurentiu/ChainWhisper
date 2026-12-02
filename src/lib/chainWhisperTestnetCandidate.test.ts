@@ -1,5 +1,5 @@
 import { getAddress, keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   parseTestnetCandidateConfig,
   resolveTestnetCandidateConfig,
@@ -108,6 +108,52 @@ describe('chainWhisperTestnetCandidate', () => {
       status: 'invalid',
       error: 'ChainWhisper testnet candidate configuration is invalid.'
     });
+  });
+
+  it('switches all three components together only for the explicit CW-235 desktop identity', async () => {
+    const { CW235_DESKTOP_RELEASE: release } = await import('./cw235DesktopRelease');
+    const { STAGED_BUILD13_DEX_CANDIDATE: build13 } = await import('./currentDexBuild13Candidate');
+    const local = { ...env(), VITE_CW235_DESKTOP: 'cw-235', VITE_LOW_RPC_TRIAL: release.dex.graph };
+    expect(() => parseTestnetCandidateConfig({ ...local, VITE_LOW_RPC_TRIAL: build13.graph })).toThrow(/desktop release selection/);
+    expect(() => parseTestnetCandidateConfig({ ...local, VITE_SUPABASE_PROJECT_URL: 'https://other.invalid' })).toThrow(/backend project/);
+    expect(() => parseTestnetCandidateConfig({ VITE_CW235_DESKTOP: 'cw-235', VITE_LOW_RPC_TRIAL: release.dex.graph }))
+      .toThrow(/Testnet App configuration/);
+
+    vi.resetModules();
+    for (const [key, value] of Object.entries(local)) vi.stubEnv(key, value);
+    try {
+      const [dex, p2p, catalog, direct, group, reactions, swap] = await Promise.all([
+        import('./selectedCurrentDexCandidate'), import('./currentP2PBinding'), import('./otcV2DeploymentCatalog'),
+        import('./directChatV2Deployment'), import('./groupChatV2Deployment'), import('./chatReactionsV1Deployment'),
+        import('./currentDexC1SwapPolicy')
+      ]);
+      expect(dex.STAGED_SHARED_HISTORY_DEX_CANDIDATE).toEqual(release.dex);
+      expect(() => dex.selectCurrentDexCandidate(release.dex.graph)).toThrow(/Unknown current DEX target/);
+      expect(() => swap.assertCurrentD06AppAuthority(release.dex.graph)).toThrow(/submission admission is absent/);
+      expect(p2p.CURRENT_P2P_BINDING.registeredTokens).toEqual(release.p2p.registeredTokens);
+      for (const component of release.p2p.components) {
+        if (!('protocol' in component)) continue;
+        expect(p2p.CURRENT_P2P_BINDING.deployments[component.protocol]).toMatchObject({
+          contractAddress: component.address, runtimeBytecodeHash: component.runtimeBytecodeHash
+        });
+      }
+      expect(catalog.OTC_V2_DEPLOYMENT_CATALOG).toMatchObject({ status: 'active', preparedP2p: {
+        linkAdmitted: true, privateCounterAdmitted: false, publicBookLinkAdmitted: false,
+        directAdmission: { mode: 'private-forward', privateCounter: true, publicForward: false }
+      } });
+      expect(direct.DIRECT_CHAT_V2_DEPLOYMENT_CONFIG).toMatchObject({ status: 'active',
+        manifest: { contractAddress: release.chat.directChatV2.address } });
+      expect(group.GROUP_CHAT_V2_DEPLOYMENT_CONFIG).toMatchObject({ status: 'active',
+        manifest: { contractAddress: release.chat.groupChatV2.address } });
+      expect(reactions.CHAT_REACTIONS_V1_DEPLOYMENT_CONFIG).toMatchObject({ status: 'active', manifest: {
+        contractAddress: release.chat.chatReactionsV1.address,
+        directChatV2: { contractAddress: release.chat.directChatV2.address },
+        groupChatV2: { contractAddress: release.chat.groupChatV2.address }
+      } });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it('derives the V2 suite with the approved current Direct selection', () => {
