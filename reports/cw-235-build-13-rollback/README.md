@@ -36,7 +36,30 @@ configuration, and chain assets require separate verification. The original
 Book exit remains a cutover gate.
 
 
-The [local browser rehearsal](../cw-235-predecessor-recovery/browser-rollback-continuity.json)
+The [local browser rehearsal](../cw-235-predecessor-recovery/browser-current-rollback-continuity.json)
 restored Build 13 at the same origin and then reopened the candidate. Both
-releases kept their pending DEX and P2P records. The candidate entry asset
+releases kept their pending DEX and P2P records, including a Direct refund. The candidate entry asset
 remained available during the restore. The rehearsal used synthetic records.
+
+## Exact rollback package rehearsal
+
+The rollback package keeps every verified Build 13 file and restores its
+original release marker, entry and manifest. The same package adds the 55
+immutable replacement assets that open tabs can still request. Each of those
+assets has a separate SHA-256 entry in the [package evidence](rollback-package-reinstall.json).
+The replacement App can be reinstalled from this rollback package. The normal
+strict Pages preparation reproduced all 5,750 files in its manifest.
+
+1. Extract the verified Build 13 Pages archive into a new local directory.
+   Use that directory as `build` and the archived graph as `graph` in
+   `prepareStaticSite` from `scripts/prepare-pages-static-site.cjs`. Set
+   `previous` to the verified replacement Pages manifest and a reader for its
+   local immutable assets. Use a new directory as `output`.
+2. Verify each archived file in the output and each added asset against its
+   recorded SHA-256. Keep the archived `BUILD_MANIFEST.json` byte for byte
+   inside the output. The strict reinstall uses this manifest to admit
+   Build 13 as the predecessor. Keep the added asset inventory with the
+   release evidence.
+3. Before any authorized restore, check that the active replacement still
+   matches the reviewed evidence. During and after the restore, preserve both
+   releases' pending records and follow the worker and backend checks above.
