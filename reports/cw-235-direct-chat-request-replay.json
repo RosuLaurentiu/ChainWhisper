@@ -1,0 +1,31 @@
+{
+  "schema": "CW235_APP_DIRECT_CHAT_REQUEST_READBACK_V1",
+  "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "nativeSha256": "7e11d5d89d65238fff25e799ad93173189e3a5c2f78855b2d27619c2dea654fd",
+  "appBundleSha256": "dad3877e6a77f2628d02d8d75305650aee806868606f9509a3313bf92de08ff1",
+  "chainId": "7082400",
+  "contract": "0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650",
+  "runtimeBytecodeHash": "0xb77dcb0e730d79ce3d1a7687d590e5ef6404aebac2fb138cea892ca4bbeb82d2",
+  "canonicalReadback": {
+    "number": "10922899",
+    "hash": "0xa4800c1645b45fcaead7a01d96e5d3492185da6d553db7947ab24e55354f5771"
+  },
+  "requestReceipt": "0x61ebb506762eedaaf1d2019b977deb4eb01ac4ba66fe694f00b9ac78dfabd2cb",
+  "messageReceipt": "0x8f72f01341bfe3a93a51ea1c6f5f9bb11666de7e2fb3c4058626c222e88489cc",
+  "acceptanceReceipt": "0x1b15ac4d8aba71550ab4e5d5b778626808f81299ec2439a3eca38b5e8d2b64c5",
+  "originallyPendingFromArchivedNativeRead": true,
+  "acceptedRequestExcluded": true,
+  "conversationAfterReopen": {
+    "conversationId": "0x8c262d09e90d22b41d21b5a1531ef9464c5a144015908fa9db7543e5a57f09ff",
+    "peer": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+    "messageCount": "2",
+    "messageId": "1",
+    "messageBlock": "10914630"
+  },
+  "canonicalMessageMetadataRecovered": true,
+  "publicReads": 66,
+  "connectedWallet": false,
+  "messageDecryption": false,
+  "transactionsSent": 0
+}
