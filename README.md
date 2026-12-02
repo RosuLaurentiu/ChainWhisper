@@ -19,6 +19,12 @@ Serve `.tmp/cw235-desktop` on a local address and check
 has no Pages deployment marker. The selected DEX keeps its existing phase-level
 signing holds. Worker and attachment confirmation acceptance are separate gates.
 
+The dedicated Testnet attachment backend accepts an explicit CW-235 contract
+from the established engineering wallets during desktop qualification. Normal
+Build 13 uploads use their existing scope. The upload row keeps the admitting
+contract for confirmation after cutover. Apply the attachment contract-scope
+migration before deploying confirmation, then upload.
+
 ## Hosted Testnet build
 
 The `main` branch deploys the current Testnet App to https://chainwhisper.app/.

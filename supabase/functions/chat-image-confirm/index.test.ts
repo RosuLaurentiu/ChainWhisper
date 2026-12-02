@@ -273,6 +273,14 @@ Deno.test('cutover binds each pending upload to one deployment, independently fo
     { name: 'wrong event emitter on the selected deployment', kind: 'group', at: cutoverAt - 1, to: oldGroup,
       emitter: GROUP_CHAT_V2_ADDRESS, status: 400 },
     { name: 'expired predecessor row', kind: 'direct', at: cutoverAt - 31 * 60_000, to: oldDirect, status: 410 },
+    { name: 'staged successor before the switch', kind: 'direct', at: cutoverAt - 1,
+      storedContract: DIRECT_CHAT_V2_ADDRESS, to: DIRECT_CHAT_V2_ADDRESS, status: 200 },
+    { name: 'staged successor cannot confirm on the predecessor', kind: 'direct', at: cutoverAt - 1,
+      storedContract: DIRECT_CHAT_V2_ADDRESS, to: oldDirect, status: 400 },
+    { name: 'pinned predecessor survives rotation', kind: 'group', at: cutoverAt + 1,
+      storedContract: oldGroup, to: oldGroup, status: 200 },
+    { name: 'malformed pinned contract is refused', kind: 'direct', at: cutoverAt - 1,
+      storedContract: 'invalid', to: oldDirect, status: 503 },
     { name: 'invalid predecessor configuration', kind: 'group', at: cutoverAt, to: GROUP_CHAT_V2_ADDRESS,
       config: '{"cutoverAt":"invalid"}', status: 503 }
   ];
@@ -321,6 +329,8 @@ Deno.test('cutover binds each pending upload to one deployment, independently fo
         }
         if (url.includes('/rest/v1/chat_image_uploads')) {
           if (init?.method === 'PATCH') {
+            assert(new URL(url).searchParams.get('chat_contract_address') ===
+              (scenario.storedContract ? 'eq.' + scenario.storedContract : 'is.null'));
             updates++;
             return Promise.resolve(json([{ blob_id: blobId, confirmed_tx_hash: txHash }]));
           }
@@ -331,6 +341,7 @@ Deno.test('cutover binds each pending upload to one deployment, independently fo
             confirmed_tx_hash: null,
             conversation_kind: scenario.kind,
             conversation_target: group ? '7' : peer,
+            chat_contract_address: scenario.storedContract ?? null,
             created_at: new Date(scenario.at).toISOString(),
             owner_address: owner,
             protocol_version: 2

@@ -235,6 +235,7 @@ Deno.test('upload admission and the saved confirmation scope share the cutover b
       let done = false;
       let started = 0;
       let savedTime = '';
+      let savedContract = '';
       let clock = scenario.at;
       const reply = (value: unknown) => Promise.resolve(Response.json(value));
       Deno.env.set('CHAT_IMAGE_DEPLOYMENT', JSON.stringify(scenario.stable ? selected : deployed));
@@ -247,7 +248,9 @@ Deno.test('upload admission and the saved confirmation scope share the cutover b
           return reply([{ allowed: true }]);
         }
         if (url.includes('/rest/v1/chat_image_uploads') && init?.method === 'POST') {
-          savedTime = (JSON.parse(String(init.body)) as { created_at: string }).created_at;
+          const saved = JSON.parse(String(init.body)) as { created_at: string; chat_contract_address: string };
+          savedTime = saved.created_at;
+          savedContract = saved.chat_contract_address;
           return reply({});
         }
         if (url.includes('/storage/v1/object/chat-images/') && init?.method === 'POST') {
@@ -279,6 +282,7 @@ Deno.test('upload admission and the saved confirmation scope share the cutover b
         assert(response.status === scenario.status, `${response.status} ${await response.text()}`);
         if (scenario.status === 200) {
           assert(started === 1 && done && savedTime === new Date(scenario.at).toISOString());
+          assert(savedContract === (scenario.contract || oldDirect), savedContract);
         } else {
           assert(started === 0 && !done && !savedTime);
         }

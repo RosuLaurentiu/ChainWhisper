@@ -1,7 +1,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'supabase';
 import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
-import { chatImageDeploymentAt } from '../_shared/chat-image-deployment.ts';
+import { chatImageUploadDeployment } from '../_shared/chat-image-deployment.ts';
 import {
   constantTimeEqualHex,
   getChatImageAuthorizationDomain,
@@ -163,8 +163,9 @@ export const handleChatImageUploadHttpRequest = async (request: Request): Promis
     });
     const { issuedAt, expiresAt } = session;
     const admittedAt = Date.now();
-    const deployment = chatImageDeploymentAt(kind as 'direct' | 'group', admittedAt);
     const requestedContract = normalizeHeader(request, 'x-chat-image-contract').toLowerCase();
+    const deployment = chatImageUploadDeployment({ kind: kind as 'direct' | 'group', atMs: admittedAt,
+      ownerAddress, chainId: authorizationChainId, supabaseUrl: SUPABASE_URL, requestedContract });
     if ((requestedContract && requestedContract !== deployment.contractAddress) ||
         (!requestedContract && deployment.requireContract)) {
       return jsonResponse({
@@ -221,6 +222,7 @@ export const handleChatImageUploadHttpRequest = async (request: Request): Promis
       owner_address: authorization.ownerAddress,
       conversation_kind: authorization.conversationKind,
       conversation_target: authorization.conversationTarget,
+      chat_contract_address: deployment.contractAddress || null,
       // Confirm against the deployment that admitted this request, even if its body finishes after cutover.
       ...(deployment.pinTime ? { created_at: new Date(admittedAt).toISOString() } : {}),
       mime: authorization.mime,

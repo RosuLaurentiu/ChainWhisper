@@ -35,3 +35,40 @@ export const chatImageDeploymentAt = (kind: ChatKind, atMs: number) => {
     throw new ChatImageRequestError('Chat image deployment is unavailable.', 503);
   }
 };
+
+const cw235Stage = {
+  project: 'https://ousgmjyajyorywpqbdkf.supabase.co',
+  chainId: '0x6c11a0',
+  predecessor: {
+    direct: '0xe6b2933ac6407b678769a4db2834e6257a21a02f',
+    group: '0xbea25b6066e241fe6ae14fe53367da01cffdf787'
+  },
+  candidate: {
+    direct: '0x89c77de3cece1d8b9ead36fe5ed1460cf93d7650',
+    group: '0x50fc6bd0804d3e463da5a38dfc02d4709d5ae971'
+  },
+  engineeringWallets: new Set([
+    '0x8b749251cf1f712d4e39fd048c53394af03e10be',
+    '0xddbfe89f9decad1b99406be4af8bb613065144be'
+  ])
+};
+
+export const chatImageUploadDeployment = ({
+  kind, atMs, ownerAddress, chainId, supabaseUrl, requestedContract
+}: {
+  kind: ChatKind;
+  atMs: number;
+  ownerAddress: string;
+  chainId: string;
+  supabaseUrl: string;
+  requestedContract: string;
+}) => {
+  const active = chatImageDeploymentAt(kind, atMs);
+  // Only an authenticated engineering wallet can select the candidate before cutover.
+  if (supabaseUrl === cw235Stage.project && chainId === cw235Stage.chainId &&
+      cw235Stage.engineeringWallets.has(ownerAddress.toLowerCase()) &&
+      active.contractAddress === cw235Stage.predecessor[kind] && requestedContract === cw235Stage.candidate[kind]) {
+    return { contractAddress: requestedContract, requireContract: true, pinTime: true };
+  }
+  return active;
+};

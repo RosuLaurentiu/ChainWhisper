@@ -57,6 +57,7 @@ type RpcBlock = {
 
 type ImageUploadRow = {
   authorization_version: number;
+  chat_contract_address: string | null;
   confirmation_token_hash: string | null;
   confirmed_at: string | null;
   confirmed_tx_hash: string | null;
@@ -349,7 +350,7 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
     const { data: uploadRow, error: loadError } = await supabaseAdmin
       .from(CHAT_IMAGE_UPLOADS_TABLE)
       .select(
-        'authorization_version, confirmation_token_hash, confirmed_at, confirmed_tx_hash, conversation_kind, conversation_target, created_at, owner_address, protocol_version'
+        'authorization_version, chat_contract_address, confirmation_token_hash, confirmed_at, confirmed_tx_hash, conversation_kind, conversation_target, created_at, owner_address, protocol_version'
       )
       .eq('blob_id', blobId)
       .single();
@@ -383,8 +384,12 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
     ) {
       return buildErrorResponse('Pending image upload expired before confirmation.', 410);
     }
-    // The protected upload timestamp selects the deployment before checking the receipt.
-    const { contractAddress: expectedContract } = chatImageDeploymentAt(upload.conversation_kind, createdAtMs);
+    const storedContract = upload.chat_contract_address;
+    // Legacy rows retain the deployment that admitted them by upload time.
+    const expectedContract = storedContract ?? chatImageDeploymentAt(upload.conversation_kind, createdAtMs).contractAddress;
+    if (storedContract != null && (!WALLET_ADDRESS_REGEX.test(storedContract) || /^0x0{40}$/u.test(storedContract))) {
+      return buildErrorResponse('Chat image deployment is unavailable.', 503);
+    }
 
     const admission = await claimConfirmationWork(
       supabaseAdmin as unknown as WorkAdmissionClient,
@@ -417,8 +422,7 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
       );
     }
 
-    const { data: updatedRow, error: updateError } = await supabaseAdmin
-      .from(CHAT_IMAGE_UPLOADS_TABLE)
+    const update = supabaseAdmin.from(CHAT_IMAGE_UPLOADS_TABLE)
       .update({
         confirmed_at: new Date().toISOString(),
         confirmed_tx_hash: txHash
@@ -426,7 +430,11 @@ export const handleChatImageConfirmHttpRequest = async (request: Request): Promi
       .eq('blob_id', blobId)
       .eq('authorization_version', upload.authorization_version)
       .eq('confirmation_token_hash', upload.confirmation_token_hash)
-      .is('confirmed_at', null)
+      .is('confirmed_at', null);
+    const sameScope = storedContract == null
+      ? update.is('chat_contract_address', null)
+      : update.eq('chat_contract_address', storedContract);
+    const { data: updatedRow, error: updateError } = await sameScope
       .select('blob_id, confirmed_tx_hash')
       .maybeSingle();
 
