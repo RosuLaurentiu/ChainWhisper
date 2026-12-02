@@ -57,11 +57,11 @@ export const selectTerminalBalance = (
 ): TerminalBalanceSelection | null => previous?.root === next?.root && previous?.owner === next?.owner &&
   previous?.key === next?.key && previous?.runtime === next?.runtime ? previous : next;
 
-export const PendingTradeRecoveryDisclosure = ({ children }: { children: ReactNode }) => {
+export const PendingTradeRecoveryDisclosure = ({ children, label = 'Recover pending trades' }: { children: ReactNode; label?: string }) => {
   // Folding must not retire an active recovery operation after the first opening.
   const [mounted, setMounted] = useState(false);
   return <details className="p2p-fund-recovery" onToggle={event => { if (event.currentTarget.open) setMounted(true); }}>
-    <summary>Recover pending trades</summary>
+    <summary>{label}</summary>
     {mounted ? children : null}
   </details>;
 };

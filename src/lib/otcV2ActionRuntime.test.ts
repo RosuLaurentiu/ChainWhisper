@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CURRENT_P2P_BINDING } from './currentP2PBinding';
+import build13 from './currentP2PBinding.json';
 
 const mocks = vi.hoisted(() => ({
   readBalance: vi.fn(), executeBalance: vi.fn(), pendingBalance: vi.fn(), reconcileBalance: vi.fn(), recipientsBalance: vi.fn(),
@@ -923,6 +924,55 @@ describe('OTC V2 action runtime', () => {
     runtime.close(); expect(child.isCurrent()).toBe(false);
   });
 
+  it('keeps the Build 13 Book exit separate and checks the original wallet, escrow and saved request', async () => {
+    const f = rootFixture('book-admitted'), onReadRuntime = vi.fn();
+    const runtime = await createOtcV2ActionRuntimeFromCatalog({ ...f.input, onReadRuntime });
+    const old = build13.components.find(item => item.protocol === 'private-v2')!;
+    try {
+      expect(onReadRuntime.mock.calls[0][0].priorBookRecovery).toBeUndefined();
+      expect(mocks.attest).not.toHaveBeenCalled();
+      if (f.current.deployments['private-v2'].contractAddress === old.address) {
+        expect(runtime.priorBookRecovery).toBeUndefined();
+        return;
+      }
+      const recovery = runtime.priorBookRecovery!;
+      await expect(runtime.forReference!({ chainId: build13.chainId, contractAddress: old.address, orderId: '1' }))
+        .rejects.toThrow(/no admitted deployment/);
+      const view = { orderId: '1', maker: f.current.ownerAddress, offerLocked: true, status: 'expired' };
+      mocks.listBook.mockResolvedValueOnce({ orderIds: ['1', '2', '3', '4'], nextOffset: '4' });
+      mocks.readBook.mockResolvedValueOnce(view).mockResolvedValueOnce({ ...view, orderId: '2', status: 'open' })
+        .mockResolvedValueOnce({ ...view, orderId: '3', offerLocked: false })
+        .mockResolvedValueOnce({ ...view, orderId: '4', maker: '0x' + '99'.repeat(20) });
+      await expect(recovery.list()).resolves.toEqual({ orders: [
+        { orderId: '1', action: 'reclaim-expired' }, { orderId: '2', action: 'cancel' }
+      ], nextOffset: '4' });
+      const manifest = { protocol: 'private-v2', chainId: build13.chainId, contractAddress: old.address,
+        runtimeBytecodeHash: old.runtimeBytecodeHash, deploymentBlock: old.deploymentBlock };
+      expect(mocks.attest).toHaveBeenCalledExactlyOnceWith({ capability: f.current.readCapability, manifest, finalityLagBlocks: 5n });
+      expect(mocks.listBook).toHaveBeenLastCalledWith(expect.objectContaining({ deployment: manifest, scope: 'maker' }));
+      expect(mocks.executeBook).not.toHaveBeenCalled();
+
+      const action = { kind: 'reclaim-expired', orderId: '1' } as const;
+      const read = vi.fn().mockResolvedValueOnce({ active: true, records: [{ state: 'submitted' }] }).mockResolvedValue(null);
+      mocks.createBookJournal.mockImplementation(() => ({ read, close: vi.fn() }));
+      await expect(recovery.execute(action)).rejects.toThrow(/check status/i);
+      expect(mocks.executeBook).not.toHaveBeenCalled();
+      await recovery.reconcile();
+      expect(mocks.reconcileBook).toHaveBeenCalledWith(expect.objectContaining({ deployment: manifest }));
+      const unrelatedWallet = '0x' + '99'.repeat(20);
+      mocks.ownerBinding.mockReturnValueOnce({ ownerAddress: unrelatedWallet, chainId: 7082400n });
+      await expect(recovery.execute(action)).rejects.toThrow(/owner or chain changed/);
+      expect(mocks.executeBook).not.toHaveBeenCalled();
+      await expect(recovery.execute({ kind: 'budget-visibility' } as never)).rejects.toThrow(/recovery only/);
+      mocks.readBook.mockResolvedValueOnce(view);
+      await recovery.execute(action);
+      expect(mocks.executeBook).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ action, deployment: manifest }));
+      expect(mocks.createBookJournal).toHaveBeenLastCalledWith(expect.objectContaining({ deployment: manifest }));
+      expect(runtime.deployments['private-v2'].contractAddress).not.toBe(old.address);
+      runtime.close();
+      await expect(recovery.list()).rejects.toThrow(/closed/);
+    } finally { runtime.close(); }
+  });
   it('opens exact shared-Link review lazily while all Link and Counter writes remain held', async () => {
     const f = rootFixture('book-admitted');
     const runtime = await createOtcV2ActionRuntimeFromCatalog(f.input);

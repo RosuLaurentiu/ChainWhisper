@@ -3210,6 +3210,16 @@ export default function P2PTradingPage({
         </section>
       ) : null}
 
+      {route.view === 'mine' && !showStrategyRecovery && sharedWalletSession?.otcV2ActionRuntime?.priorBookRecovery ?
+        <PendingTradeRecoveryDisclosure key={`prior-book:${walletKey}:${chainId}`} label="Recover funds from Build 13">
+          <PrivateBookV2RecoveryPanel prior runtime={sharedWalletSession.otcV2ActionRuntime}
+            ownerAddress={walletAddress} privacyUnlocked={walletHasAes}
+            actionInProgress={creatingTrade || Boolean(processingTradeActionId) || Boolean(linkOwnerActionState?.wallet === walletKey && linkOwnerActionState.busy)}
+            tokenInfoByKey={customTradeTokenInfoByAddress} ensureTokenInfo={ensureOtcV2TokenInfo}
+            confirmFunding={ensureTradeFunding} runWalletFlow={runTradeWalletPromptFlow}
+            onBusyChange={busy => setLinkOwnerActionState(previous => !busy && previous?.wallet !== walletKey ? previous : { wallet: walletKey, busy })}
+            onConfirmed={() => { refreshOneOffV2Trades(); }} />
+        </PendingTradeRecoveryDisclosure> : null}
       {route.view === 'mine' && !showStrategyRecovery ? <details className="p2p-fund-recovery">
         <summary>Recover existing strategy funds</summary>
         <p>Withdraw or refund funds from earlier strategy orders. New strategy orders are disabled.</p>

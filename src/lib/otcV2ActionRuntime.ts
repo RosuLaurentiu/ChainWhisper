@@ -8,7 +8,7 @@ import {
   type DirectTradeV2TradeIdPage,
   type DirectTradeV2TradeTerms
 } from './directTradeV2Actions';
-import { assertCurrentP2PDirectActionAdmission, assertCurrentP2PBookBudgetActionAdmission, isCurrentP2PBookBudgetAdmitted,
+import { BUILD13_PRIVATE_BOOK, assertCurrentP2PDirectActionAdmission, assertCurrentP2PBookBudgetActionAdmission, isCurrentP2PBookBudgetAdmitted,
   assertCurrentP2PTradeBalanceAdmission, type CurrentP2PTradeBalanceAdmission, type TradeBalanceDisclosureProtocol,
   type CurrentP2PBookBudgetAdmission, type CurrentP2PDirectAdmission } from './currentP2PBinding';
 import {
@@ -60,7 +60,16 @@ export type LinkTradeV2CreationStatus = Readonly<{
   fill?: Readonly<{ reference: LinkTradeV2Review['reference']; maximumPayment: string }>;
   ownerAction?: Readonly<{ kind: 'cancel' | 'cleanup'; orderId?: string; offerToken: string; privatePair: boolean }>;
 }>;
+export type PriorBookExit = Readonly<{ orderId: string; action: 'cancel' | 'reclaim-expired' }>;
+type PriorBookExitAction = Readonly<{ kind: PriorBookExit['action']; orderId: string }>;
+type PriorBookRecovery = Readonly<{
+  contractAddress: string;
+  list(offset?: bigint): Promise<Readonly<{ orders: readonly PriorBookExit[]; nextOffset: string }>>;
+  execute(action: PriorBookExitAction): Promise<ConfirmedPrivateBookV2Action>;
+}> & Pick<NonNullable<OtcV2ActionRuntime['privateBook']>, 'readRecovery' | 'reconcile' | 'discardPreparation' | 'cleanupPreparation'>;
+
 export type OtcV2ActionRuntime = Readonly<{
+  priorBookRecovery?: PriorBookRecovery;
   directRefund?: Readonly<{
     ownerAddress: string;
     pending(): Promise<string | null>;
@@ -156,6 +165,7 @@ export const createOtcV2ActionRuntime = ({
   tradeBalanceAdmissions = {},
   standardAdmission = 'full',
   resolveLinkReadContext,
+  priorBookFinalityLag,
   ownerOperationQueue = { tail: Promise.resolve() },
   readOnly = false,
   onClose
@@ -171,6 +181,7 @@ export const createOtcV2ActionRuntime = ({
   tradeBalanceAdmissions?: Readonly<Partial<Record<TradeBalanceDisclosureProtocol, CurrentP2PTradeBalanceAdmission>>>;
   standardAdmission?: 'recovery' | 'forward' | 'full';
   resolveLinkReadContext?: NonNullable<OtcV2ActionRuntime['resolveLinkReadContext']>;
+  priorBookFinalityLag?: bigint;
   ownerOperationQueue?: { tail: Promise<void> };
   readOnly?: boolean;
   onClose?: () => void;
@@ -179,7 +190,7 @@ export const createOtcV2ActionRuntime = ({
   const assertWritable = () => {
     if (readOnly) throw new Error('Read-only OTC runtime does not permit financial or recovery actions.');
   };
-  if (readOnly && (linkCreationInput || counterCreationInput || resolveLinkReadContext)) throw new Error('Read-only OTC runtime cannot load financial action contexts.');
+  if (readOnly && (linkCreationInput || counterCreationInput || resolveLinkReadContext || priorBookFinalityLag !== undefined)) throw new Error('Read-only OTC runtime cannot load financial action contexts.');
   const deployments = verifiedHistory.deployments;
   const directRefund = !readOnly && deployments['direct-v2'].directSupersededRefund
     ? createDirectTradeV2Refund({ deployment: deployments['direct-v2'], ownerAddress: verifiedHistory.ownerAddress,
@@ -214,16 +225,17 @@ export const createOtcV2ActionRuntime = ({
   };
   let linkActivity: ReturnType<typeof createLinkTradeV2ActivityReader> | undefined;
   let counterActivity: ReturnType<typeof createCounterTradeV2ActivityReader> | undefined;
-  let bookJournal: ReturnType<typeof createPrivateBookV2Journal> | undefined;
-  let bookCapability: OwnerTradeV2MetaMaskCapability | undefined;
-  const getBookJournal = (capability: OwnerTradeV2MetaMaskCapability) => {
+  type BookDeployment = AttestedTradeHistoryV2Deployment<'private-v2'>;
+  const currentBook = deployments['private-v2'] as BookDeployment;
+  const bookJournals = new Map<BookDeployment, { capability: OwnerTradeV2MetaMaskCapability; journal: ReturnType<typeof createPrivateBookV2Journal> }>();
+  const getBookJournal = (capability: OwnerTradeV2MetaMaskCapability, deployment = currentBook) => {
     assertWritable();
-    if (!bookJournal || bookCapability !== capability) {
-      bookJournal?.close();
-      bookJournal = createPrivateBookV2Journal({ capability, deployment: deployments['private-v2'] as AttestedTradeHistoryV2Deployment<'private-v2'> });
-      bookCapability = capability;
-    }
-    return bookJournal;
+    const previous = bookJournals.get(deployment);
+    if (previous?.capability === capability) return previous.journal;
+    previous?.journal.close();
+    const journal = createPrivateBookV2Journal({ capability, deployment });
+    bookJournals.set(deployment, { capability, journal });
+    return journal;
   };
   const exclusive = async <T>(requirePrivacy: boolean, operation: (
     capability: OwnerTradeV2MetaMaskCapability
@@ -386,6 +398,101 @@ export const createOtcV2ActionRuntime = ({
     ...(linkCreation ? { 'link-v2': balanceRuntime(linkCreation.deployment) } : {}),
     ...(counterCreation ? { 'counter-v2': balanceRuntime(counterCreation.deployment) } : {})
   };
+  const assertPriorBookOwner = (capability: OwnerTradeV2MetaMaskCapability) => {
+    if (!alive || !verifiedHistory.isCurrent()) throw new Error('Book recovery runtime is closed.');
+    const { ownerAddress, chainId } = getOwnerTradeV2CapabilityBinding(capability);
+    if (ownerAddress.toLowerCase() !== verifiedHistory.ownerAddress.toLowerCase() ||
+        chainId.toString() !== BUILD13_PRIVATE_BOOK.chainId) throw new Error('Book recovery owner or chain changed.');
+  };
+  const bookRecovery = (deployment: () => Promise<BookDeployment>, prior = false) => {
+    const checked = <T>(operation: (capability: OwnerTradeV2MetaMaskCapability) => Promise<T>) =>
+      async (capability: OwnerTradeV2MetaMaskCapability) => {
+        if (prior) assertPriorBookOwner(capability);
+        const result = await operation(capability);
+        if (prior) assertPriorBookOwner(capability);
+        return result;
+      };
+    const read = <T>(privacy: boolean, operation: (capability: OwnerTradeV2MetaMaskCapability) => Promise<T>) =>
+      readJournal(privacy, checked(operation));
+    const run = <T>(privacy: boolean, operation: (capability: OwnerTradeV2MetaMaskCapability) => Promise<T>) =>
+      exclusive(privacy, checked(operation));
+    const refreshPrivacy = async () => {
+      const capability = await getOwnerCapability(true);
+      if (prior) assertPriorBookOwner(capability);
+      return capability;
+    };
+    return {
+      readRecovery: () => read(false, async capability => getBookJournal(capability, await deployment()).read()),
+      discardPreparation: (id: string) => read(false, async capability => {
+        const journal = getBookJournal(capability, await deployment()), saved = await journal.read();
+        if (!saved?.active || saved.id !== id || saved.records.length) throw new Error('A signed Book request cannot be discarded.');
+        await journal.releaseUnsent();
+      }),
+      cleanupPreparation: (preparationId: string) => run(false, async capability => {
+        const book = await deployment();
+        const saved = await getBookJournal(capability, book).read();
+        if (!saved?.active || saved.id !== preparationId || !saved.book.approvalToken) throw new Error('The saved Book preparation is unavailable.');
+        const current = saved.book.approvalPrivate ? await refreshPrivacy() : capability;
+        if (!alive || !verifiedHistory.isCurrent()) throw new Error('OTC V2 action runtime closed before cleanup.');
+        return cleanupPrivateBookV2Preparation({ capability: current, deployment: book, journal: getBookJournal(current, book), preparationId });
+      }),
+      reconcile: (transactionHash?: string) => read(false, async capability => {
+        const book = await deployment();
+        const saved = await getBookJournal(capability, book).read(), last = saved?.records[saved.records.length - 1];
+        const current = last?.step === 'cleanup' && saved?.book.approvalPrivate ? await refreshPrivacy() : capability;
+        if (!alive || !verifiedHistory.isCurrent()) throw new Error('OTC V2 action runtime closed during reconciliation.');
+        return reconcilePrivateBookV2Action({ capability: current, deployment: book, journal: getBookJournal(current, book), transactionHash });
+      }),
+    };
+  };
+  const makePriorBookRecovery = (finalityLagBlocks: bigint): PriorBookRecovery => {
+    let attestation: Promise<BookDeployment> | undefined;
+    const getDeployment = async () => {
+      attestation ??= attestTradeHistoryV2Deployment({ capability: verifiedHistory.readCapability, manifest: BUILD13_PRIVATE_BOOK, finalityLagBlocks })
+        .catch(error => { attestation = undefined; throw error; });
+      const book = await attestation;
+      if (!alive || !verifiedHistory.isCurrent()) throw new Error('Book recovery runtime is closed.');
+      return book;
+    };
+    const exitFor = (view: PrivateBookV2OrderView): PriorBookExit | undefined => {
+      if (view.maker !== verifiedHistory.ownerAddress.toLowerCase() || !view.offerLocked) return;
+      if (view.status === 'expired') return { orderId: view.orderId, action: 'reclaim-expired' };
+      if (view.status === 'open') return { orderId: view.orderId, action: 'cancel' };
+    };
+    const recovery = bookRecovery(getDeployment, true);
+    return Object.freeze({
+      ...recovery,
+      contractAddress: BUILD13_PRIVATE_BOOK.contractAddress,
+      list: (offset = 0n) => readExclusive(false, async capability => {
+        assertPriorBookOwner(capability);
+        const deployment = await getDeployment();
+        const page = await readPrivateBookV2OrderIds({ capability, deployment, scope: 'maker', offset, limit: 20n });
+        const orders: PriorBookExit[] = [];
+        for (const orderId of page.orderIds) {
+          const exit = exitFor(await readPrivateBookV2OrderView({ capability, deployment, orderId, includePublicBudget: false }));
+          if (exit) orders.push(exit);
+        }
+        await assertOwnerTradeV2CapabilitySnapshotCurrent(capability);
+        if (!alive || !verifiedHistory.isCurrent()) throw new Error('Book recovery runtime is closed.');
+        return { orders, nextOffset: page.nextOffset };
+      }),
+      execute: async (action: PriorBookExitAction) => {
+        if (action.kind !== 'cancel' && action.kind !== 'reclaim-expired') throw new Error('The previous Book permits recovery only.');
+        const intent = captureWalletActionIntent(action);
+        return exclusive(false, async capability => {
+          assertPriorBookOwner(capability);
+          const deployment = await getDeployment();
+          const journal = getBookJournal(capability, deployment);
+          if ((await journal.read())?.active) throw new Error(P2P_BOOK_HOLD_MESSAGE);
+          const reviewed = readWalletActionIntent(intent);
+          const view = await readPrivateBookV2OrderView({ capability, deployment, orderId: reviewed.orderId, includePublicBudget: false });
+          if (exitFor(view)?.action !== reviewed.kind) throw new Error('This Book order is no longer available for the reviewed recovery action.');
+          if (!alive || !verifiedHistory.isCurrent()) throw new Error('Book recovery runtime is closed.');
+          return executePrivateBookV2Action({ capability, deployment, journal, action: reviewed });
+        });
+      }
+    });
+  };
   const runtime = Object.freeze({
     tradeBalances: Object.freeze(tradeBalances),
     ...(counterCreation ? { counter: Object.freeze({
@@ -537,7 +644,7 @@ export const createOtcV2ActionRuntime = ({
             return executePrivateBookV2Action({ capability, deployment: deployments['private-v2'], journal, action: readWalletActionIntent(intent) });
           });
         },
-        readRecovery: () => readJournal(false, capability => getBookJournal(capability).read()),
+        ...bookRecovery(async () => currentBook),
         readPreparedAction: () => readJournal(false, async capability => {
           let journal = getBookJournal(capability);
           const saved = await journal.read();
@@ -548,29 +655,12 @@ export const createOtcV2ActionRuntime = ({
           if ((await journal.read())?.id !== saved.id) throw new Error('The saved Book preparation changed.');
           return funding;
         }),
-        discardPreparation: (id: string) => readJournal(false, async capability => {
-          const journal = getBookJournal(capability), saved = await journal.read();
-          if (!saved?.active || saved.id !== id || saved.records.length) throw new Error('A signed Book request cannot be discarded.');
-          await journal.releaseUnsent();
-        }),
-        cleanupPreparation: (preparationId: string) => exclusive(false, async capability => {
-          const saved = await getBookJournal(capability).read();
-          if (!saved?.active || saved.id !== preparationId || !saved.book.approvalToken) throw new Error('The saved Book preparation is unavailable.');
-          const current = saved.book.approvalPrivate ? await getOwnerCapability(true) : capability;
-          if (!alive || !verifiedHistory.isCurrent()) throw new Error('OTC V2 action runtime closed before cleanup.');
-          return cleanupPrivateBookV2Preparation({ capability: current, deployment: deployments['private-v2'], journal: getBookJournal(current), preparationId });
-        }),
-        reconcile: (transactionHash?: string) => readJournal(false, async capability => {
-          const saved = await getBookJournal(capability).read(), last = saved?.records[saved.records.length - 1];
-          const current = last?.step === 'cleanup' && saved?.book.approvalPrivate ? await getOwnerCapability(true) : capability;
-          if (!alive || !verifiedHistory.isCurrent()) throw new Error('OTC V2 action runtime closed during reconciliation.');
-          return reconcilePrivateBookV2Action({ capability: current, deployment: deployments['private-v2'], journal: getBookJournal(current), transactionHash });
-        }),
         list: (scope: 'maker' | 'filler' | 'open', offset = 0n, limit = 50n) => readExclusive(false, capability => readPrivateBookV2OrderIds({ capability, deployment: deployments['private-v2'], scope, offset, limit })),
         read: (orderId: bigint | number | string) => readExclusive(false, capability => readPrivateBookV2OrderView({ capability, deployment: deployments['private-v2'], orderId })),
         readAccount: (orderId: bigint | number | string) => readExclusive(true, capability => readPrivateBookV2AccountSnapshot({ capability, deployment: deployments['private-v2'], orderId }))
       })
     } : {}),
+    ...(priorBookFinalityLag !== undefined ? { priorBookRecovery: makePriorBookRecovery(priorBookFinalityLag) } : {}),
     ...(directRefund ? { directRefund: Object.freeze({
       ownerAddress: verifiedHistory.ownerAddress,
       pending: () => { assertWritable(); return directRefund.pending(); },
@@ -690,7 +780,7 @@ export const createOtcV2ActionRuntime = ({
       if (!alive) return;
       alive = false; publicReadState.cell.current = undefined; linkActivity?.close(); counterActivity?.close();
       linkCreation?.journal.close?.(); counterCreation?.journal.close();
-      bookJournal?.close();
+      for (const { journal } of bookJournals.values()) journal.close();
       directRefund?.close();
       for (const journal of disclosureJournals) journal.close?.();
       onClose?.();
@@ -758,6 +848,8 @@ export const createOtcV2ActionRuntimeFromCatalog = async (input: Pick<Parameters
     let linkReadContext: ReturnType<NonNullable<OtcV2ActionRuntime['resolveLinkReadContext']>> | undefined;
     const runtime = createOtcV2ActionRuntime({ ...input, ...linked, ownerOperationQueue, directAdmission, bookBudgetAdmission: graph.bookBudgetAdmission,
       tradeBalanceAdmissions: graph.tradeBalanceAdmissions, standardAdmission,
+      priorBookFinalityLag: catalog.chainId === BUILD13_PRIVATE_BOOK.chainId &&
+        graph.deployments['private-v2'].manifest.contractAddress !== BUILD13_PRIVATE_BOOK.contractAddress ? catalog.finalityLagBlocks : undefined,
       resolveLinkReadContext: async reference => {
         const manifest = graph.deployments['link-v2'].manifest;
         if (manifest.chainId !== reference.chainId || manifest.contractAddress.toLowerCase() !== reference.escrow)

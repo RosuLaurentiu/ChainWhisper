@@ -127,6 +127,68 @@ describe('on-demand current-trade recovery', () => {
   });
 });
 
+describe('Build 13 Book recovery', () => {
+  const priorFixture = (active = false) => {
+    const f = fixture('confirmed', false);
+    const priorBookRecovery = {
+      ...f.book, contractAddress: '0x' + '99'.repeat(20),
+      readRecovery: vi.fn(async () => active ? f.status : null),
+      list: vi.fn(async () => ({ orders: [{ orderId: '1', action: 'reclaim-expired' }], nextOffset: '0' }))
+    };
+    Object.assign(f.runtime, { priorBookRecovery });
+    Object.assign(f.props, { prior: true });
+    const load = async () => {
+      f.render();
+      await vi.waitFor(() => expect(priorBookRecovery.readRecovery).toHaveBeenCalledOnce());
+      return f.render();
+    };
+    return { ...f, priorBookRecovery, load };
+  };
+
+  it('finds the locked order and reviews the original escrow before any wallet action', async () => {
+    const f = priorFixture();
+    await f.load();
+    expect(f.priorBookRecovery.list).not.toHaveBeenCalled();
+    f.button('Find my locked orders').props.onClick!();
+    await vi.waitFor(() => expect(f.button('Reclaim funds')).toBeDefined());
+    expect(text(f.render())).toContain('Expired');
+    expect(f.book.execute).not.toHaveBeenCalled();
+    let approve!: () => void;
+    vi.mocked(f.props.confirmFunding).mockImplementationOnce(() => new Promise(resolve => { approve = resolve; }));
+    f.button('Reclaim funds').props.onClick!();
+    await vi.waitFor(() => expect(f.props.confirmFunding).toHaveBeenCalledWith(expect.objectContaining({
+      confirmationPolicy: 'always', requirements: [], tradeSummary: expect.arrayContaining([
+        { label: 'Order', value: 'Private P2P #1' }, { label: 'Escrow', value: f.priorBookRecovery.contractAddress }
+      ])
+    })));
+    expect(f.book.execute).not.toHaveBeenCalled();
+    approve();
+    await f.idle();
+    expect(f.book.execute).toHaveBeenCalledExactlyOnceWith({ kind: 'reclaim-expired', orderId: '1' });
+    expect(f.button('Reclaim funds')).toBeUndefined();
+  });
+
+  it('refreshes the original order when its recovery action changes', async () => {
+    const f = priorFixture();
+    await f.load();
+    f.priorBookRecovery.list.mockResolvedValueOnce({ orders: [{ orderId: '1', action: 'cancel' }], nextOffset: '0' });
+    f.button('Find my locked orders').props.onClick!();
+    await vi.waitFor(() => expect(f.button('Cancel and reclaim')).toBeDefined());
+    f.button('Refresh locked orders').props.onClick!();
+    await vi.waitFor(() => expect(f.button('Reclaim funds')).toBeDefined());
+    expect(f.button('Cancel and reclaim')).toBeUndefined();
+    expect(f.book.execute).not.toHaveBeenCalled();
+  });
+  it('holds a new exit while the original request is open and offers no trade continuation', async () => {
+    const f = priorFixture(true);
+    await f.load();
+    expect(f.button('Continue trade')).toBeUndefined();
+    expect(f.button('Check status')).toBeDefined();
+    f.button('Find my locked orders').props.onClick!();
+    await vi.waitFor(() => expect(f.button('Reclaim funds')?.props.disabled).toBe(true));
+    expect(f.book.execute).not.toHaveBeenCalled();
+  });
+});
 describe('Book recovery owner controls with local runtime mocks', () => {
   it.each(['rejected', 'failed'] as const)('offers a retry only for a definite %s cleanup', async state => {
     const f = fixture(state, false); f.status.records[0].step = 'cleanup';

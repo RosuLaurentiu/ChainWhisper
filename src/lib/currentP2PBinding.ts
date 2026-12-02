@@ -89,12 +89,14 @@ const proofRecorded = (value: string | undefined): boolean => /^[0-9a-f]{64}$/.t
 export const CURRENT_P2P_PROTOCOLS = ['standard-v2', 'private-v2', 'direct-v2', 'link-v2', 'counter-v2'] as const;
 export type CurrentP2PProtocol = typeof CURRENT_P2P_PROTOCOLS[number];
 
-const deployment = <P extends CurrentP2PProtocol>(protocol: P) => {
-  const component = binding.components.find(item => 'protocol' in item && item.protocol === protocol);
+const deployment = <P extends CurrentP2PProtocol>(protocol: P, source = binding) => {
+  const component = source.components.find(item => 'protocol' in item && item.protocol === protocol);
   if (!component) throw new Error('Registered P2P component is missing.');
-  return Object.freeze({ protocol, chainId: binding.chainId, contractAddress: component.address,
+  return Object.freeze({ protocol, chainId: source.chainId, contractAddress: component.address,
     deploymentBlock: component.deploymentBlock, runtimeBytecodeHash: component.runtimeBytecodeHash } satisfies TradeHistoryV2ManifestInput<P>);
 };
+
+export const BUILD13_PRIVATE_BOOK = deployment('private-v2', build13);
 
 /** Observed deployment identity. Live admission and write authority remain separate. */
 export const CURRENT_P2P_BINDING = Object.freeze({
