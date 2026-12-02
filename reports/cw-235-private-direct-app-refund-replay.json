@@ -1,0 +1,90 @@
+{
+  "schema": "CW235_DIRECT_REFUND_APP_ACCOUNTING_V1",
+  "sourceCommit": "71f3a00dab776d3c9c9b786dfc016edcff28d9ab",
+  "desktopBuildSha256": "d53acab78616e2c4e6b73ae28fb71f24472cc9fe3c4c2e3a8e984928b3681069",
+  "packageEvidenceSha256": "d295a4855dfa24c6b3ea740fb22b58d51e06147dd9794443c798910585fd29ba",
+  "privateFixture": {
+    "schema": "CW235_APP_DIRECT_REFUND_REPLAY_V1",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "bundleSha256": "2ecf1d8736b4e1b92688acd9e6012ba711ba3b3eb6328cdc1eeffb85aa9ee7f7",
+    "nativeSha256": "97a563690f53287fcd2e54f04434e76eb7f08a6a071c151b45fd187da9f96403",
+    "chainId": "7082400",
+    "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+    "escrow": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+    "runtimeBytecodeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+    "attestationBlock": {
+      "number": "10923520",
+      "hash": "0x9a6d41e3bad82a26195f0b1604dd5958b1a3e3ef511c69a825aa294bcaa335c7"
+    },
+    "tradeId": "1",
+    "maker": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+    "before": {
+      "receipt": "0xd0c50c12e88cc82d56d4a809e1ab241d70c9e85981361466db981cd6f100bc59",
+      "blockHash": "0x35f095f98aff02c375095d920df174c955ff375d361d05b181baa4f959e06fcd",
+      "locked": true,
+      "fromArchivedNativeState": true
+    },
+    "after": {
+      "receipt": "0xbceccc9a3fd3ca027bb1621e3bc52ed1874868f3c665d6ea817fb180280dc069",
+      "blockHash": "0xae2df5c2d3dc72d8ebe8b2e7bad49e48ec65bb7eb07345eabbcceaf7f7e5e76d",
+      "status": "superseded",
+      "locked": false,
+      "token": "0x5181b25e7ad744e635fe048d388fd820f943e582",
+      "payoutBaseUnits": "100000",
+      "feeWei": "36820300000000"
+    },
+    "missingReceiptRemainsPending": true,
+    "missingEventKeepsLock": true,
+    "missingTransferKeepsLock": true,
+    "canonicalReceiptClearsPending": true,
+    "privateAmountsVerified": true,
+    "privateCapabilityReads": 1,
+    "rpcReads": 91,
+    "connectedWallet": false,
+    "journal": "in-memory replay",
+    "transactionsSent": 0
+  },
+  "publicFixture": {
+    "schema": "CW235_APP_DIRECT_REFUND_REPLAY_V1",
+    "releaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+    "markerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+    "bundleSha256": "2ecf1d8736b4e1b92688acd9e6012ba711ba3b3eb6328cdc1eeffb85aa9ee7f7",
+    "nativeSha256": "2299d62132b8e54af24532b693594d88d85b581a339a74b2093dd28b3ccf9231",
+    "chainId": "7082400",
+    "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+    "escrow": "0xe9d1eec03576f7be73c5e276f8d1b0ba9fbd48c4",
+    "runtimeBytecodeHash": "0xf6198e092453eac233c5ad23192448413683bdd8f52fae303f24c8a64413f79f",
+    "attestationBlock": {
+      "number": "10923529",
+      "hash": "0xb445e81caeec35f19e074eb74f79be6a7f75a43789409885924539a945b6cd3f"
+    },
+    "tradeId": "4",
+    "maker": "0x8b749251cf1f712d4e39fd048c53394af03e10be",
+    "before": {
+      "receipt": "0x7c4e513992ad768a47ae1c0ad3c7a71638340a836eeeab818328bb363bafd105",
+      "blockHash": "0xf78a6ca5168b4f4ee7770f5f9dd6e4a098068aca450254499b71fbe6d2ade450",
+      "locked": true,
+      "fromArchivedNativeState": true
+    },
+    "after": {
+      "receipt": "0x8eba636452e4e031a8a01a4b3ecaa37854e71ab93badc2644493d632d5b36994",
+      "blockHash": "0xc93f390b027d0de336a263253fd26d8923fddabd84789ad62ede22f60db7e2a3",
+      "status": "superseded",
+      "locked": false,
+      "token": "0x6e3d27341b860e6e63513b102c7d547ce0171f11",
+      "payoutBaseUnits": "70000",
+      "feeWei": "3109250000000"
+    },
+    "missingReceiptRemainsPending": true,
+    "missingEventKeepsLock": true,
+    "missingTransferKeepsLock": true,
+    "canonicalReceiptClearsPending": true,
+    "privateAmountsVerified": false,
+    "privateCapabilityReads": 0,
+    "rpcReads": 55,
+    "connectedWallet": false,
+    "journal": "in-memory replay",
+    "transactionsSent": 0
+  }
+}

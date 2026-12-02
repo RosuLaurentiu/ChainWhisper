@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
-const { Module } = require('node:module');
+const { Module, createRequire } = require('node:module');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { BrowserProvider, Interface, keccak256, toQuantity } = require('@coti-io/coti-ethers');
@@ -11,7 +11,8 @@ const { BrowserProvider, Interface, keccak256, toQuantity } = require('@coti-io/
 const app = path.resolve(__dirname, '..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const markerSha256 = '26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281';
-const nativeSha256 = '2299d62132b8e54af24532b693594d88d85b581a339a74b2093dd28b3ccf9231';
+const publicProofSha256 = '2299d62132b8e54af24532b693594d88d85b581a339a74b2093dd28b3ccf9231';
+const privateProofSha256 = '97a563690f53287fcd2e54f04434e76eb7f08a6a071c151b45fd187da9f96403';
 const endpoint = 'https://testnet.coti.io/rpc';
 
 function loadApp(graph) {
@@ -21,7 +22,8 @@ function loadApp(graph) {
     "export { attestTradeHistoryV2Deployment, bindTradeHistoryV2ReadCapability } from './src/lib/tradeHistoryV2Chain';",
     "export { bindOwnerTradeV2MetaMaskCapability } from './src/lib/ownerTradeV2Capability';",
     "export { createDirectTradeV2Refund } from './src/lib/directTradeV2Refund';",
-    "export { readDirectTradeV2PublicTradeTerms } from './src/lib/directTradeV2Actions';"
+    "export { readDirectTradeV2PublicTradeTerms, readDirectTradeV2TradeTerms } from './src/lib/directTradeV2Actions';",
+    "export { decryptPrivateUint256Output } from './src/lib/privateUint256';"
   ].join('\n');
   const { outputFiles } = require('esbuild').buildSync({
     absWorkingDir: app, stdin: { contents: source, resolveDir: app, sourcefile: path.basename(name) },
@@ -35,8 +37,29 @@ function loadApp(graph) {
   return { api: result.exports, bundleSha256: sha(outputFiles[0].text) };
 }
 
+function loadEngineeringPrivacy(nativePath, owner, authorize) {
+  const validation = path.resolve(path.dirname(nativePath), '..');
+  const requireValidation = createRequire(path.join(validation, 'package.json'));
+  const directory = './candidates/concentrated-creation-fit-2026-09-20/';
+  const { ROLES, COTI_TESTNET_POLICY } = requireValidation(directory + 'testnet-four-product-preflight.cjs');
+  assert.equal(COTI_TESTNET_POLICY.endpoint, endpoint);
+  assert.equal(ROLES.user.toLowerCase(), owner, 'Private replay requires the original engineering maker.');
+  const loader = requireValidation.resolve(directory + 'integrated-testnet-credentials.cjs');
+  assert.equal(sha(readFileSync(loader)), 'a12c11a9838ce115a542c4f0623ce5e0fa30b14a94c4d661e5d01e2215712823');
+  const roles = Object.fromEntries(Object.entries(ROLES).map(([role, address]) => [role, { address }]));
+  const { userKeys } = requireValidation(loader).loadTestnetCredentials({
+    provider: Object.freeze({}), roles, assertAuthorized: authorize
+  });
+  const aesKey = userKeys.user;
+  assert(typeof aesKey === 'string' && aesKey.length === 32);
+  return () => ({ aesKey });
+}
+
+const privateMode = process.argv[4] === '--engineering-private';
 async function main(markerPath, nativePath) {
-  assert(markerPath && nativePath, 'Pass the compiled CW-235 marker and the archived public Direct native result.');
+  assert(markerPath && nativePath && process.argv.length === (privateMode ? 5 : 4),
+    'Pass the compiled CW-235 marker and archived Direct result, with --engineering-private for the private fixture.');
+  const nativeSha256 = privateMode ? privateProofSha256 : publicProofSha256;
   const markerBytes = readFileSync(markerPath), nativeBytes = readFileSync(nativePath);
   assert.equal(sha(markerBytes), markerSha256, 'Compiled CW-235 marker');
   assert.equal(sha(nativeBytes), nativeSha256, 'Superseded Direct refund native evidence');
@@ -47,13 +70,25 @@ async function main(markerPath, nativePath) {
   const native = JSON.parse(nativeBytes);
   const component = release.p2p.components.find(row => row.protocol === 'direct-v2');
   const chainId = BigInt(release.p2p.chainId);
-  assert.deepEqual([native.chainId, native.genesisHash, native.componentManifestSha256, native.contract, native.runtimeHash],
-    [String(chainId), release.p2p.genesisHash, release.componentsManifestSha256, component.address, component.runtimeBytecodeHash]);
-  const acceptance = native.receipts.find(row => row.name === 'accept public Direct counter');
-  const claim = native.receipts.find(row => row.name === 'claim superseded Direct refund');
-  const tradeId = native.rootId, owner = claim.actor, escrow = component.address;
-  const before = acceptance.after.trades[tradeId], after = claim.after.trades[tradeId];
-  assert.deepEqual([before.status, before.locked, after.status, after.locked], ['6', true, '6', false]);
+  assert.deepEqual([native.chainId, native.genesisHash, native.contract.toLowerCase(), native.runtimeHash],
+    [String(chainId), release.p2p.genesisHash, component.address, component.runtimeBytecodeHash]);
+  if (privateMode) {
+    assert.equal(native.componentDeploymentSha256, release.componentDeploymentSha256);
+    assert(native.exactMakerRefund && native.originalDepositLockedUntilClaim && native.bothLocksCleared);
+  } else {
+    assert.equal(native.componentManifestSha256, release.componentsManifestSha256);
+  }
+  const acceptance = native.receipts.find(row => row.name === (privateMode ? 'accept-counter' : 'accept public Direct counter'));
+  const claim = native.receipts.find(row => row.name === (privateMode ? 'claim-superseded-refund' : 'claim superseded Direct refund'));
+  const tradeId = native.rootId, owner = claim.actor.toLowerCase(), escrow = component.address;
+  if (!privateMode) {
+    const before = acceptance.after.trades[tradeId], after = claim.after.trades[tradeId];
+    assert.deepEqual([before.status, before.locked, after.status, after.locked], ['6', true, '6', false]);
+  }
+  const amount = privateMode ? native.supersededRefund.baseUnits : native.refundBaseUnits;
+  const token = (privateMode ? native.supersededRefund.token : claim.transfers[0].token).toLowerCase();
+  assert(BigInt(amount) > 0n && /^0x[0-9a-f]{40}$/.test(token));
+  if (privateMode) assert.equal(native.supersededRefund.recipient.toLowerCase(), owner);
 
   const allowed = new Set(['eth_chainId', 'eth_blockNumber', 'eth_getBlockByNumber', 'eth_getCode', 'eth_call',
     'eth_getTransactionByHash', 'eth_getTransactionReceipt']);
@@ -100,15 +135,17 @@ async function main(markerPath, nativePath) {
   const mined = { ...receipt, status: Number(receipt.status), blockNumber: Number(receipt.blockNumber),
     gasUsed: BigInt(receipt.gasUsed), gasPrice: BigInt(receipt.effectiveGasPrice),
     logs: receipt.logs.map(log => ({ ...log, blockNumber: Number(log.blockNumber), index: Number(log.logIndex) })) };
-  const abi = new Interface(['function claimSupersededTradeRefund(uint256)',
-    'event Transfer(address indexed from,address indexed to,uint256 amount)']);
+  const abi = new Interface(['function claimSupersededTradeRefund(uint256)', privateMode
+    ? 'event Transfer(address indexed from,address indexed to,(uint256 ciphertextHigh,uint256 ciphertextLow) senderValue,(uint256 ciphertextHigh,uint256 ciphertextLow) receiverValue)'
+    : 'event Transfer(address indexed from,address indexed to,uint256 amount)']);
   const data = abi.encodeFunctionData('claimSupersededTradeRefund', [tradeId]);
   assert.equal(tx.data, data);
-  const payout = claim.transfers[0];
-  const transfer = abi.encodeEventLog(abi.getEvent('Transfer'), [escrow, owner, native.refundBaseUnits]);
-  assert.deepEqual([payout.from, payout.to, payout.amount], [escrow, owner, native.refundBaseUnits]);
-  assert.equal(mined.logs.filter(log => log.address === payout.token && log.data === transfer.data &&
-    log.topics.join(',') === transfer.topics.join(',')).length, 1);
+  const transferEvent = abi.getEvent('Transfer');
+  const transfers = mined.logs.filter(log => log.address === token && log.topics[0] === transferEvent.topicHash);
+  assert.equal(transfers.length, 1);
+  const transfer = abi.decodeEventLog(transferEvent, transfers[0].data, transfers[0].topics);
+  assert.deepEqual([transfer.from.toLowerCase(), transfer.to.toLowerCase()], [escrow, owner]);
+  if (!privateMode) assert.equal(transfer.amount.toString(), amount);
 
   const browserProvider = new BrowserProvider({ request: async ({ method }) => {
     if (method === 'eth_accounts') return [owner];
@@ -116,9 +153,10 @@ async function main(markerPath, nativePath) {
     throw new Error('Replay wallet is read-only');
   } });
   try {
-    let visibleReceipt = null;
+    let visibleReceipt = null, privacyReads = 0;
+    const signer = await browserProvider.getSigner(owner);
     const capability = await api.bindOwnerTradeV2MetaMaskCapability({
-      browserProvider, signer: await browserProvider.getSigner(owner), ownerAddress: owner, chainId, assertCurrent() {},
+      browserProvider, signer, ownerAddress: owner, chainId, assertCurrent() {},
       readProvider: {
         getNetwork: async () => ({ chainId: BigInt(await rpc('eth_chainId')) }), getBlock: block,
         getTransaction: async hash => hash === claim.hash ? tx : null,
@@ -135,14 +173,30 @@ async function main(markerPath, nativePath) {
       active: async key => row.activeOwner === key ? row : null,
       replace: async (next, revision) => { assert.equal(row.revision, revision); row = next; }
     };
-    const reopen = () => api.createDirectTradeV2Refund({ ownerAddress: owner, readCapability, deployment, store });
+    const programDigest = sha(readFileSync(__filename));
+    const authorize = () => {
+      assert(privateMode && sha(readFileSync(__filename)) === programDigest);
+      assert.equal(sha(readFileSync(nativePath)), nativeSha256);
+      assert.equal(sha(readFileSync(markerPath)), markerSha256);
+    };
+    const getPrivateCapability = async () => {
+      authorize();
+      privacyReads++;
+      if (privacyReads === 1) {
+        const getUserOnboardInfo = loadEngineeringPrivacy(nativePath, owner, authorize);
+        Object.defineProperty(signer, 'getUserOnboardInfo', { value: getUserOnboardInfo });
+      }
+      return capability;
+    };
+    const reopen = () => api.createDirectTradeV2Refund({ ownerAddress: owner, readCapability, deployment, store,
+      ...(privateMode ? { getPrivateCapability } : {}) });
     assert.equal(await reopen().pending(), tradeId);
     assert.equal(await reopen().reconcile(capability, tradeId), 'pending');
     assert.equal(row.revision, 1);
     visibleReceipt = { ...mined, logs: [] };
     await assert.rejects(reopen().reconcile(capability, tradeId), /exact refund event/);
     assert.equal(await reopen().pending(), tradeId);
-    visibleReceipt = { ...mined, logs: mined.logs.filter(log => log.address !== payout.token) };
+    visibleReceipt = { ...mined, logs: mined.logs.filter(log => log.address !== token) };
     await assert.rejects(reopen().reconcile(capability, tradeId), /refund transfer/);
     assert.equal(await reopen().pending(), tradeId);
     visibleReceipt = mined;
@@ -153,21 +207,31 @@ async function main(markerPath, nativePath) {
       [claim.hash, claim.blockHash, claim.feeWei, 'confirmed']);
     const terms = await api.readDirectTradeV2PublicTradeTerms({ ownerAddress: owner, capability: readCapability, deployment, tradeId });
     assert.deepEqual([terms.maker, terms.tradeId, terms.status, terms.offerLocked], [owner, tradeId, 'superseded', false]);
+    if (privateMode) {
+      const confirmed = await api.readDirectTradeV2TradeTerms({ capability, readCapability, deployment, tradeId, decryptPrivateAmounts: true });
+      assert.equal(confirmed.offerAmount, amount);
+      assert.equal(api.decryptPrivateUint256Output(signer, transfer.receiverValue).toString(), amount);
+    }
+    assert.equal(privacyReads, privateMode ? 1 : 0);
 
     process.stdout.write(JSON.stringify({
       schema: 'CW235_APP_DIRECT_REFUND_REPLAY_V1', releaseSha256, markerSha256, bundleSha256, nativeSha256,
       chainId: String(chainId), genesisHash: native.genesisHash, escrow, runtimeBytecodeHash: component.runtimeBytecodeHash,
       attestationBlock: deployment.attestationBlock, tradeId, maker: owner,
-      before: { receipt: acceptance.hash, blockHash: acceptance.blockHash, locked: before.locked, fromArchivedNativeState: true },
+      before: { receipt: acceptance.hash, blockHash: acceptance.blockHash, locked: true, fromArchivedNativeState: true },
       after: { receipt: claim.hash, blockHash: claim.blockHash, status: terms.status, locked: terms.offerLocked,
-        token: payout.token, payoutBaseUnits: native.refundBaseUnits, feeWei: record.feeWei },
+        token, payoutBaseUnits: amount, feeWei: record.feeWei },
       missingReceiptRemainsPending: true, missingEventKeepsLock: true, missingTransferKeepsLock: true,
-      canonicalReceiptClearsPending: true,
-      publicReads: requests, connectedWallet: false, journal: 'in-memory replay', transactionsSent: 0
+      canonicalReceiptClearsPending: true, privateAmountsVerified: privateMode, privateCapabilityReads: privacyReads,
+      rpcReads: requests, connectedWallet: false, journal: 'in-memory replay', transactionsSent: 0
     }, null, 2) + '\n');
   } finally {
     browserProvider.destroy();
   }
 }
 
-main(process.argv[2], process.argv[3]).catch(error => { console.error(error.message); process.exitCode = 1; });
+main(process.argv[2], process.argv[3]).catch(error => {
+  const phase = error?.code === 'ERR_ASSERTION' ? 'A private replay assertion failed.' : 'The private replay did not complete.';
+  console.error(privateMode ? phase : error.message);
+  process.exitCode = 1;
+});
