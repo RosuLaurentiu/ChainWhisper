@@ -39,3 +39,16 @@ original owner recovery path for the 14 live Pools.
 Run the [read-only inventory](read-build13-open-custody.cjs) from the App
 with the frozen production Build 13 release directory as its only argument.
 It checks public state at a single canonical block with a bounded RPC budget.
+
+
+## Historical Build 13 Pool close
+
+The canonical receipt at block 10807891 recorded a successful owner close
+with two encrypted minimum payouts. It burned the same position NFT and
+emitted two private-token payout events from Core to the same owner.
+The position still reports closed. The replay used public data only.
+It did not decrypt amounts or use the original browser journal.
+[Receipt replay](build13-pool-close-replay.json)
+
+Run [the replay](replay-build13-pool-close.cjs) from the App with the
+frozen production Build 13 release directory as its only argument.

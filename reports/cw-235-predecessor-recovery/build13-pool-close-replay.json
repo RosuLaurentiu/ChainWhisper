@@ -1,0 +1,21 @@
+{
+  "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+  "core": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+  "nft": "0x4934b38889eb4748f1059bb1cf77739a1c0921d5",
+  "oldReceipt": "0x80f0c7552f34c4c4d7803120edd0cd215be50ecfb2738c4a4b045dd3a201fd28",
+  "receiptBlock": {
+    "number": "10807891",
+    "hash": "0xee4a0754f5d7cfe37f8f3dd6a8cfbf1b47aa44ebce7e4cff58d455d3e3049c41"
+  },
+  "gasUsed": "12353145",
+  "ownerNftBurn": true,
+  "encryptedMinimums": 2,
+  "privateTokenPayoutEvents": 2,
+  "privateAmountsVerified": false,
+  "closedAtBlock": {
+    "number": "10921669",
+    "hash": "0x6980d717650cf3c4a9f240555a200a37d3494d05bbb3a5b6d23146ca258525bb"
+  },
+  "reads": 11,
+  "readOnly": true
+}
