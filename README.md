@@ -46,6 +46,19 @@ normal Pages workflow still rejects the desktop build. Connected acceptance
 and publication approval remain required.
 
 
+### Check Build 13 P2P exits
+
+Run the read-only escrow inventory before the approved switch.
+
+```powershell
+node reports/cw-235-predecessor-recovery/read-build13-p2p.cjs liabilities
+```
+
+The check reads the escrows in the pinned Build 13 binding at one canonical
+block. It records locked offers, native balances and the unsigned maker
+reclaim estimate for Private Book order 1. Check pending browser records
+and private accounting separately. [Last verified inventory](reports/cw-235-predecessor-recovery/build13-p2p-liabilities.json)
+
 ## Hosted Testnet build
 
 The `main` branch deploys the current Testnet App to https://chainwhisper.app/.

@@ -1,0 +1,371 @@
+{
+  "chainId": "7082400",
+  "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+  "block": {
+    "number": "10920017",
+    "hash": "0xfe55da565b4f1bf016446aa0907aab885d59f20ffe252ae976458cb86abe34b3"
+  },
+  "escrowOrderCount": 38,
+  "escrows": [
+    {
+      "protocol": "standard-v2",
+      "address": "0x79a69dfe9cd46f411b46976392deb79683827c82",
+      "runtime": "0xf4eb4024cef08e941ac04b268d2db28d1eec5757423e0fbb46a5ffdc637c70cd",
+      "scope": "current",
+      "next": "1",
+      "nativeBalanceWei": "0",
+      "orders": []
+    },
+    {
+      "protocol": "private-v2",
+      "address": "0x17c75096ffa51bd27541bcd2ff06e1d616c00b16",
+      "runtime": "0x13922e9f286dab357b6cd703473e91eee45000bb4ff0b2a72176d53a1058471c",
+      "scope": "current",
+      "next": "2",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "open",
+          "effective": "expired",
+          "mayHoldOffer": true,
+          "unsignedMakerReclaimGas": "1962266"
+        }
+      ]
+    },
+    {
+      "protocol": "direct-v2",
+      "address": "0xd46cd0ab08d94cb831a82424475a8d7250673528",
+      "runtime": "0x0e94365a3069d33fdfe596f345697f8e0a30d6dedc9e476c5b99a9a5cf3290d7",
+      "scope": "current",
+      "next": "12",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "3",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "4",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "5",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "6",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "7",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "8",
+          "stored": "superseded",
+          "effective": "superseded",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "9",
+          "stored": "declined",
+          "effective": "declined",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "10",
+          "stored": "superseded",
+          "effective": "superseded",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "11",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "link-v2",
+      "address": "0x776ee25eae287fb350431c8849f8c0972dd3de53",
+      "runtime": "0xe38862fee4dd52c630118cc5061fa7d21d47bb074281eff920cb6bd587966d07",
+      "scope": "current",
+      "next": "4",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "3",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "counter-v2",
+      "address": "0x58e3e86fea10e034345301d20f266d20c8de2882",
+      "runtime": "0x0575ceca7d87017c491ff615d80ad4cd79defad2834ef373e79f028c1289c268",
+      "scope": "current",
+      "next": "4",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "3",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "standard-v2",
+      "address": "0x8822bfefa12ebb0c5054a041119df088d7286902",
+      "runtime": "0xf4eb4024cef08e941ac04b268d2db28d1eec5757423e0fbb46a5ffdc637c70cd",
+      "scope": "recovery",
+      "next": "2",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "private-v2",
+      "address": "0xc47c9b7d8c882a9c103d21e6d61702d210ddca6f",
+      "runtime": "0xd6cad7ae0951b41edc13f23c247bfb0cec4e554e4b89746e477fe23a423435ae",
+      "scope": "recovery",
+      "next": "3",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "direct-v2",
+      "address": "0xca2555ef16418fa8970552149f5febe88723ecce",
+      "runtime": "0x11c3177b38ad65bf312d9db6174742a99fdc4eae48ff5dee636d90b35854208a",
+      "scope": "recovery",
+      "next": "7",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "superseded",
+          "effective": "superseded",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "3",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "4",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "5",
+          "stored": "superseded",
+          "effective": "superseded",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "6",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "link-v2",
+      "address": "0xe74a14c96217e38735329c0f04392699ad26fe07",
+      "runtime": "0xc179812ed29a2cdd533c3807ef31fac29a7e9fb5c0d398fabc39bdd5ff566bce",
+      "scope": "recovery",
+      "next": "5",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "3",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "4",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "counter-v2",
+      "address": "0x46e37e5a14df8abf060775d86d4f9bbeff713811",
+      "runtime": "0x040c69f6ee07eb56179cc3cbed6d90fca88e8abef7c43faf5440bc392cdf635b",
+      "scope": "recovery",
+      "next": "5",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "3",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "4",
+          "stored": "accepted",
+          "effective": "accepted",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "private-v2",
+      "address": "0x53d5a94a884533df7e79bef37a4818f5c5746787",
+      "runtime": "0x33596e7f6b54d9579728c7e11bc56e958359fb5068dce5a0e081649fdf412683",
+      "scope": "recovery",
+      "next": "1",
+      "nativeBalanceWei": "0",
+      "orders": []
+    },
+    {
+      "protocol": "private-v2",
+      "address": "0x846340d4d85b91542d386688249169146ec73215",
+      "runtime": "0x0aa1dec469d330aa19c98359a695c793809dd33b4b14460b1891887d740ac151",
+      "scope": "recovery",
+      "next": "3",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        },
+        {
+          "id": "2",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        }
+      ]
+    },
+    {
+      "protocol": "link-v2",
+      "address": "0xcdf70597ebd1e4eb440e292a23003d129d9c5859",
+      "runtime": "0x074062a395d26e4f421f5b75a4b6f96f206996285fdd56566d96576ce41ff384",
+      "scope": "recovery",
+      "next": "2",
+      "nativeBalanceWei": "0",
+      "orders": [
+        {
+          "id": "1",
+          "stored": "cancelled",
+          "effective": "cancelled",
+          "mayHoldOffer": false
+        }
+      ]
+    }
+  ],
+  "reads": 83,
+  "walletSession": false,
+  "transactionSent": false
+}
