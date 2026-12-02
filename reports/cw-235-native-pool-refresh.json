@@ -1,0 +1,68 @@
+{
+  "schema": "CW235_NATIVE_POOL_REFRESH_V1",
+  "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+  "core": "0xCEd1598246689f5aFd7eA12a63D7bc4468130705",
+  "runtimePackageSha256": "c7d439366d6b4abf32ce9ea3965f70c4c3f3d7098f2b83be9c13c62407927405",
+  "positions": [
+    "62",
+    "63"
+  ],
+  "actor": "0x8b749251CF1f712D4e39FD048C53394af03E10bE",
+  "finalBlock": {
+    "number": 10926919,
+    "hash": "0x5b066131e8a0b308f005ff041661b41e6fedf49493ee4c837f8788b19c69bbfb",
+    "gasLimit": "120000000"
+  },
+  "nativeFeeCapWei": "13700000000000000",
+  "protectedFeeReserveWei": "22884492750000000",
+  "feesWei": "9926941800000000",
+  "feesForBothRefreshesWei": "827034900000000",
+  "observedActions": 16,
+  "nativeSecondRefreshAfterFirstClose": true,
+  "bothClaimsPerPositionVerified": true,
+  "tokensRestored": true,
+  "allowancesCleared": true,
+  "protectedPositionsIntact": [
+    "44",
+    "45",
+    "46",
+    "47",
+    "48"
+  ],
+  "pending": false,
+  "connectedDesktopVerified": false,
+  "releaseAdmission": false,
+  "baseRunnerSha256": "95a86697001af61299c0e948ace83cb503f7da86a8b9aae9e664a1ff03545e5f",
+  "runnerSha256": "13e2a0d59b3dc1c950e1e81a548451ee63aa43be164a191f492dbcca074a2d52",
+  "runnerPatchSha256": "b94bf75ae8fd3ab161ab41ee31eec5816924b4d1cd2203f82344eca95c195878",
+  "auditSourceSha256": "832a105d49e128cbd6e94d00450a14d8d6a675431843ff63916f06e7fa27e4ec",
+  "evidenceDirectory": "ChainWhisper Contracts V2/validation/reports/cw-235-pool-private-refresh",
+  "appReadback": {
+    "graph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+    "manifestSha256": "852403c0dd4c267711e0ab459fb656d8552ccf769ff401049b949ff39090d066",
+    "journalSha256": "9e5de4d22e2745a3d4a7992f0564d3e8543587b82388dc8a90028a6021bc1458",
+    "terminalSha256": "3041e55e08e7fdd77396ed6e109c82c0b3495ff146bd3beebc4fc408c6bb9581",
+    "appDecoderSha256": "b9e98042ea5b72ce3ca213482b366f0efb5b36155688abd6a9616d5c2f56fc17",
+    "evidence": [
+      {
+        "id": "62",
+        "hash": "0xba04a0473b73c67c434bc4561df85d7fcb9fd602dfc351cb4146eb4ce0233eec",
+        "block": 10926912,
+        "blockHash": "0x6b84a8bc8c5154d0d870c78d50546b524f50d1b85bb2ad2549b0e0637e12eee0",
+        "gasUsed": "8270349",
+        "ownerEnvelopesMatchStorage": true
+      },
+      {
+        "id": "63",
+        "hash": "0x1eb9ff89e94da4042941224e2ea050aa7ed184d6e4922284628a0431e4f9e947",
+        "block": 10926914,
+        "blockHash": "0xf2f2db87e7a6759d704be6774a457e58cb4692dbc134ceaf5ec42d61f53cd8b2",
+        "gasUsed": "8270349",
+        "ownerEnvelopesMatchStorage": true
+      }
+    ],
+    "reads": 20,
+    "pending": false,
+    "readOnly": true
+  }
+}

@@ -349,7 +349,9 @@ export const createCurrentAttemptBoundary = ({ storage, c, core, owner, chainId,
         }
       } else if (poolScope.kind === 'position') {
         const position = poolScope.prepared, action = position.action;
-        assertCurrentAppPoolAuthority(c.graph, { owner, action, positionId: position.positionId, recipient: position.recipient },poolScope.signer);
+        const activeSnapshot = position.action === 'snapshot' && !position.closed &&
+          'captureBaselineAtSigning' in position && position.captureBaselineAtSigning === true;
+        assertCurrentAppPoolAuthority(c.graph, { owner, action, positionId: position.positionId, recipient: position.recipient, activeSnapshot },poolScope.signer);
         const expectedPhase = action === 'snapshot' ? 'pool-snapshot' : action === 'transfer' ? 'pool-transfer' : 'pool-owner';
         const expectedTarget = action === 'transfer' ? STAGED_SHARED_HISTORY_DEX_CANDIDATE.companions.find(([role]) => role === 'ChainWhisperDexPositionNFT')![1] : core;
         if (phase !== expectedPhase || gasCap !== (action === 'snapshot' ? 30_000_000n : currentPoolOwnerGasCap(action)) || !sameAddress(request.to, expectedTarget) || !sameAddress(position.to, expectedTarget)) throw new Error('Pool App position phase changed.');

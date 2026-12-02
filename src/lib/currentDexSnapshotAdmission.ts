@@ -1,4 +1,5 @@
 import { STAGED_BUILD13_DEX_CANDIDATE } from './currentDexBuild13Candidate';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
 
 // A plain snapshot of an active Pool claim is verified from its own transaction: the exact call, the unique event,
 // the owner, and the stored owner envelopes. It is not compared with a financial baseline from before the wallet
@@ -9,6 +10,7 @@ import { STAGED_BUILD13_DEX_CANDIDATE } from './currentDexBuild13Candidate';
 // PoolOwner and SharedPoolMath have the same source and the same runtime bytecode as on 7bed; the Core differs in two
 // constructor values only (factory runtime hash and library commitments). A new graph needs its own evidence.
 // Build 13 retains the checked snapshot runtime, ABI and storage layout of the 9e6c donor.
-// decision-034: only build 13 is admitted; the 7bed descriptor was removed with the old candidate modules.
+// CW-235: the active CW-233 refresh receipts and stored owner envelopes match (reports/cw-235-native-pool-refresh.json).
 export const usesTransactionScopedPoolSnapshots = (candidate: Readonly<{ graph: string; packageSha256: string }>): boolean =>
-  candidate.graph === STAGED_BUILD13_DEX_CANDIDATE.graph && candidate.packageSha256 === STAGED_BUILD13_DEX_CANDIDATE.packageSha256;
+  [STAGED_BUILD13_DEX_CANDIDATE, CW235_DESKTOP_RELEASE.dex].some(exact =>
+    candidate.graph === exact.graph && candidate.packageSha256 === exact.packageSha256);

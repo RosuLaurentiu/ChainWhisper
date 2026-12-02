@@ -153,7 +153,8 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
     // The in-memory snapshot key keeps its active/closed suffix.
     const snapshotKind=snapshot&&prepared.closed?'pool-closed-snapshot':'pool-active-snapshot';
     const admission=()=>{assertCurrentPoolPositionNativeAdmission(candidate,prepared.action,snapshot&&prepared.closed,exitPhase);return assertCurrentAppPoolAuthority(candidate.graph,
-      {owner,action:prepared.action,positionId:prepared.positionId,recipient:prepared.recipient},signer);};
+      {owner,action:prepared.action,positionId:prepared.positionId,recipient:prepared.recipient,
+        activeSnapshot:finalSnapshotBaseline&&snapshot&&!prepared.closed},signer);};
     const validate=async()=>{
       assertCurrentPoolPositionPrepared(prepared,signer);await prepared.assertCurrent();
       if(topUp){

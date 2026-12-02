@@ -12,6 +12,7 @@ import { assertCurrentD06AppAuthority, assertCurrentAppSharedFundingAuthority, a
 import { assertCurrentSwapCandidate } from './currentDexNativeSwapPolicy';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as history } from './dexV2Deployment';
 import { CURRENT_APP_PARTIAL_REFUND_TRIAL, hasCurrentPartialRefundProof } from './currentDexC1SwapPolicy';
+import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
 
 const partialRefundPrior = [
   ['token-funding',148,'0x5de03c3f32ef5d7334d1a4541d9f03020dc3ec43931289af7551c563b7038e82'],
@@ -228,9 +229,9 @@ describe('Decision-030 selected owner terms', () => {
 });
 
 it('does not migrate the Build 13 signing grant when CW-233 is selected', async () => {
-  const graph = 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5';
+  const { graph } = CW235_DESKTOP_RELEASE.dex;
   vi.resetModules();
-  vi.doMock('./selectedCurrentDexCandidate', () => ({ STAGED_SHARED_HISTORY_DEX_CANDIDATE: { ...history, graph } }));
+  vi.doMock('./selectedCurrentDexCandidate', () => ({ STAGED_SHARED_HISTORY_DEX_CANDIDATE: CW235_DESKTOP_RELEASE.dex }));
   try {
     const policy = await import('./currentDexC1SwapPolicy');
     const owner = policy.CURRENT_APP_SWAP_OWNER;
@@ -246,6 +247,14 @@ it('does not migrate the Build 13 signing grant when CW-233 is selected', async 
     expect(() => policy.assertCurrentAppSharedFundingAuthority(graph, owner, inputToken, 'refill', signer)).toThrow('signing is held');
     expect(() => policy.assertCurrentAppLimitAuthority(graph, { owner, action: 'snapshot' }, signer)).toThrow('admission is absent');
     expect(() => policy.assertCurrentAppPoolAuthority(graph, { owner, action: 'snapshot', positionId: 44n }, signer)).toThrow('admission is absent');
+    const engineer = policy.CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY.owner;
+    const engineeringSigner = {};
+    bindCurrentDexBrowserSigner(engineeringSigner, engineer, 7082400n, () => undefined);
+    const exactRefresh = { owner: engineer, action: 'snapshot' as const, positionId: 62n, activeSnapshot: true };
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, exactRefresh, engineeringSigner)).not.toThrow();
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, { ...exactRefresh, owner }, signer)).toThrow('admission is absent');
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, exactRefresh, {})).toThrow('admission is absent');
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, { ...exactRefresh, activeSnapshot: false }, engineeringSigner)).toThrow('admission is absent');
     expect(() => policy.assertCurrentAppPoolAuthority(graph, { owner, action: 'close-to-escrow', positionId: 44n }, signer)).not.toThrow();
   } finally {
     vi.doUnmock('./selectedCurrentDexCandidate');
