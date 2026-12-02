@@ -77,7 +77,7 @@ const binding = desktop ? {
   retainedFinancialGraphs: build13.retainedFinancialGraphs
 } : build13;
 // Only the selected deployment supplies proof and admission. Older scopes retain their original identities.
-const publicDirectBinding: PublicDirectBinding = desktop ? {} : build13;
+const publicDirectBinding: PublicDirectBinding = binding;
 const privateCounterBinding = binding as PrivateCounterBinding;
 const publicBookLinkBinding = binding as PublicBookLinkBinding;
 const bookBudgetBinding = binding as BookBudgetBinding;

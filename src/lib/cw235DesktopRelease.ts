@@ -516,6 +516,38 @@ const identity = {
     "directAppActivated": true,
     "directCounterAppActivated": true,
     "directCounterProofSha256": "97a563690f53287fcd2e54f04434e76eb7f08a6a071c151b45fd187da9f96403",
+    "directPublicStatus": "native-public-forward-verified",
+    "directPublicProofSha256": "dba2375a1ad37ebbf87a5a46978eb7b99cb5ea36c42762305b2de5a54d3c8eda",
+    "directPublicAppActivated": true,
+    "directPublicCounterStatus": "native-public-counter-verified",
+    "directPublicCounterProofSha256": "dba2375a1ad37ebbf87a5a46978eb7b99cb5ea36c42762305b2de5a54d3c8eda",
+    "directPublicCounterAppActivated": true,
+    "publicBookLinkStatus": "native-public-book-link-counter-verified",
+    "publicBookLinkAppState": "active",
+    "publicBookLinkProofs": [
+      {
+        "parentProtocol": "standard-v2",
+        "chainId": "7082400",
+        "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+        "parent": "0xf2b622a482cbb62bd673fca9595ca572b3c19774",
+        "parentRuntimeHash": "0xdcf88e113131dba9972791be98e37607ae2df780abbed4f1d690e80d74ba9857",
+        "counter": "0x14c2026392728229c3a2e367ad2f6d35584da793",
+        "counterRuntimeHash": "0xffcc0b8307c70b2aac76413d26cccf0840ddffd732f4ba36ad6de1a890e322b8",
+        "forwardProofSha256": "736b6db17fdd75f2c37627fd9da93dd10aaa0c84a796ad5eefba6d2f28705a09",
+        "counterProofSha256": "1ca2aa11396d09fa3d08196cd737a44b70f4b3dfaec41261d80348d59aa56aab"
+      },
+      {
+        "parentProtocol": "link-v2",
+        "chainId": "7082400",
+        "genesisHash": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+        "parent": "0x020f40dd10cf7c8d879ed79607b01da7808c2533",
+        "parentRuntimeHash": "0xce9780e58558b0a4cc3b49899dbf050fdc23666398a094e226824f6ec8e909d1",
+        "counter": "0x14c2026392728229c3a2e367ad2f6d35584da793",
+        "counterRuntimeHash": "0xffcc0b8307c70b2aac76413d26cccf0840ddffd732f4ba36ad6de1a890e322b8",
+        "forwardProofSha256": "c72b6474bc89944a2c446e9fdba975323248670ff2bf9fdeeba038f97c1a0883",
+        "counterProofSha256": "c72b6474bc89944a2c446e9fdba975323248670ff2bf9fdeeba038f97c1a0883"
+      }
+    ],
     "components": [
       {
         "contract": "ChainWhisperLinkPrivateMath",

@@ -149,10 +149,17 @@ describe('chainWhisperTestnetCandidate', () => {
           contractAddress: component.address, runtimeBytecodeHash: component.runtimeBytecodeHash
         });
       }
+      expect(release.releaseAdmission).toBe(false);
       expect(catalog.OTC_V2_DEPLOYMENT_CATALOG).toMatchObject({ status: 'active', preparedP2p: {
-        linkAdmitted: true, privateCounterAdmitted: false, publicBookLinkAdmitted: false,
-        directAdmission: { mode: 'private-forward', privateCounter: true, publicForward: false }
+        linkAdmitted: true, privateCounterAdmitted: false, privateCounterRecoveryAdmitted: false,
+        publicBookLinkAdmitted: true, publicBookLinkRecoveryAdmitted: true,
+        directAdmission: { mode: 'private-forward', privateCounter: true, publicForward: true, publicCounter: true }
       } });
+      const directDeployment = p2p.CURRENT_P2P_BINDING.deployments['direct-v2'];
+      for (const action of ['create-public', 'accept-public', 'counter-public', 'withdraw-native-credit']) {
+        expect(() => p2p.assertCurrentP2PDirectActionAdmission(directDeployment, action)).not.toThrow();
+      }
+      expect(() => p2p.assertCurrentP2PDirectActionAdmission(directDeployment, 'replace-public')).toThrow(/not ready/);
       expect(direct.DIRECT_CHAT_V2_DEPLOYMENT_CONFIG).toMatchObject({ status: 'active',
         manifest: { contractAddress: release.chat.directChatV2.address } });
       expect(group.GROUP_CHAT_V2_DEPLOYMENT_CONFIG).toMatchObject({ status: 'active',
