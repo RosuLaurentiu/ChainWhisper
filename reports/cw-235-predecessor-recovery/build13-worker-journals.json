@@ -1,0 +1,383 @@
+{
+  "schema": "CW235_BUILD13_WORKER_JOURNAL_READBACK_V1",
+  "priorEvidence": "build13-worker-stop.json",
+  "hostJournalVerification": {
+    "at": "2026-12-02T04:42:16.257Z",
+    "unit": {
+      "MainPID": "0",
+      "Result": "exit-code",
+      "ActiveState": "failed"
+    },
+    "run": "server-beta-20261201-cw226-stop-record",
+    "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "installedWatchdog": "2617b74c3530b455aca59af1571fab166b2518b42f4ffbf5877d83c277b370c6",
+    "groupSha256": "41119ea5444024c91d20754164b7f4880b145295df1315e709834fdec7f78081",
+    "approvedStandingSha256": "cbb8934c0b60adfaa4c7273996e8e001ed8f33896c8c0209b65146f3dd728822",
+    "standingInitialOperatorNonce": "1866",
+    "locks": 0,
+    "c1": {
+      "hasPendingHash": false,
+      "hashless": false,
+      "activePair": false,
+      "queuedCount": 0,
+      "halt": null,
+      "renewalPending": false,
+      "window": 819
+    },
+    "price": {
+      "hasPending": false,
+      "stopped": true,
+      "pendingRecord": false
+    },
+    "fees": {
+      "keeper": {
+        "journalCount": 0,
+        "baselineJournalCount": 0,
+        "feeWei": "0",
+        "incrementalFeeWei": "0"
+      },
+      "prices": {
+        "journalCount": 1129,
+        "baselineJournalCount": 1051,
+        "feeWei": "153482098550000000",
+        "incrementalFeeWei": "7706895300000000"
+      },
+      "matching": {
+        "journalCount": 0,
+        "baselineJournalCount": 0,
+        "feeWei": "0",
+        "incrementalFeeWei": "0"
+      },
+      "c1": {
+        "journalCount": 819,
+        "baselineJournalCount": 755,
+        "feeWei": "909157625850000000",
+        "incrementalFeeWei": "0"
+      }
+    },
+    "feeError": null,
+    "recheckedJournals": 1948,
+    "journalsUnchanged": true,
+    "savedStateUnchanged": true,
+    "binding": {
+      "genesis": "0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a",
+      "core": "0xBbe7FC39f326FDEbC018476cde9B46BF71Af90b1",
+      "tokens": [
+        "0xe595F63789D1D31B4b7c0Bee69062Daf5BE81ac8",
+        "0x5181B25e7AD744E635fe048D388Fd820f943e582",
+        "0x99B7D4CEF854CA380Be0c49863F761670A57F0B3",
+        "0x8e8f1142EFE829fbDF2FEcBa7A2fa0e472B5b703"
+      ],
+      "codeHashes": {
+        "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1": "0x3f42c901c1e7f8cd20095801a685c23c4ac61ce0921822b29c08a3d974c94807",
+        "0xe595f63789d1d31b4b7c0bee69062daf5be81ac8": "0x0f9deefd8ba4019d903d9aa463895a27ec84d83dc981ba76529d4f29f7ed78f0",
+        "0x5181b25e7ad744e635fe048d388fd820f943e582": "0x0f9deefd8ba4019d903d9aa463895a27ec84d83dc981ba76529d4f29f7ed78f0",
+        "0x99b7d4cef854ca380be0c49863f761670a57f0b3": "0x0f9deefd8ba4019d903d9aa463895a27ec84d83dc981ba76529d4f29f7ed78f0",
+        "0x8e8f1142efe829fbdf2fecba7a2fa0e472b5b703": "0x0f9deefd8ba4019d903d9aa463895a27ec84d83dc981ba76529d4f29f7ed78f0"
+      }
+    },
+    "reserveFloors": {
+      "keeper": {
+        "address": "0x23abde1d22019d52852d6845c9444326dde1d99e",
+        "reserveFloorWei": "890000000000000000"
+      },
+      "prices": {
+        "address": "0x3783e8ea60e37a6faddeb1578971d93ccbf29d0e",
+        "reserveFloorWei": "16000000000000000"
+      },
+      "matching": {
+        "address": "0xdc9f6af38d2cab7b298bbcd807e521ef71ef5d91",
+        "reserveFloorWei": "76000000000000000"
+      },
+      "c1": {
+        "address": "0xddbfe89f9decad1b99406be4af8bb613065144be",
+        "reserveFloorWei": "333200000000000000"
+      }
+    }
+  },
+  "currentC1Continuation": {
+    "ordinal": 819,
+    "expectedNonce": 2347,
+    "manifestSha": "da406c0774e3fb0ad131f3c91bf8187c11cd0b417e841124cd67e306ee131c9d",
+    "continuationSha": "b876c3683f0ba601522bc76032726fed2f00050229383d573b3e25ef89bcde03",
+    "journalSha": "68a616435ec89e452bf1abe1ef7dd1cff6ed659e4f67eec1b2666a9ea860e60d",
+    "journalRowKinds": {
+      "clock": 94,
+      "policy": 10,
+      "start": 1
+    },
+    "hasPending": false
+  },
+  "workerReserves": {
+    "at": "2026-12-02T04:42:22.733Z",
+    "block": 10917547,
+    "blockHash": "0x29827158a40d8b8d2b75b12fa1ef4025de987ff12cff2b5eef95912c21110f65",
+    "timeSkewSeconds": 0.5499999523162842,
+    "gasPriceWei": "50000000",
+    "baseFeeWei": "7",
+    "gasPriceMet": true,
+    "rows": {
+      "keeper": {
+        "address": "0x23abde1d22019d52852d6845c9444326dde1d99e",
+        "balanceWei": "1002906357658489581",
+        "floorWei": "890000000000000000",
+        "reserveMet": true,
+        "nonce": 440,
+        "pending": 440
+      },
+      "prices": {
+        "address": "0x3783e8ea60e37a6faddeb1578971d93ccbf29d0e",
+        "balanceWei": "229613119350000000",
+        "floorWei": "16000000000000000",
+        "reserveMet": true,
+        "nonce": 175,
+        "pending": 175
+      },
+      "matching": {
+        "address": "0xdc9f6af38d2cab7b298bbcd807e521ef71ef5d91",
+        "balanceWei": "4578718056700000000",
+        "floorWei": "76000000000000000",
+        "reserveMet": true,
+        "nonce": 2971,
+        "pending": 2971
+      },
+      "c1": {
+        "address": "0xddbfe89f9decad1b99406be4af8bb613065144be",
+        "balanceWei": "1717161616782710213",
+        "floorWei": "333200000000000000",
+        "reserveMet": true,
+        "nonce": 2353,
+        "pending": 2353
+      }
+    },
+    "calls": 16
+  },
+  "priceReceipts": {
+    "actor": "0x3783e8ea60e37a6faddeb1578971d93ccbf29d0e",
+    "index": "https://testnet.cotiscan.io/api?module=account&action=txlist&address=0x3783e8ea60e37a6faddeb1578971d93ccbf29d0e&startblock=10912821&endblock=10917547&sort=desc&page=1&offset=60",
+    "endpoint": "https://testnet.coti.io/rpc",
+    "feeWei": "7706895300000000",
+    "receipts": [
+      {
+        "nonce": 163,
+        "hash": "0x2170ea98c4b96bbe7f7776912a183361d2ceab302188b3a1f11a1ea1f7ad20d3",
+        "block": 10914168,
+        "blockHash": "0xb97e4213edddda56da1345da0c820b9148e1c235e41b90c0a0d39f458bd08f90",
+        "to": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+        "selector": "0xc79e25f2",
+        "gasUsed": "25096883",
+        "feeWei": "1254844150000000"
+      },
+      {
+        "nonce": 164,
+        "hash": "0x95d0fdd4df3c02ba3e870b83621d7efb64e5a168380b5ae5dee7a3e16fd4a183",
+        "block": 10914170,
+        "blockHash": "0x4fabc97248bf917b1ae596dded909f6edb6990bd3654950510e5a6dd7856ce43",
+        "to": "0x0f9db4dd93dff234affebc15c416d6da50ecb7af",
+        "selector": "0x266cf109",
+        "gasUsed": "592768",
+        "feeWei": "29638400000000"
+      },
+      {
+        "nonce": 165,
+        "hash": "0x90b4854e5dff9bd898edc76b0b2e4a96d897ac7ccc43a1669cab759184e64cea",
+        "block": 10914171,
+        "blockHash": "0x5396d4615ff6a5b7d4dd01b355b579f26badb3acf9e8a5fb512f748c8a541904",
+        "to": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+        "selector": "0xc79e25f2",
+        "gasUsed": "25096883",
+        "feeWei": "1254844150000000"
+      },
+      {
+        "nonce": 166,
+        "hash": "0xfd74d2d04e38da0feadf11f8c9905920cd47661c48f1fc461db20d8ce203f1db",
+        "block": 10914172,
+        "blockHash": "0xf133566c2d0567aa50a0af692d2841d047cd751e936f845c04d2570e41b48ea1",
+        "to": "0x7ccc22381a37e4929d26a4ed7c91c8aa5ee9cade",
+        "selector": "0x266cf109",
+        "gasUsed": "592768",
+        "feeWei": "29638400000000"
+      },
+      {
+        "nonce": 167,
+        "hash": "0x4185ec3993d5616acd73520d3d6f03c3d0a04ddabaec01f69278d4714e0935b1",
+        "block": 10914173,
+        "blockHash": "0x1657983c798d50f1e6a7b3170290cef8162a5c2857e613f7bc42ee1a6afd3413",
+        "to": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+        "selector": "0xc79e25f2",
+        "gasUsed": "25096883",
+        "feeWei": "1254844150000000"
+      },
+      {
+        "nonce": 168,
+        "hash": "0xffe74fc2e16b77247032f7da274de68ae973e17116a7980929db06d9ee626eac",
+        "block": 10914174,
+        "blockHash": "0x51af2529ee842382b9bff832af020a658426b4e837d1dca3e845e2847895448e",
+        "to": "0x1796ecdf399a23b81b996f10520c1bb227e7fe9b",
+        "selector": "0x266cf109",
+        "gasUsed": "592768",
+        "feeWei": "29638400000000"
+      },
+      {
+        "nonce": 169,
+        "hash": "0x2e09fc08b69f52f4c45273f8638f1a872dcc4e4b0062f80f80819d1d4ae4875c",
+        "block": 10914175,
+        "blockHash": "0xca8448c41ee1c4f06e99be46b2b797bd410e77f98a08bedd05e452c5f86557db",
+        "to": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+        "selector": "0xc79e25f2",
+        "gasUsed": "25096883",
+        "feeWei": "1254844150000000"
+      },
+      {
+        "nonce": 170,
+        "hash": "0x3d5ebfaabb27767160371cce5d91cbf7b4ae4c7a77a132ac5d719307e0b7403b",
+        "block": 10914176,
+        "blockHash": "0xed31b823c7c5be54f9b744713231ca79527292d95ad59f8d20993068d1475777",
+        "to": "0x20829c02773f6e9af76cf5a4ebb00a515c2fc17f",
+        "selector": "0x266cf109",
+        "gasUsed": "592768",
+        "feeWei": "29638400000000"
+      },
+      {
+        "nonce": 171,
+        "hash": "0xce3ef3e670bb2d7129a49977f1f8ab24c045d722ef9561d4ded1c629d3d9624e",
+        "block": 10914177,
+        "blockHash": "0x137672e5542a8e41ba78b5c5919e78fd551b0d2bf4bf226bbf2d68187087d459",
+        "to": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+        "selector": "0xc79e25f2",
+        "gasUsed": "25096883",
+        "feeWei": "1254844150000000"
+      },
+      {
+        "nonce": 172,
+        "hash": "0xfa431685d51cd6966ec4d61331337c227f0eeec4604667127b3ef0ee7a987b35",
+        "block": 10914179,
+        "blockHash": "0xac3796a406f09bca8efe43952096dc8a61e860dc649859bf18c58f09638b0b39",
+        "to": "0x485039ad7901437a39c413ba0a823082f11326ef",
+        "selector": "0x266cf109",
+        "gasUsed": "592768",
+        "feeWei": "29638400000000"
+      },
+      {
+        "nonce": 173,
+        "hash": "0x3ce813cc1927fda28a9b6f65b99d5db2801f34e3ad2a50fbcfeb52954bfaaaed",
+        "block": 10914180,
+        "blockHash": "0xa622eaf906c1661f935448d45a6e763ba3904cf472912087c62c8de1564674f2",
+        "to": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+        "selector": "0xc79e25f2",
+        "gasUsed": "25096883",
+        "feeWei": "1254844150000000"
+      },
+      {
+        "nonce": 174,
+        "hash": "0x4869fe253307cf7baf321f4eee4b93feafb4cf73b897a69d0705bb475752beb0",
+        "block": 10914181,
+        "blockHash": "0x0598c62425084a592149a77d2e792f12f14d833afe006d76f659834cf5bc010f",
+        "to": "0xa868c21c13fdab649fccc846b70d37f3949ecaaf",
+        "selector": "0x266cf109",
+        "gasUsed": "592768",
+        "feeWei": "29638400000000"
+      }
+    ],
+    "calls": 37
+  },
+  "standingC1CapitalExitEstimates": {
+    "chainId": "7082400",
+    "graph": "5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239",
+    "core": "0xbbe7fc39f326fdebc018476cde9b46bf71af90b1",
+    "coreRuntimeHash": "0x3f42c901c1e7f8cd20095801a685c23c4ac61ce0921822b29c08a3d974c94807",
+    "head": {
+      "number": "10917537",
+      "hash": "0x49c9e16aa782104b50cbb44eedc80d36ae2d22312d504005302e3ed2f48c2d0a"
+    },
+    "historicalReplacement": {
+      "original": "0x598db7acf392f86bcb425da366b03dd9c33025abce65721fc74c730c22b12c4d",
+      "cancellation": "0xe8151496bdb81f52fcdfdc0113143f26831a57b6b0263ea3d6e445bdf69b2db7",
+      "nonce": "10085",
+      "canonicalCancellation": true,
+      "originalReceiptAbsent": true
+    },
+    "markets": [
+      {
+        "canonicalId": "1",
+        "marketId": "0xb70b7746d3e5fad7401f768a6c3916d7c5865d8f551f3c91d17e4a48b72e6769",
+        "standingDeposit": "0xcb27e40147db28a6e5a3d3dbd17482296e63aa8c2b8b333cae85e947457709ca",
+        "stage": "0",
+        "nonce": "191",
+        "cursor": "191",
+        "deadline": "1796080512",
+        "capitalRevision": "1",
+        "recoveryGas": "4933953",
+        "recoveryRpcCode": null
+      },
+      {
+        "canonicalId": "2",
+        "marketId": "0x6f51d0ba0cd669cfe4dbf81d02e6a8b9835a49c924fe7fa6fd0931ef1507fb16",
+        "standingDeposit": "0xdf6f349d78ea57b4aa8e595d05f717e3168c923f4b944b75f3b15c932014c32f",
+        "stage": "0",
+        "nonce": "85",
+        "cursor": "85",
+        "deadline": "1795566953",
+        "capitalRevision": "3",
+        "recoveryGas": "4934028",
+        "recoveryRpcCode": null
+      },
+      {
+        "canonicalId": "3",
+        "marketId": "0x58f8b849bbd0a8b0419e4134f5badde9ba39d21dfacfd357e45af967f53944dd",
+        "standingDeposit": "0x658a20df92016cc8f24e3b0fa913f53ad510436c1fe2e8914ed5c5241110b415",
+        "stage": "0",
+        "nonce": "2",
+        "cursor": "2",
+        "deadline": "1795563252",
+        "capitalRevision": "1",
+        "recoveryGas": "4934028",
+        "recoveryRpcCode": null
+      },
+      {
+        "canonicalId": "4",
+        "marketId": "0xc077583db78c0ded2ef72d655a024d8843134ccdc01c5830a7afc760e18359d6",
+        "standingDeposit": "0xddbc728c752d039fcd7b1557d6da37cc340f4346b19fda2246df85089e5e5deb",
+        "stage": "0",
+        "nonce": "2",
+        "cursor": "2",
+        "deadline": "1795563276",
+        "capitalRevision": "1",
+        "recoveryGas": "4934028",
+        "recoveryRpcCode": null
+      },
+      {
+        "canonicalId": "5",
+        "marketId": "0xdb38f4a70a6cb9a8bf74de1c31e1c69918eef13667a49df11df4b536f9d3e318",
+        "standingDeposit": "0x49443a253c7538f3cddec6ba7d02543df325ce458547c40e8a6c3a53c7179e44",
+        "stage": "0",
+        "nonce": "2",
+        "cursor": "2",
+        "deadline": "1795563303",
+        "capitalRevision": "1",
+        "recoveryGas": "4934028",
+        "recoveryRpcCode": null
+      },
+      {
+        "canonicalId": "6",
+        "marketId": "0xeebfd61fbf43b12336497339ce3ba899362bfeca26907a66fda2903acef90825",
+        "standingDeposit": "0x4a6d51e4f9e53382c136dcab211527a366313ee75cc41148f51a13571567c4b3",
+        "stage": "0",
+        "nonce": "2",
+        "cursor": "2",
+        "deadline": "1795563325",
+        "capitalRevision": "1",
+        "recoveryGas": "4934028",
+        "recoveryRpcCode": null
+      }
+    ],
+    "calls": 29,
+    "readOnly": true
+  },
+  "finding": "Closed worker journals and adequate public fee reserves do not permit restart through the pinned Build 13 continuation. The durable C1 stream expects nonce 2347. The chain is at 2353 after the six separately attributed CW-235 receipts. Recovery must preserve the standing journal, validate the exact intervening receipts, preserve prior C1 spend and wallet exclusivity, and bind the intended next nonce without weakening any unknown-send check.",
+  "limits": [
+    "Read-only check. No transaction, change to a journal, worker restart or release was performed.",
+    "Fee evidence covers the stopped Build 13 run. Funded exit estimates cover its six existing standing C1 markets without executing an exit or reading private token amounts.",
+    "A reviewed C1 restart path and the CW-226 controlled operator stop remain open."
+  ]
+}
