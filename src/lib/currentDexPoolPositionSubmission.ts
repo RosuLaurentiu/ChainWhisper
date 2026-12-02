@@ -12,7 +12,7 @@ import { resolvePreparedDexScope } from './currentDexPreparedScope';
 import { currentPoolPositionAbi as abi, currentPoolNftAbi as nftAbi, currentPoolOwnerGasCap, currentPoolSnapshotAbi,
   assertCurrentPoolEscrowCloseInputs, currentPoolActionId, isCurrentPoolClaimAction, usesClosedPoolRecoveryLayout, decodeCurrentPoolNftTransfer, type CurrentPoolOwnerAction } from './currentDexPoolPosition';
 import { isKnownCurrentPoolProofMismatch, CurrentPoolProofMismatch, isReviewableTopUpFailure } from './currentDexPoolProofError';
-import { addCurrentPositionReview, readCurrentPositionReviews, releaseCurrentPositionReview } from './currentDexPositionReview';
+import { addCurrentPositionReview, currentReviewedPositionArchiveKey, readCurrentPositionReviews, releaseCurrentPositionReview } from './currentDexPositionReview';
 import { assertCurrentPoolFundingPrepared, type CurrentPoolTopUpResult } from '../features/wallet/currentDexPoolFundingCapability';
 
 // Native ownership and previewed exit: shared-history-pool-{ownership,withdrawal}-2026-10-13/RESULT.json.
@@ -114,6 +114,17 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
       await transport.verifyCanonicalInclusion(tx,after);await transport.assertCurrent();}
   };
   let keys=submitted.get(signer);if(!keys){keys=new Set();submitted.set(signer,keys);}
+  const retainEscrowCloseReceipt = (store: ReturnType<typeof currentDexPendingStorage>, positionId: bigint, txHash: string, blockHash: string) => {
+    const original = store?.getItem(CURRENT_DEX_PENDING_ATTEMPT_KEY);
+    if (!store || !original) throw new Error('Pool close record is unavailable. Keep the saved action.');
+    const key = currentReviewedPositionArchiveKey(reviewScope, txHash);
+    const value = JSON.stringify({original, positionId: String(positionId), blockHash,
+      verification: 'close-to-escrow-receipt', privateAccountingVerified: false});
+    const previous = store.getItem(key);
+    if (previous !== null && previous !== value) throw new Error('Saved Pool close receipt changed. Keep the saved action.');
+    if (previous === null) store.setItem(key, value);
+    if (store.getItem(key) !== value) throw new Error('Pool close receipt was not retained. Keep the saved action.');
+  };
   const submitPoolPositionAction=async(prepared:PreparedAction,topUp?:CurrentPoolTopUpResult,options?:{refreshHeldSnapshot:true})=>{
     // CW-140.02: a position that waits for the owner's review accepts no new transaction until it is released.
     if(readCurrentPositionReviews(storage,{chainId:chainId.toString(),owner,core}).some(row=>row.positionId===String(prepared.positionId)))
@@ -203,9 +214,18 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
           if(topUp)await topUp.assertCurrent();
         }catch(error){if(preparedCandidate&&isKnownCurrentPoolProofMismatch(error))blockCurrentPoolVerification(sendStorage,sendBoundary.requireOwnPending(pending,sent.transactionHash),error);throw error;}
         if(!result)throw new Error('Private position result is unavailable.');
-        const owned=sendBoundary.requireOwnPending(pending,sent.transactionHash);
-        if('status' in result&&result.status==='recovery-receipt-verified')return result;
-        clearCurrentDexPendingAttempt(sendStorage,owned);
+        if ('status' in result && result.status === 'recovery-receipt-verified') {
+          if (result.action !== 'close-to-escrow') return result;
+          assertVerifiedCurrentPoolRecoveryResult(result, signer);
+          if (!recoveryCandidate || prepared.action !== result.action || result.positionId !== prepared.positionId ||
+              !same(result.data, call.data) || !same(result.transactionHash, sent.transactionHash) ||
+              canonical.status !== 1 || typeof canonical.blockNumber !== 'number' || typeof canonical.blockHash !== 'string' ||
+              result.block.number !== BigInt(canonical.blockNumber) || !same(result.block.hash, canonical.blockHash))
+            throw new Error('Verified Pool close differs from the saved action.');
+          sendBoundary.requireOwnPending(pending, sent.transactionHash);
+          retainEscrowCloseReceipt(sendStorage, result.positionId, sent.transactionHash, canonical.blockHash);
+        }
+        clearCurrentDexPendingAttempt(sendStorage,sendBoundary.requireOwnPending(pending,sent.transactionHash));
         return topUp&&result.action==='snapshot'?Object.freeze({...result,privateAccountingVerified:true as const,poolTopUpHash:topUp.transactionHash.toLowerCase()}):result;
       }});
       if(preparedCandidate){let recoveries=ownerRecoveries.get(signer);if(!recoveries){recoveries=new Map();ownerRecoveries.set(signer,recoveries);}recoveries.set(`${held?'refresh:':''}${phase}:${keccak256(call.data).toLowerCase()}`,result.recover);}
@@ -268,8 +288,12 @@ export const createCurrentPoolPositionSubmissionAdapter=({signer,ownerAddress,ch
         result.snapshot.graph!==candidate.graph||result.snapshot.packageSha256!==candidate.packageSha256)
         throw new Error('Verified Pool recovery differs from the saved action.');
       await recheck(request,pending.txHash,canonical);
-      const owned=boundary.requireOwnPending(pending,pending.txHash);
-      if(result.status!=='recovery-receipt-verified')clearCurrentDexPendingAttempt(storage,owned);
+      if (result.status === 'recovery-receipt-verified') {
+        if (result.action !== 'close-to-escrow') return result;
+        boundary.requireOwnPending(pending, pending.txHash);
+        retainEscrowCloseReceipt(storage, result.positionId, pending.txHash, result.block.hash);
+      }
+      clearCurrentDexPendingAttempt(storage,boundary.requireOwnPending(pending,pending.txHash));
       return result;
     }
     // CW-135: a held top-up snapshot. The App checked the exact funding debits before it requested this snapshot.

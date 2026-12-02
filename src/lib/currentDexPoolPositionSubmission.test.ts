@@ -12,6 +12,7 @@ import { CurrentPoolProofMismatch } from './currentDexPoolProofError';
 import { currentPoolSnapshotAbi } from './currentDexPoolPosition';
 import { wasCurrentDexUnsentReleased } from './currentDexSendBoundary';
 import { currentDexNormalUseReloadKey } from './currentDexNativeReload';
+import { currentReviewedPositionArchiveKey } from './currentDexPositionReview';
 // CW-086: only a registered signer has the browser wallet context. Every other signer keeps the engineering path.
 const browserContexts=vi.hoisted(()=>new WeakMap<object,{owner:string}>());
 vi.mock('../features/wallet/ownerCotiMetaMaskCapability',()=>({hasCurrentDexBrowserSigner:(signer:object|undefined,owner:string)=>
@@ -121,7 +122,7 @@ it.each(['verified', 'receipt-only', 'missing', 'forged', 'changed-call', 'histo
   expect(f.transport.send).not.toHaveBeenCalled();
 });
 
-it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', true]] as const)('requires the selected successor and connected browser signer for %s with receipt-only %s', async (action, receiptOnly) => {
+it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', true], ['close-to-escrow', true]] as const)('requires the selected successor and connected browser signer for %s with receipt-only %s', async (action, receiptOnly) => {
   const f = fixture();
   const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.resetModules();
@@ -136,8 +137,11 @@ it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', t
     const data = abi.encodeFunctionData('managePoolPosition', [8n, context, close ? 13n : 14n, close ? encodeCurrentPoolExit(null, [floor, floor]) : '0x']);
     Object.assign(f.prepared, {graph: candidate.graph, action, data});
     f.receipt.logs = [];
-    f.prepared.readResult.mockResolvedValue({...f.result, action,
-      ...(receiptOnly ? {status: 'recovery-receipt-verified', privateAccountingVerified: false} : {})});
+    const result = {...f.result, action, data, transactionHash: txHash, block: {number: 10n, hash},
+      snapshot: {chainId, owner, core: candidate.core, graph: candidate.graph, packageSha256: candidate.packageSha256},
+      ...(receiptOnly ? {status: 'recovery-receipt-verified', privateAccountingVerified: false} : {})};
+    brands.set(result, f.signer);
+    f.prepared.readResult.mockResolvedValue(result);
     await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('signing hold');
     expect(f.transport.send).not.toHaveBeenCalled();
     browserContexts.set(f.signer, {owner});
@@ -151,7 +155,22 @@ it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', t
     await expect(adapter.submitPoolPositionAction(f.prepared as never)).rejects.toThrow('pending');
     await expect(sent.recover()).resolves.toMatchObject({action});
     expect(f.transport.send).toHaveBeenCalledOnce();
-    expect(f.storage.has(key)).toBe(receiptOnly);
+    expect(f.storage.has(key)).toBe(receiptOnly && !close);
+    if (receiptOnly && close) {
+      const archive = currentReviewedPositionArchiveKey({chainId: String(chainId), owner, core: candidate.core}, txHash);
+      expect(JSON.parse(f.storage.get(archive)!)).toMatchObject({positionId: '8', blockHash: hash, privateAccountingVerified: false});
+      expect(JSON.parse(JSON.parse(f.storage.get(archive)!).original)).toMatchObject({txHash, callHash: keccak256(data)});
+      const other = {...f.prepared, positionId: 9n,
+        data: abi.encodeFunctionData('managePoolPosition', [9n, context, 13n, encodeCurrentPoolExit(null, [floor, floor])])};
+      brands.set(other, f.signer);
+      f.transport.readNonce.mockResolvedValue(5);
+      const resources = await f.transport.readNativeResources({number: 10n, hash, timestamp: 100n, gasLimit: 120_000_000n});
+      f.transport.readNativeResources.mockResolvedValue({...resources, latestNonce: 5, pendingNonce: 5});
+      const otherHash = toBeHex(33n, 32);
+      f.transport.send.mockImplementationOnce(async request => ({...request, hash: otherHash}));
+      await expect(adapter.submitPoolPositionAction(other as never)).resolves.toMatchObject({transactionHash: otherHash});
+      expect(f.transport.send).toHaveBeenLastCalledWith(expect.objectContaining({data: other.data, nonce: 5}), expect.any(Function));
+    }
   } finally {
     vi.doUnmock('./currentDexC1SwapPolicy');
     vi.doUnmock('./selectedCurrentDexCandidate');
@@ -159,7 +178,7 @@ it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', t
   }
 });
 
-it.each(['confirmed', 'no-verifier', 'wrong-result', 'noncanonical-input'] as const)('checks a saved CW-233 close without another send: %s', async fault => {
+it.each(['confirmed', 'receipt-only', 'archive-unavailable', 'private-mismatch', 'no-verifier', 'wrong-result', 'noncanonical-input'] as const)('checks a saved CW-233 close without another send: %s', async fault => {
   const f = fixture();
   const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
@@ -173,14 +192,32 @@ it.each(['confirmed', 'no-verifier', 'wrong-result', 'noncanonical-input'] as co
   f.transport.readTransaction.mockResolvedValue({chainId, from: owner, to: candidate.core, value: 0n, nonce: 4,
     gasLimit: 30_000_000n, data, hash: txHash, blockNumber: 10, blockHash: hash});
   const result = {positionId: fault === 'wrong-result' ? 9n : 8n, action: 'close-to-escrow', transactionHash: txHash,
-    data, block: {number: 10n, hash}, snapshot: {chainId, owner, core: candidate.core, graph: candidate.graph, packageSha256: candidate.packageSha256}};
+    data, block: {number: 10n, hash}, snapshot: {chainId, owner, core: candidate.core, graph: candidate.graph, packageSha256: candidate.packageSha256},
+    ...(['receipt-only', 'archive-unavailable'].includes(fault) ? {status: 'recovery-receipt-verified', privateAccountingVerified: false} : {})};
   brands.set(result, f.signer);
-  const verify = vi.fn(async () => result);
+  const archive = currentReviewedPositionArchiveKey({chainId: String(chainId), owner, core: candidate.core}, txHash);
+  if (fault === 'archive-unavailable') vi.spyOn(window.sessionStorage, 'setItem').mockImplementation((name, value) => {
+    if (name !== archive) f.storage.set(name, value);
+  });
+  const verify = vi.fn(async () => {
+    if (fault === 'private-mismatch') throw new CurrentPoolProofMismatch('Private close accounting changed.');
+    return result;
+  });
   const check = () => f.make().recoverPendingPoolPositionAttempt(undefined, undefined, undefined, fault === 'no-verifier' ? undefined : verify as never);
-  if (fault === 'confirmed') {
+  if (fault === 'confirmed' || fault === 'receipt-only') {
     await expect(check()).resolves.toBe(result);
     expect(verify).toHaveBeenCalledWith({positionId: 8n, expectedContext: context, data}, txHash);
     expect(f.storage.has(key)).toBe(false);
+    if (fault === 'receipt-only')
+      expect(JSON.parse(f.storage.get(archive)!)).toMatchObject({original: record, positionId: '8', blockHash: hash, privateAccountingVerified: false});
+  } else if (fault === 'private-mismatch') {
+    await expect(check()).rejects.toThrow('Private close accounting changed.');
+    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({txHash, verificationBlocked: true});
+    expect(f.storage.has(archive)).toBe(false);
+  } else if (fault === 'archive-unavailable') {
+    await expect(check()).rejects.toThrow('Pool close receipt was not retained');
+    expect(f.storage.get(key)).toBe(record);
+    expect(f.storage.has(archive)).toBe(false);
   } else {
     if (fault === 'no-verifier') await expect(check()).resolves.toMatchObject({status: 'awaiting-private-verification', transactionHash: txHash});
     else await expect(check()).rejects.toThrow(fault === 'wrong-result' ? 'differs from the saved action' : 'Invalid Pool close-to-escrow input');

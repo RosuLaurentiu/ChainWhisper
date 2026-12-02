@@ -271,7 +271,7 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
   const acceptPrivateResult=(result:PositionResult|null,captured:object)=>{
     if(!result)return false;
     const receiptOnly='status' in result&&result.status==='recovery-receipt-verified';
-    assertScope(captured);setPending(null);setBlocked(receiptOnly);
+    assertScope(captured);setPending(null);setBlocked(receiptOnly&&result.action!=='close-to-escrow');
     if('snapshot' in result&&result.snapshot)setSnapshot({value:result.snapshot,scope:captured,closePayoutVerified:'status' in result&&result.status==='closed-proof-verified'});else setSnapshot(null);
     setId(result.positionId.toString());
     if(result.action==='close')setOwnedRefresh(result.transactionHash);
@@ -282,6 +282,12 @@ export default function CurrentPoolPositionsWorkspace({sharedWalletSession,candi
     setExitPreview(null);
     if(receiptOnly){
       setProducerHash('');setTransactionHash(result.transactionHash);setOwnedRefresh(result.transactionHash);
+      if (result.action === 'close-to-escrow') {
+        setMessage(result.snapshot.recoveryClaims?.every(Boolean)
+          ? 'Position closed. Both token claims remain available.'
+          : 'Position closed. Check the token claim status below.');
+        return true;
+      }
       const credit='token' in result?`Receipt verifies a credit of ${formatDexCandidateTokenAmount(candidate,result.token,result.payout)} ${
         readCurrentDexDisplay(candidate).tokens.find(item=>item.address.toLowerCase()===result.token.toLowerCase())?.label??'tokens'}.`:
         'Receipt verifies the position close.';
