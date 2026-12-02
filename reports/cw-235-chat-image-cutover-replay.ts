@@ -12,7 +12,8 @@ const chain = '0x6c11a0';
 const genesisHash = '0xdb0c31fec249b8bd6ec2d866ec8ec5d17bee2d7ff690bbe8190d813b92b29e8a';
 const sourceSha = 'd8a8c3604bafb470ccaab22f448d2c9cd3bef7f72fe11cf3b20e009c44233131';
 const resolverSha = '4ff791bbc58d5b827038c68fe8ccba5d34cfbeaa047e9172c81e8188723aadd2';
-const appReleaseSha256 = '39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a';
+const appReleaseSha256 = '978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a';
+const buildMarkerSha256 = '26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281';
 const old = {
   direct: '0xe6b2933ac6407b678769a4db2834e6257a21a02f',
   group: '0xbea25b6066e241fe6ae14fe53367da01cffdf787',
@@ -31,7 +32,12 @@ const fixtures = [
   { kind: 'group', predecessor: false, hash: '0x9bd56d65b880b20502450a4c5206f8263736491a06ac6002ea3000ad70fe8a22',
     runtimeHash: release.chat.groupChatV2.runtimeBytecodeHash, target: '1' },
 ] as const;
-assert(await sha256Hex(new TextEncoder().encode(JSON.stringify(release))) === appReleaseSha256, 'App release changed');
+assert(Deno.args.length === 1, 'Expected one compiled App marker path');
+const marker = await Deno.readFile(Deno.args[0]);
+assert(await sha256Hex(marker) === buildMarkerSha256, 'Compiled App marker changed');
+const {releaseSha256, ...compiledRelease} = JSON.parse(new TextDecoder().decode(marker));
+assert(releaseSha256 === appReleaseSha256 && JSON.stringify(compiledRelease) === JSON.stringify(release) &&
+  await sha256Hex(new TextEncoder().encode(JSON.stringify(release))) === appReleaseSha256, 'App release changed');
 assert(await sha256Hex(await Deno.readFile('supabase/functions/chat-image-confirm/index.ts')) === sourceSha, 'Confirmation source changed');
 assert(await sha256Hex(await Deno.readFile('supabase/functions/_shared/chat-image-deployment.ts')) === resolverSha, 'Resolver source changed');
 
@@ -158,5 +164,5 @@ for (const fixture of fixtures) {
 assert((await readRpc<{ hash: string }>('eth_getBlockByNumber', [head.number, false])).hash === head.hash, 'Runtime check block changed');
 
 console.log(JSON.stringify({ kind: 'CW235_CHAT_IMAGE_CUTOVER_REPLAY_V1', chainId: String(BigInt(chain)), genesisHash,
-  appReleaseSha256, confirmationSourceSha256: sourceSha, resolverSourceSha256: resolverSha,
+  appReleaseSha256, buildMarkerSha256, confirmationSourceSha256: sourceSha, resolverSourceSha256: resolverSha,
   runtimeBlock: { number: String(BigInt(head.number)), hash: head.hash }, publicReads, results, managedRowChanged: false, transactionSent: false }, null, 2));
