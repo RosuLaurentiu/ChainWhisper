@@ -1,0 +1,34 @@
+{
+  "schema": "CW235_TESTNET_RECORDED_PRICE_DESKTOP_V1",
+  "sourceCommit": "d25346d345501265a2a19f390d256cc67d4e8b3c",
+  "indexSha256": "1d49fe1e2d6db01c360c7508feb514b0f9062b9c90ce43a35335c1180c822598",
+  "desktopMarkerSha256": "017c1b224e913ad9ba192e92b487b8e4ddc3f720d8c8dc883f802e255e5a333e",
+  "dexGraph": "ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5",
+  "source": "0xf9c4203732ecddb219ae348fc1adc5b21c402332",
+  "url": "http://127.0.0.1:48183/dex",
+  "title": "Private DEX | ChainWhisper",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "pair": [
+    "BCN",
+    "EMBR"
+  ],
+  "initial": "Dec 2, 2026 · Live, not saved: sample 0.999001",
+  "reversed": "Dec 2, 2026 · Live, not saved: sample 1.001",
+  "traffic": {
+    "recorderDayPages": 1,
+    "requestsToRecorder": 16
+  },
+  "consoleErrors": 0,
+  "consoleWarnings": 0,
+  "screenshotSha256": "48d10dda782985c6cd7226a6a814dd463b80b0194eed8e2d8bf22003a79eb788",
+  "sameDayRecorderReadVerified": true,
+  "sameDayCheckedCurrentPointRendered": true,
+  "includedAsCompletedDay": false,
+  "recordBlock": "10917218",
+  "recordedPriceE18": "1001000000000000000",
+  "connectedWallet": false,
+  "releaseAdmission": false
+}
