@@ -1,0 +1,59 @@
+{
+  "schema": "CW235_EXACT_MANAGED_ATTACHMENT_READBACK_V1",
+  "projectId": "ousgmjyajyorywpqbdkf",
+  "observedAt": "2026-12-02T21:23:07.685405Z",
+  "appSourceCommit": "b6fc987d469beae0942b66c07a014c2e0da3db9e",
+  "appReleaseSha256": "978da076b7d72c1c1405e36c475046032d525d5748afa175308cb43e48886c2a",
+  "desktopMarkerSha256": "26e3b7418ff3b308206ead47042909ada3d21aa13bdd2735348e76ae92d87281",
+  "migration": {
+    "version": "20261202062054",
+    "contractColumnPresent": true,
+    "contractConstraintValidated": true,
+    "rowLevelSecurity": true,
+    "serviceRoleCanPin": true,
+    "anonCanPin": false,
+    "authenticatedCanPin": false
+  },
+  "recentUnconfirmedUploads": {"intervalHours": 24, "count": 0, "pinned": 0, "unpinned": 0},
+  "activeFunctions": {
+    "chat-image-confirm": {
+      "version": 5,
+      "bundleSha256": "91d5a2d01728b3195f788a5b41f975b71ceb668b054e9dc6ba71063bd46c0526",
+      "rawMatches": 8,
+      "filesReturned": 8
+    },
+    "chat-image-upload": {
+      "version": 5,
+      "bundleSha256": "470d6485b3e65c13874947396a597ea4ee7209a764dd9dec25eee7d36872b434",
+      "rawMatches": 9,
+      "filesReturned": 9
+    },
+    "chat-image-session": {
+      "version": 3,
+      "bundleSha256": "d0df13608563e86c27ab1cbafe5f09ac586dec72b28e953dbc0ffd5569644ca4",
+      "rawMatches": 5,
+      "filesReturned": 7,
+      "sourceDifferences": ["Shared CORS does not list the upload contract header", "Shared constants omit the unused deployment-change code"]
+    },
+    "chat-image-cleanup": {
+      "version": 15,
+      "bundleSha256": "5ddaf7c2734d8e615219a1d9bdf32e54b90bdad8bb7ea8e71f7883163f2582ba",
+      "rawMatches": 0,
+      "filesReturned": 3,
+      "sourceDifferences": ["The entry and import map differ in line endings", "Shared constants omit the unused deployment-change code"]
+    }
+  },
+  "retainedNativeEvidence": {
+    "previousCombinedReleaseSha256": "39d846cdc85a9a198f8e33b4053ba42cd79f6192afa9748fee3522e69b74ea3a",
+    "directSha256": "4dfcac761b285aa0fb22141c2f295d2258c66fce86f43207ff1afeeb970f395b",
+    "groupSha256": "ec4e647bd6c005728bff99fb9f50dbbf33dcb54ef01aeda8e11a478e24b08e87",
+    "sameChatBindingsAndProofs": true,
+    "sameBackend": true,
+    "noAttachmentSourceOrDependencyChangesInApp": true,
+    "bothJourneysConfirmedAfterRestart": true,
+    "bothSyntheticFixturesCleanedUp": true
+  },
+  "managedStateChanged": false,
+  "connectedDesktopVerified": false,
+  "hostedSwitchVerified": false
+}
