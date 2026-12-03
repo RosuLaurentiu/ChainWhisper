@@ -4,7 +4,10 @@ import { loadCotiEthersModule, type CotiReadProvider } from './appShared/core';
 import { extractUserCiphertext, parseSubmitMemoPayload } from './appShared/parsers';
 import type { CotiEventHintSubscriber } from './appShared/cotiEventHints';
 import { isWalletTransactionFlowActive } from './walletTransactionFlow';
-import { ChatTransactionUnconfirmedError, wrapNativeChatTransactionWait } from './chatSubmittedTransaction';
+import {
+  ChatTransactionUnconfirmedError, isChatMessageTerminal, wrapNativeChatTransactionWait,
+  type PendingMessage, type PendingMessageScope
+} from './chatSubmittedTransaction';
 import {
   decodeDirectChatV2ContactSettings,
   encodeDirectChatV2ContactSettings,
@@ -146,6 +149,7 @@ export type VerifiedDirectChatV2Deployment = Readonly<DirectChatV2DeploymentMani
 
 export type DirectChatV2Transaction = {
   txHash: string;
+  nonce?: number;
   wait: () => Promise<unknown>;
 };
 
@@ -447,6 +451,16 @@ const resolveDirectChatV2ReadCapability = (
 ): DirectChatV2MetaMaskCapabilityBinding =>
   requireDirectChatV2MetaMaskCapabilityBinding(capability);
 
+export const isDirectChatV2PendingMessageTerminal = (
+  capability: DirectChatV2MetaMaskCapability, scope: PendingMessageScope, pending: PendingMessage
+): Promise<boolean> => {
+  const { readProvider, ownerAddress, chainId } = resolveDirectChatV2ReadCapability(capability);
+  if (chainId !== scope.chainId || ownerAddress.toLowerCase() !== scope.ownerAddress.toLowerCase()) {
+    throw new Error('Pending Direct Chat message belongs to another wallet or network.');
+  }
+  return isChatMessageTerminal(readProvider, scope, pending);
+};
+
 export const bindDirectChatV2MetaMaskCapability = async ({
   signer,
   browserProvider,
@@ -651,7 +665,7 @@ const toTransaction = (
   value: unknown,
   capability: DirectChatV2MetaMaskCapability
 ): DirectChatV2Transaction => {
-  const transaction = value as { hash?: unknown; wait?: () => Promise<unknown> };
+  const transaction = value as { hash?: unknown; nonce?: number; wait?: () => Promise<unknown> };
   if (typeof transaction.hash !== 'string' || typeof transaction.wait !== 'function') {
     throw new Error('COTI did not return a waitable chat transaction.');
   }
@@ -660,6 +674,7 @@ const toTransaction = (
   const { browserProvider, readProvider } = resolveDirectChatV2ReadCapability(capability);
   return {
     txHash: transactionHash,
+    ...(Number.isSafeInteger(transaction.nonce) ? { nonce: transaction.nonce } : {}),
     wait: readProvider === browserProvider
       ? wrapNativeChatTransactionWait(nativeWait, transactionHash, DIRECT_CHAT_V2_UNCONFIRMED_MESSAGE)
       : async () => {

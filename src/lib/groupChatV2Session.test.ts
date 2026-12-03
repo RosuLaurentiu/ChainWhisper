@@ -1,3 +1,4 @@
+import { ChatTransactionUnconfirmedError } from './chatSubmittedTransaction';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const chain = vi.hoisted(() => ({
@@ -38,6 +39,7 @@ vi.mock('./groupChatV2Chain', async (importOriginal) => ({
   assertGroupChatV2MetaMaskCapabilitySnapshotCurrent: chain.assertCapabilitySnapshot,
   assertGroupChatV2MetaMaskCapabilityScope: chain.assertCapabilityScope,
   createGroupChatV2Group: chain.createGroup,
+  isGroupChatV2PendingMessageTerminal: vi.fn(async () => false),
   decryptGroupChatV2MetadataEvent: chain.decryptMetadata,
   inviteGroupChatV2Members: chain.inviteMembers,
   parseGroupChatV2CreatedReceipt: chain.parseCreated,
@@ -146,6 +148,31 @@ const setup = () => {
 };
 
 describe('groupChatV2Session', () => {
+  it('keeps a broadcast group message on hold after the session is recreated', async () => {
+    const rows = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: {
+      get length() { return rows.size; }, key: (index: number) => Array.from(rows.keys())[index] ?? null,
+      getItem: (key: string) => rows.get(key) ?? null,
+      setItem: (key: string, value: string) => rows.set(key, value), removeItem: (key: string) => rows.delete(key)
+    } });
+    try {
+      const txHash = `0x${'92'.repeat(32)}`;
+      const pending = new ChatTransactionUnconfirmedError('Receipt is still unknown', txHash);
+      const dependencies = setup();
+      const controller = () => createGroupChatV2Session({ ...dependencies, manifest: MANIFEST, ownerAddress: OWNER });
+      const submit = (wait: () => Promise<unknown>) => ({
+        encrypted: { nonce: `0x${'55'.repeat(12)}`, aadHash: `0x${'66'.repeat(32)}`, ciphertext: '0x1234' },
+        context: { groupId: 1n },
+        transaction: { txHash, wait }
+      });
+      chain.sendMessage.mockResolvedValueOnce(submit(async () => { throw pending; }));
+
+      await expect(controller().send(1n, { body: 'first attempt' })).rejects.toBe(pending);
+      await expect(controller().send(1n, { body: 'second attempt' })).rejects.toThrow(/waiting for COTI confirmation/i);
+      expect(chain.sendMessage).toHaveBeenCalledOnce();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

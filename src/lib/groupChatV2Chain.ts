@@ -13,7 +13,10 @@ import {
   type CotiReadProvider
 } from './appShared/core';
 import type { GroupChatV2DeploymentManifest } from './groupChatV2Deployment';
-import { ChatTransactionUnconfirmedError, wrapNativeChatTransactionWait } from './chatSubmittedTransaction';
+import {
+  ChatTransactionUnconfirmedError, isChatMessageTerminal, wrapNativeChatTransactionWait,
+  type PendingMessage, type PendingMessageScope
+} from './chatSubmittedTransaction';
 import {
   decryptGroupChatV2Metadata,
   decryptGroupChatV2Message,
@@ -276,6 +279,7 @@ export type GroupChatV2EpochKey = GroupChatV2Seed & Readonly<{
 
 export type GroupChatV2Transaction = Readonly<{
   txHash: string;
+  nonce?: number;
   wait: () => Promise<unknown>;
 }>;
 
@@ -454,7 +458,7 @@ const transaction = (
   value: unknown,
   capability: GroupChatV2MetaMaskCapability
 ): GroupChatV2Transaction => {
-  const candidate = value as { hash?: unknown; wait?: () => Promise<unknown> };
+  const candidate = value as { hash?: unknown; nonce?: number; wait?: () => Promise<unknown> };
   if (typeof candidate?.hash !== 'string' || !/^0x[0-9a-fA-F]{64}$/u.test(candidate.hash) ||
       typeof candidate.wait !== 'function') {
     throw new Error('COTI did not return a waitable Group Chat V2 transaction.');
@@ -464,6 +468,7 @@ const transaction = (
   const { browserProvider, readProvider } = bindingOf(capability);
   return Object.freeze({
     txHash: transactionHash,
+    ...(Number.isSafeInteger(candidate.nonce) ? { nonce: candidate.nonce } : {}),
     wait: readProvider === browserProvider
       ? wrapNativeChatTransactionWait(nativeWait, transactionHash, GROUP_CHAT_V2_UNCONFIRMED_MESSAGE)
       : async () => {
@@ -540,6 +545,16 @@ const resolveCapability = async (
 const resolveReadCapability = (
   capability: GroupChatV2MetaMaskCapability
 ): CapabilityBinding => bindingOf(capability);
+
+export const isGroupChatV2PendingMessageTerminal = (
+  capability: GroupChatV2MetaMaskCapability, scope: PendingMessageScope, pending: PendingMessage
+): Promise<boolean> => {
+  const { readProvider, ownerAddress, chainId } = resolveReadCapability(capability);
+  if (chainId !== scope.chainId || ownerAddress.toLowerCase() !== scope.ownerAddress.toLowerCase()) {
+    throw new Error('Pending Group Chat message belongs to another wallet or network.');
+  }
+  return isChatMessageTerminal(readProvider, scope, pending);
+};
 
 const readProviderFor = async (
   capability: GroupChatV2MetaMaskCapability,

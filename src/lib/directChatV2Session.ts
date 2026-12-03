@@ -1,10 +1,12 @@
 import { getAddress, Interface } from '@coti-io/coti-ethers';
+import { rememberPendingChatMessage, requireNoPendingChatMessage } from './chatSubmittedTransaction';
 import {
   DIRECT_CHAT_V2_ABI,
   assertDirectChatV2MetaMaskCapabilitySnapshotCurrent,
   assertDirectChatV2MetaMaskCapabilityScope,
   clearDirectChatV2ContactSettings,
   createDirectChatV2Conversation,
+  isDirectChatV2PendingMessageTerminal,
   parseDirectChatV2ConversationCreatedReceipt,
   parseDirectChatV2MessageReceipt,
   readDirectChatV2CanonicalBlock,
@@ -1053,18 +1055,21 @@ export const createDirectChatV2Session = ({
       const capability = await requireOwnerCapability(true);
       const deployment = await verifiedDeploymentFor(capability);
       const conversation = await readCreatedConversation({ capability, deployment, peer });
+      const messageScope = {
+        chainId: deployment.chainId, contractAddress: deployment.contractAddress,
+        ownerAddress: capturedOwnerAddress, thread: `direct:${conversation.conversationId}`
+      };
+      await requireNoPendingChatMessage(messageScope, record =>
+        isDirectChatV2PendingMessageTerminal(capability, messageScope, record));
       const key = await readEpochKey({ capability, deployment, peer, conversation });
       const plaintext = encodeDirectChatV2Payload(input);
       const payload = decodeDirectChatV2Payload(plaintext);
-      const submitted = await runWriteCapabilityOperation(capability, () => sendDirectChatV2Message({
-        capability,
-        deployment,
-        peer,
-        key,
-        plaintext,
-        retireNonceAttempt,
-        tip: input.tip
-      }));
+      const { submitted, clearPending } = await runWriteCapabilityOperation(capability, async () => {
+        const submitted = await sendDirectChatV2Message({
+          capability, deployment, peer, key, plaintext, retireNonceAttempt, tip: input.tip
+        });
+        return { submitted, clearPending: rememberPendingChatMessage(messageScope, submitted.transaction) };
+      });
       const confirmation = await requireSuccessfulReceipt(
         submitted.transaction,
         'Chat V2 message',
@@ -1092,6 +1097,7 @@ export const createDirectChatV2Session = ({
           encrypted: submitted.encrypted
         }
       });
+      clearPending();
       return {
         event,
         payload,

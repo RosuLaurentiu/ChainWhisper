@@ -1,3 +1,4 @@
+import { ChatTransactionUnconfirmedError } from './chatSubmittedTransaction';
 import { BrowserProvider, Interface, type JsonRpcSigner } from '@coti-io/coti-ethers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CotiEventHintSubscriber } from './appShared/cotiEventHints';
@@ -26,6 +27,7 @@ const chainMocks = vi.hoisted(() => ({
 vi.mock('./directChatV2Chain', async (importOriginal) => ({
   ...await importOriginal<typeof import('./directChatV2Chain')>(),
   createDirectChatV2Conversation: chainMocks.createConversation,
+  isDirectChatV2PendingMessageTerminal: vi.fn(async () => false),
   parseDirectChatV2ConversationCreatedReceipt: chainMocks.parseConversationReceipt,
   parseDirectChatV2MessageReceipt: chainMocks.parseMessageReceipt,
   readDirectChatV2CanonicalBlock: chainMocks.readCanonicalBlock,
@@ -286,6 +288,32 @@ const makeController = ({
 });
 
 describe('directChatV2Session', () => {
+  it('keeps a broadcast direct message on hold after the session is recreated', async () => {
+    const rows = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: {
+      get length() { return rows.size; }, key: (index: number) => Array.from(rows.keys())[index] ?? null,
+      getItem: (key: string) => rows.get(key) ?? null,
+      setItem: (key: string, value: string) => rows.set(key, value), removeItem: (key: string) => rows.delete(key)
+    } });
+    try {
+      const txHash = `0x${'91'.repeat(32)}`;
+      const pending = new ChatTransactionUnconfirmedError('Receipt is still unknown', txHash);
+      const event = messageEvent({ messageId: 3n });
+      const submit = (wait: () => Promise<unknown>) => ({
+        encrypted: event.encrypted,
+        context: event.context,
+        transaction: { txHash, wait }
+      });
+      chainMocks.sendMessage.mockResolvedValueOnce(submit(async () => { throw pending; }));
+      chainMocks.parseMessageReceipt.mockReturnValue(event);
+
+      await expect(makeController().controller.send(BOB, { body: 'first attempt' })).rejects.toBe(pending);
+      await expect(makeController().controller.send(BOB, { body: 'second attempt' }))
+        .rejects.toThrow(/waiting for COTI confirmation/i);
+      expect(chainMocks.sendMessage).toHaveBeenCalledOnce();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     chainMocks.verifyContract.mockResolvedValue(VERIFIED);

@@ -1,5 +1,6 @@
 import { getAddress } from '@coti-io/coti-ethers';
 import { isBrowserWalletSessionChangedError } from './appShared/core';
+import { rememberPendingChatMessage, requireNoPendingChatMessage } from './chatSubmittedTransaction';
 import {
   acceptGroupChatV2Invite,
   assertGroupChatV2MetaMaskCapabilitySnapshotCurrent,
@@ -10,6 +11,7 @@ import {
   decryptGroupChatV2MetadataEvent,
   disbandGroupChatV2,
   inviteGroupChatV2Members,
+  isGroupChatV2PendingMessageTerminal,
   joinGroupChatV2WithCode,
   leaveGroupChatV2,
   parseGroupChatV2CreatedReceipt,
@@ -755,6 +757,12 @@ export const createGroupChatV2Session = ({
       const current = await capability(true);
       const target = await deployment(current);
       const bound = readWalletActionIntent(intent);
+      const messageScope = {
+        chainId: target.chainId, contractAddress: target.contractAddress,
+        ownerAddress: owner, thread: `group:${bound.groupId}`
+      };
+      await requireNoPendingChatMessage(messageScope, record =>
+        isGroupChatV2PendingMessageTerminal(current, messageScope, record));
       const key = await readCurrentEpochKeyForSend({
         current,
         target,
@@ -769,6 +777,7 @@ export const createGroupChatV2Session = ({
         plaintext: encoded,
         retireNonceAttempt
       });
+      const clearPending = rememberPendingChatMessage(messageScope, submitted.transaction);
       const confirmed = await successfulReceipt({
         transaction: submitted.transaction,
         operation: 'Group message',
@@ -783,6 +792,7 @@ export const createGroupChatV2Session = ({
           encrypted: submitted.encrypted
         }
       });
+      clearPending();
       return Object.freeze({
         event,
         payload: decodeGroupChatV2Payload(encoded),
