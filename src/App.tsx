@@ -85,6 +85,7 @@ import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCust
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
 import { createChatImageRetention } from './lib/chatImageRetention';
+import type { ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
 import { readDirectChatV2ContactSettingsSerially } from './lib/directChatV2ContactSettings';
@@ -3475,6 +3476,21 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         (kind === 'group' ? activeGroupIdRef.current === activeGroupId : activeContactRef.current === activeContact));
   }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, activePage, browserOwnerDataScopeKey, currentWalletKeyRef,
     directChatV2Runtime, groupChatV2Runtime, imageRetentionScope, ownerAesKey, ownerAesReady]);
+  const walletRecovery = useMemo<WalletRecovery | undefined>(() => imageRetention && {
+    scope: {
+      ...imageRetention.scope, chainId: BigInt(imageRetention.scope.chainId),
+      thread: imageRetention.scope.kind + ':' + imageRetention.scope.thread
+    },
+    check: (hash) => {
+      if (activeGroupId !== null && activeGroupIdRef.current === activeGroupId && groupChatV2Runtime?.session) {
+        return groupChatV2Runtime.session.recoverWalletStart(BigInt(activeGroupId), hash);
+      }
+      if (activeGroupId === null && activeContact && activeContactRef.current === activeContact && directChatV2Runtime?.session) {
+        return directChatV2Runtime.session.recoverWalletStart(activeContact, hash);
+      }
+      return Promise.resolve('pending');
+    }
+  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, directChatV2Runtime, groupChatV2Runtime, imageRetention]);
   const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
   useEffect(() => {
     if (imageRetention) void imageRetention.resume(attachmentHistory).catch(() => undefined);
@@ -5050,6 +5066,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
               />
             ) : chatPrivateDisplayReady && groupChatV2Runtime?.isCurrent() && activeGroupId !== null ? (
               <GroupChatPanel
+                walletRecovery={walletRecovery}
                 activeGroupId={activeGroupId!}
                 activeGroupMeta={activeGroupMeta}
                 isActiveGroupAdmin={isActiveGroupAdmin}
@@ -5165,6 +5182,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
               />
             ) : chatPrivateDisplayReady && activeContact ? (
               <DirectChatPanel
+                walletRecovery={walletRecovery}
                 activeContact={activeContact!}
                 activeContactMeta={activeContactMeta}
                 lastCopiedKey={lastCopiedKey}

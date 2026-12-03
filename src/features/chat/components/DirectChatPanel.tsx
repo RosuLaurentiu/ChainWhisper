@@ -8,7 +8,8 @@ import LinkedTradeContextPanel from '../../trading/components/LinkedTradeContext
 import TradeOfferCard from '../../trading/components/TradeOfferCard';
 import type { ImageAttachmentPreviewState } from '../../../lib/imageAttachmentPreview';
 import { parseImageTag } from '../../../lib/imagePull';
-import { getChatSendHoldReason } from '../../../lib/chatSubmittedTransaction';
+import { getChatSendHoldReason, type ChatWalletRecovery as WalletRecovery } from '../../../lib/chatSubmittedTransaction';
+import ChatWalletRecovery from '../../../shared/components/chat/ChatWalletRecovery';
 import useVirtualizedPrependScrollAnchor from '../../../shared/hooks/useVirtualizedPrependScrollAnchor';
 import { buildTradeTerminalPath } from '../../trading/hooks/useP2PTradeRoute';
 import {
@@ -189,6 +190,7 @@ type DirectChatPanelProps = {
   imageAttachTitle: string;
   onDismissImageAttachmentStatus: () => void;
   onSendMessage: () => void;
+  walletRecovery?: WalletRecovery;
   maxMessageLength: number;
   onMessageInputChange: (value: string) => void;
   promptEstimate?: ChatComposerPromptEstimate | null;
@@ -292,6 +294,7 @@ function DirectChatPanel({
   imageAttachTitle,
   onDismissImageAttachmentStatus,
   onSendMessage,
+  walletRecovery,
   maxMessageLength,
   onMessageInputChange,
   promptEstimate,
@@ -859,6 +862,10 @@ function DirectChatPanel({
         )}
       </div>
 
+      {walletRecovery && <ChatWalletRecovery
+        key={[walletRecovery.scope.chainId, walletRecovery.scope.contractAddress, walletRecovery.scope.ownerAddress, walletRecovery.scope.thread].join(':')}
+        recovery={walletRecovery}
+      />}
       <DirectChatCompose
         replyPreviewText={replyingPreviewText}
         onCancelReply={onCancelReply}

@@ -14,7 +14,7 @@ import {
 } from './appShared/core';
 import type { GroupChatV2DeploymentManifest } from './groupChatV2Deployment';
 import {
-  ChatTransactionUnconfirmedError, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
+  ChatTransactionUnconfirmedError, checkChatWalletStartReceipt, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
   type ChatMessageNonceLookup, type ChatWalletAttempt, type PendingMessage, type PendingMessageScope
 } from './chatSubmittedTransaction';
 import {
@@ -558,6 +558,16 @@ export const isGroupChatV2PendingMessageTerminal = (
     throw new Error('Pending Group Chat message belongs to another wallet or network.');
   }
   return isChatMessageTerminal(readProvider, scope, pending);
+};
+
+export const recoverGroupChatV2WalletStart = (
+  capability: GroupChatV2MetaMaskCapability, scope: PendingMessageScope, hash: string
+) => {
+  const binding = resolveReadCapability(capability);
+  if (binding.chainId !== scope.chainId || binding.ownerAddress.toLowerCase() !== scope.ownerAddress.toLowerCase()) {
+    throw new Error('The saved wallet request belongs to a different wallet or network.');
+  }
+  return checkChatWalletStartReceipt(scope, hash, binding.readProvider, () => assertBindingSnapshotCurrent(bindingOf(capability)));
 };
 
 const readProviderFor = async (
@@ -1740,6 +1750,10 @@ export const sendGroupChatV2Message = async ({
     readNextSequenceAt: async (epoch, blockTag) => uint(
       await readContract.nextSenderSequence(group.groupId, epoch, binding.ownerAddress, { blockTag }),
       'Saved group sender sequence', UINT64_MAX, false
+    ),
+    readCurrentEpochAt: async (blockTag) => uint(
+      field(await readContract.getGroup(group.groupId, { blockTag }), 'currentEpoch', 3),
+      'Saved group epoch', UINT64_MAX, false
     )
   });
   return Object.freeze({ encrypted, context, transaction: transaction(submitted, capability, binding) });

@@ -1,6 +1,6 @@
 import { getAddress } from '@coti-io/coti-ethers';
 import { isBrowserWalletSessionChangedError } from './appShared/core';
-import { rememberPendingChatMessage, requireNoPendingChatMessage } from './chatSubmittedTransaction';
+import { rememberPendingChatMessage, requireNoPendingChatMessage, type ChatWalletRecoveryResult } from './chatSubmittedTransaction';
 import {
   acceptGroupChatV2Invite,
   assertGroupChatV2MetaMaskCapabilitySnapshotCurrent,
@@ -12,6 +12,7 @@ import {
   disbandGroupChatV2,
   inviteGroupChatV2Members,
   isGroupChatV2PendingMessageTerminal,
+  recoverGroupChatV2WalletStart,
   joinGroupChatV2WithCode,
   leaveGroupChatV2,
   parseGroupChatV2CreatedReceipt,
@@ -176,6 +177,7 @@ export type GroupChatV2SessionController = Readonly<{
   }>) => Promise<GroupChatV2ConfirmedMutation>;
   readEpochKey: (groupId: bigint, epoch?: bigint, readContext?: GroupChatV2ReadContext) => Promise<GroupChatV2EpochKey>;
   syncEpoch: (groupId: bigint, epoch: bigint) => Promise<GroupChatV2EpochKey>;
+  recoverWalletStart: (groupId: bigint, hash: string) => Promise<ChatWalletRecoveryResult>;
   send: (groupId: bigint, input: GroupChatV2SendInput) => Promise<GroupChatV2SendResult>;
   setMetadata: (groupId: bigint, title: string) => Promise<GroupChatV2GroupSnapshot>;
   readMetadata: (event: GroupChatV2MetadataEvent) => Promise<GroupChatV2MetadataPayload>;
@@ -751,6 +753,15 @@ export const createGroupChatV2Session = ({
       });
       return readEpochKeyFor({ current, target, group, selectedEpoch: epoch });
     }),
+    recoverWalletStart: async (groupId, hash) => {
+      const current = await readCapability(false);
+      const target = await deployment(current);
+      return recoverGroupChatV2WalletStart(current, {
+        chainId: target.chainId, contractAddress: target.contractAddress,
+        ownerAddress: owner, thread: `group:${groupId}`
+      }, hash);
+    },
+
     send: (groupId: bigint, input: GroupChatV2SendInput) => {
       const intent = captureWalletActionIntent({ groupId, input });
       return withMutation(async () => {

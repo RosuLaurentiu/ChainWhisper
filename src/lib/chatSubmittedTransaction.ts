@@ -1,3 +1,4 @@
+import { keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
 import type { AbstractProvider, JsonRpcSigner, TransactionRequest } from '@coti-io/coti-ethers';
 import type { ChatMessage } from './appShared';
 
@@ -39,12 +40,97 @@ export type ChatWalletAttempt = Readonly<{
   epoch: bigint;
   senderSequence: bigint;
   readNextSequenceAt: (epoch: bigint, blockTag: number) => Promise<bigint>;
+  readCurrentEpochAt?: (blockTag: number) => Promise<bigint>;
 }>;
 
 const walletStartSuffix = 'wallet-start';
 const readWalletStart = (saved: string) => {
-  const match = /^\["([1-9]\d{0,19})","([1-9]\d{0,19})"\]$/u.exec(saved);
-  return match ? { epoch: BigInt(match[1]), senderSequence: BigInt(match[2]) } : null;
+  const match = /^\["([1-9]\d{0,19})","([1-9]\d{0,19})"(?:,"(0x[0-9a-f]{64})")?\]$/u.exec(saved);
+  return match ? { epoch: BigInt(match[1]), senderSequence: BigInt(match[2]), callHash: match[3] } : null;
+};
+
+const walletStartKey = (scope: PendingMessageScope) => pendingPrefix(scope) + walletStartSuffix;
+const walletStartChange = 'chainwhisper-chat-wallet-start';
+const notifyWalletStart = () => window.dispatchEvent?.(new Event(walletStartChange));
+
+const removeWalletStart = (storage: Storage, key: string, value: string) => {
+  if (storage.getItem(key) !== value) return false;
+  storage.removeItem(key);
+  notifyWalletStart();
+  return true;
+};
+
+const chatCallHash = (data: string | null | undefined, value: bigint): string | undefined =>
+  typeof data === 'string' && /^0x(?:[0-9a-f]{2}){4,}$/iu.test(data) && value >= 0n
+    ? keccak256(toUtf8Bytes(JSON.stringify([data.toLowerCase(), value.toString()])))
+    : undefined;
+
+export const subscribeChatWalletStart = (listener: () => void): (() => void) => {
+  window.addEventListener('storage', listener);
+  window.addEventListener(walletStartChange, listener);
+  return () => {
+    window.removeEventListener('storage', listener);
+    window.removeEventListener(walletStartChange, listener);
+  };
+};
+
+export const readChatWalletStartStatus = (scope: PendingMessageScope): 'checkable' | 'earlier-record' | null => {
+  try {
+    const saved = window.localStorage.getItem(walletStartKey(scope));
+    return saved === null ? null : readWalletStart(saved)?.callHash ? 'checkable' : 'earlier-record';
+  } catch { return null; }
+};
+
+export type ChatWalletRecoveryResult = 'confirmed' | 'reverted' | 'pending' | 'different' | 'no-record';
+export type ChatWalletRecovery = Readonly<{
+  scope: PendingMessageScope;
+  check: (hash: string) => Promise<ChatWalletRecoveryResult>;
+}>;
+
+type WalletStartReceiptReader = Pick<ChatReceiptReader, 'getBlockNumber' | 'getTransactionReceipt'> & {
+  getBlock(number: number): Promise<{ hash: string | null; transactions: readonly string[] } | null>;
+  getTransaction(hash: string): Promise<(ChatMessageTransaction & {
+    chainId: bigint; data: string; value: bigint; blockNumber: number | null; blockHash: string | null;
+  }) | null>;
+};
+
+export const checkChatWalletStartReceipt = async (
+  scope: PendingMessageScope,
+  txHash: string,
+  reader: WalletStartReceiptReader,
+  assertCurrent: () => void | Promise<void>
+): Promise<ChatWalletRecoveryResult> => {
+  const hash = txHash.trim().toLowerCase();
+  if (!TRANSACTION_HASH_PATTERN.test(hash) || BigInt(hash) === 0n) return 'different';
+  const key = walletStartKey(scope);
+  const locks = window.navigator.locks;
+  if (!locks) return 'pending';
+  return locks.request(key, { ifAvailable: true }, async lock => {
+    if (!lock) return 'pending';
+    await assertCurrent();
+    const storage = window.localStorage;
+    const saved = storage.getItem(key);
+    if (saved === null) return 'no-record';
+    const start = readWalletStart(saved);
+    if (!start?.callHash) return 'different';
+    const [tx, receipt, head] = await Promise.all([
+      reader.getTransaction(hash), reader.getTransactionReceipt(hash), reader.getBlockNumber()
+    ]);
+    if (!tx || !receipt) return 'pending';
+    if (tx.chainId !== scope.chainId || !same(tx.hash, hash) || !same(tx.from, scope.ownerAddress) ||
+        !same(tx.to, scope.contractAddress) || chatCallHash(tx.data, tx.value) !== start.callHash ||
+        !same(receipt.hash, hash) || !same(receipt.from, scope.ownerAddress) ||
+        !same(receipt.to, scope.contractAddress)) return 'different';
+    if (!validNonce(head) || !validNonce(receipt.blockNumber) || head - receipt.blockNumber < 5 ||
+        !receipt.blockHash || tx.blockNumber !== receipt.blockNumber || !same(tx.blockHash, receipt.blockHash) ||
+        receipt.status !== 1 && receipt.status !== 0) return 'pending';
+    const canonical = await reader.getBlock(receipt.blockNumber);
+    if (!canonical || !same(canonical.hash, receipt.blockHash) ||
+        !canonical.transactions.some(item => same(item, hash))) return 'pending';
+    await assertCurrent();
+    if (!removeWalletStart(storage, key, saved)) return 'pending';
+    return receipt.status === 1 ? 'confirmed' : 'reverted';
+  });
 };
 
 const resolveWalletStart = async (reader: ChatWalletReader, attempt: ChatWalletAttempt, saved: string) => {
@@ -55,10 +141,13 @@ const resolveWalletStart = async (reader: ChatWalletReader, attempt: ChatWalletA
   if (!validNonce(finalized)) return false;
   const before = await reader.getBlock(finalized);
   if (!before?.hash) return false;
-  const sequence = await attempt.readNextSequenceAt(prior.epoch, finalized);
+  const superseded = attempt.epoch > prior.epoch && attempt.readCurrentEpochAt
+    ? await attempt.readCurrentEpochAt(finalized) === attempt.epoch
+    : false;
+  const consumed = superseded || await attempt.readNextSequenceAt(prior.epoch, finalized) > prior.senderSequence;
   const after = await reader.getBlock(finalized);
-  // A finalized message consumed this owner's exact sequence in this epoch.
-  return sequence > prior.senderSequence && after?.hash === before.hash;
+  // Both contracts permanently reject sends with a consumed sequence or a superseded epoch.
+  return consumed && after?.hash === before.hash;
 };
 
 export const submitChatMessageToWallet = async (
@@ -70,16 +159,19 @@ export const submitChatMessageToWallet = async (
 ) => {
   const before = useNativeWait ? await reader.getBlockNumber() : undefined;
   const prefix = pendingPrefix(attempt.scope);
-  const key = prefix + walletStartSuffix;
-  const saved = JSON.stringify([attempt.epoch.toString(), attempt.senderSequence.toString()]);
+  const key = walletStartKey(attempt.scope);
   const submit = async (storage?: Storage) => {
+    const callHash = storage ? chatCallHash(request.data, BigInt(request.value ?? 0)) : undefined;
+    const saved = JSON.stringify([attempt.epoch.toString(), attempt.senderSequence.toString(), callHash]);
     if (storage) {
+      if (!callHash) throw new Error('The App could not record this message before opening the wallet.');
       const knownHashes = pendingKeys(storage, prefix);
       if (knownHashes.length) throw new Error(CHAT_SEND_HELD_FOR_SUBMITTED_REASON);
       const prior = storage.getItem(key);
       if (prior !== null && (!await resolveWalletStart(reader, attempt, prior).catch(() => false) ||
           storage.getItem(key) !== prior)) throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
       storage.setItem(key, saved);
+      notifyWalletStart();
     }
     let response: unknown;
     try {
@@ -88,7 +180,7 @@ export const submitChatMessageToWallet = async (
     } catch (error) {
       if (!storage) throw error;
       if (walletRejected(error)) {
-        if (storage.getItem(key) === saved) storage.removeItem(key);
+        removeWalletStart(storage, key, saved);
         throw error;
       }
       throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
@@ -110,7 +202,7 @@ export const submitChatMessageToWallet = async (
       return receipt;
     };
     const clearPending = storage ? rememberPendingChatMessage(attempt.scope, { txHash: hash, lookupNonce }) : undefined;
-    if (storage?.getItem(key) === saved) storage.removeItem(key);
+    if (storage) removeWalletStart(storage, key, saved);
     return { hash, lookupNonce, wait, clearPending };
   };
   if (typeof window === 'undefined') return submit();

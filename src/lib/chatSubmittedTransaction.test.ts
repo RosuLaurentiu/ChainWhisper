@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  CHAT_SEND_HELD_FOR_SUBMITTED_REASON, getChatSendHoldReason, isChatMessageTerminal,
+  CHAT_SEND_HELD_FOR_SUBMITTED_REASON, checkChatWalletStartReceipt, getChatSendHoldReason, isChatMessageTerminal, readChatWalletStartStatus,
   rememberPendingChatMessage, requireNoPendingChatMessage, submitChatMessageToWallet
 } from './chatSubmittedTransaction';
 
@@ -112,14 +112,14 @@ it('holds a hashless wallet request across retries until the exact sender sequen
     getBlockNumber: async () => 15, getBlock, getTransaction: async () => null,
     waitForTransaction: async () => null
   };
-  const request = { to: scope.contractAddress };
+  const request = { to: scope.contractAddress, data: '0x12345678', value: 3n };
   const intent = { scope, epoch: 3n, senderSequence: 4n, readNextSequenceAt };
   const send = (senderSequence = 4n) =>
     submitChatMessageToWallet({ sendUncheckedTransaction }, request, reader, false, { ...intent, senderSequence });
   const expectedHold = 'The wallet did not return a transaction hash for your previous message.';
   try {
     await expect(send()).rejects.toThrow(expectedHold);
-    expect([...rows.values()]).toEqual(['["3","4"]']);
+    expect([...rows.values()][0]).toMatch(/^\["3","4","0x[0-9a-f]{64}"\]$/);
     await expect(send()).rejects.toThrow(expectedHold);
     expect(sendUncheckedTransaction).toHaveBeenCalledTimes(1);
     await expect(send(5n)).rejects.toThrow(expectedHold);
@@ -142,6 +142,59 @@ it('holds a hashless wallet request across retries until the exact sender sequen
     expect(rows.size).toBe(0);
     sendUncheckedTransaction.mockRejectedValueOnce(new Error('user rejected in message text only'));
     await expect(send(5n)).rejects.toThrow(expectedHold);
-    expect([...rows.values()]).toEqual(['["3","5"]']);
+    expect([...rows.values()][0]).toMatch(/^\["3","5","0x[0-9a-f]{64}"\]$/);
+    expect([...rows.values()][0]).not.toContain(request.data);
+    expect(readChatWalletStartStatus(scope)).toBe('checkable');
+
+    const tx = {
+      chainId: scope.chainId, hash, to: scope.contractAddress, from: scope.ownerAddress,
+      nonce: 42, blockNumber: 10, blockHash, data: request.data, value: request.value
+    };
+    const receipt = { hash, from: tx.from, to: tx.to, blockNumber: 10, blockHash, status: 0 };
+    const proof = {
+      ...reader, getTransaction: async () => tx, getTransactionReceipt: async () => receipt,
+      getBlock: async () => ({ hash: blockHash, transactions: [hash] })
+    };
+    const beforeRecovery = sendUncheckedTransaction.mock.calls.length;
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getTransaction: async () => ({ ...tx, data: '0x12345679' })
+    }, () => {})).resolves.toBe('different');
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getTransaction: async () => ({ ...tx, value: 4n })
+    }, () => {})).resolves.toBe('different');
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getTransaction: async () => ({ ...tx, chainId: 1n })
+    }, () => {})).resolves.toBe('different');
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getBlock: async () => ({ hash, transactions: [hash] })
+    }, () => {})).resolves.toBe('pending');
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getBlock: async () => ({ hash: blockHash, transactions: [] })
+    }, () => {})).resolves.toBe('pending');
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getBlockNumber: async () => 14
+    }, () => {})).resolves.toBe('pending');
+    expect(rows.size).toBe(1);
+    const current = vi.fn().mockImplementationOnce(() => undefined).mockImplementationOnce(() => {
+      throw new Error('Wallet changed while checking');
+    });
+    await expect(checkChatWalletStartReceipt(scope, hash, proof, current)).rejects.toThrow('Wallet changed');
+    expect(rows.size).toBe(1);
+    await expect(checkChatWalletStartReceipt(scope, hash, proof, () => {})).resolves.toBe('reverted');
+    expect(rows.size).toBe(0);
+    expect(sendUncheckedTransaction).toHaveBeenCalledTimes(beforeRecovery);
+
+    sendUncheckedTransaction.mockRejectedValueOnce(new Error('Wallet closed'));
+    await expect(send(5n)).rejects.toThrow(expectedHold);
+    const sameEpoch = async () => 3n;
+    const sendWithNewEpoch = (readCurrentEpochAt: () => Promise<bigint>) =>
+      submitChatMessageToWallet({ sendUncheckedTransaction }, request, reader, false, {
+        ...intent, epoch: 4n, senderSequence: 1n, readCurrentEpochAt
+      });
+    await expect(sendWithNewEpoch(sameEpoch)).rejects.toThrow(expectedHold);
+    const next = await sendWithNewEpoch(async () => 4n);
+    expect(next.hash).toBe(hash);
+    next.clearPending?.();
+    expect(rows.size).toBe(0);
   } finally { vi.unstubAllGlobals(); }
 });

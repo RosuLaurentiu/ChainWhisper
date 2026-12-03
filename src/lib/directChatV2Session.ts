@@ -1,5 +1,5 @@
 import { getAddress, Interface } from '@coti-io/coti-ethers';
-import { rememberPendingChatMessage, requireNoPendingChatMessage } from './chatSubmittedTransaction';
+import { rememberPendingChatMessage, requireNoPendingChatMessage, type ChatWalletRecoveryResult } from './chatSubmittedTransaction';
 import {
   DIRECT_CHAT_V2_ABI,
   assertDirectChatV2MetaMaskCapabilitySnapshotCurrent,
@@ -7,6 +7,7 @@ import {
   clearDirectChatV2ContactSettings,
   createDirectChatV2Conversation,
   isDirectChatV2PendingMessageTerminal,
+  recoverDirectChatV2WalletStart,
   parseDirectChatV2ConversationCreatedReceipt,
   parseDirectChatV2MessageReceipt,
   readDirectChatV2CanonicalBlock,
@@ -134,6 +135,7 @@ export type DirectChatV2SessionController = {
   signImageSessionAuthorization: (message: string) => Promise<string>;
   withdrawNativeCredit: () => Promise<DirectChatV2NativeCreditWithdrawal>;
   rotate: (peer: string) => Promise<DirectChatV2RotateResult>;
+  recoverWalletStart: (peer: string, hash: string) => Promise<ChatWalletRecoveryResult>;
   send: (peer: string, input: DirectChatV2SendInput) => Promise<DirectChatV2SendResult>;
   watch: (
     peer: string,
@@ -1050,6 +1052,16 @@ export const createDirectChatV2Session = ({
         transactionHash: confirmation.transactionHash
       };
     }),
+
+    recoverWalletStart: async (peer, hash) => {
+      const capability = await requireOwnerReadCapability(false);
+      const deployment = await verifiedDeploymentFor(capability);
+      const conversation = await readDirectChatV2Conversation({ capability, deployment, peer });
+      return recoverDirectChatV2WalletStart(capability, {
+        chainId: deployment.chainId, contractAddress: deployment.contractAddress,
+        ownerAddress: capturedOwnerAddress, thread: `direct:${conversation.conversationId}`
+      }, hash);
+    },
 
     send: (peer, input) => withMutation(async () => {
       const capability = await requireOwnerCapability(true);

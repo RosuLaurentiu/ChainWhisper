@@ -7,7 +7,8 @@ import MessageTextWithLinks from '../../../shared/components/chat/MessageTextWit
 import type { ImageAttachmentPreviewState } from '../../../lib/imageAttachmentPreview';
 import { closeDetailsOnEscape } from '../../../shared/components/a11y';
 import { parseImageTag } from '../../../lib/imagePull';
-import { getChatSendHoldReason } from '../../../lib/chatSubmittedTransaction';
+import { getChatSendHoldReason, type ChatWalletRecovery as WalletRecovery } from '../../../lib/chatSubmittedTransaction';
+import ChatWalletRecovery from '../../../shared/components/chat/ChatWalletRecovery';
 import useVirtualizedPrependScrollAnchor from '../../../shared/hooks/useVirtualizedPrependScrollAnchor';
 import {
   getMessageDisplayText,
@@ -151,6 +152,7 @@ type GroupChatPanelProps = {
   imageAttachTitle: string;
   onDismissImageAttachmentStatus: () => void;
   onSendMessage: () => void;
+  walletRecovery?: WalletRecovery;
   maxMessageLength: number;
   onMessageInputChange: (value: string) => void;
   promptEstimate?: Readonly<{ tone: 'ok' | 'warning'; label: string }> | null;
@@ -236,6 +238,7 @@ export default function GroupChatPanel({
   imageAttachTitle,
   onDismissImageAttachmentStatus,
   onSendMessage,
+  walletRecovery,
   maxMessageLength,
   onMessageInputChange,
   promptEstimate,
@@ -759,6 +762,10 @@ export default function GroupChatPanel({
         )}
       </div>
 
+      {walletRecovery && <ChatWalletRecovery
+        key={[walletRecovery.scope.chainId, walletRecovery.scope.contractAddress, walletRecovery.scope.ownerAddress, walletRecovery.scope.thread].join(':')}
+        recovery={walletRecovery}
+      />}
       {canUseMemberTools ? <GroupChatCompose
         replyPreviewText={replyingPreviewText}
         onCancelReply={onCancelReply}

@@ -5,7 +5,7 @@ import { extractUserCiphertext, parseSubmitMemoPayload } from './appShared/parse
 import type { CotiEventHintSubscriber } from './appShared/cotiEventHints';
 import { isWalletTransactionFlowActive } from './walletTransactionFlow';
 import {
-  ChatTransactionUnconfirmedError, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
+  ChatTransactionUnconfirmedError, checkChatWalletStartReceipt, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
   type ChatMessageNonceLookup, type PendingMessage, type PendingMessageScope
 } from './chatSubmittedTransaction';
 import {
@@ -461,6 +461,18 @@ export const isDirectChatV2PendingMessageTerminal = (
     throw new Error('Pending Direct Chat message belongs to another wallet or network.');
   }
   return isChatMessageTerminal(readProvider, scope, pending);
+};
+
+export const recoverDirectChatV2WalletStart = (
+  capability: DirectChatV2MetaMaskCapability, scope: PendingMessageScope, hash: string
+) => {
+  const binding = resolveDirectChatV2SnapshotCapability(capability);
+  if (binding.chainId !== scope.chainId || binding.ownerAddress.toLowerCase() !== scope.ownerAddress.toLowerCase()) {
+    throw new Error('The saved wallet request belongs to a different wallet or network.');
+  }
+  return checkChatWalletStartReceipt(scope, hash, binding.readProvider, () => {
+    resolveDirectChatV2SnapshotCapability(capability);
+  });
 };
 
 export const bindDirectChatV2MetaMaskCapability = async ({
@@ -1683,6 +1695,10 @@ export const sendDirectChatV2Message = async ({
     readNextSequenceAt: async (epoch, blockTag) => normalizeUint64(
       await readContract.nextSenderSequence(conversation.conversationId, epoch, sender, { blockTag }),
       'Saved sender sequence'
+    ),
+    readCurrentEpochAt: async (blockTag) => normalizeUint64(
+      tupleField(await readContract.getConversation(conversation.conversationId, { blockTag }), 'currentEpoch', 3),
+      'Saved conversation epoch'
     )
   });
   return {
