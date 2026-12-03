@@ -20,8 +20,8 @@ jobs:
     environment: github-pages
     runs-on: ubuntu-latest
     env:
-      CW235_BUILD_SHA256: ''
-      VITE_LOW_RPC_TRIAL: '5045070b8faad2caab781e2981ad3300b7d916016b7a1d354fe59b12a1d1c239'
+      CW235_BUILD_SHA256: '6793c01e2b8c7f4b5dd17bb0d7af270596bfb058bf19254d18b50b81def71e39'
+      VITE_LOW_RPC_TRIAL: 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
