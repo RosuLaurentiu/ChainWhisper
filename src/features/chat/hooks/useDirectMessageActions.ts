@@ -6,8 +6,7 @@ import {
 import { sendChatImageAttachment } from '../../../lib/chatImageAttachment';
 import type { ChatImageRetention } from '../../../lib/chatImageRetention';
 import {
-  CHAT_MESSAGE_SUBMITTED_NOTICE,
-  ChatWalletResponseUnknownError,
+  ChatWalletSendHeldError,
   getSubmittedChatTransactionHash
 } from '../../../lib/chatSubmittedTransaction';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
@@ -247,12 +246,10 @@ export default function useDirectMessageActions({
         if (scopeCurrent()) {
           if (typeof overrideMessageText === 'undefined') setMessageInput('');
           setReplyingToMessage(null);
-          setError(CHAT_MESSAGE_SUBMITTED_NOTICE);
         }
         return submittedTransactionHash;
       }
-      if (sendError instanceof ChatWalletResponseUnknownError) {
-        if (scopeCurrent()) setError(sendError.message);
+      if (sendError instanceof ChatWalletSendHeldError) {
         if (allowPreparedImageTag) throw sendError;
         return;
       }

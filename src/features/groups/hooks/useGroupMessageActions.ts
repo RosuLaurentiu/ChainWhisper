@@ -3,8 +3,7 @@ import { getOnChainFailureMessage, sanitizeOutgoingMessagePlainText } from '../.
 import { sendChatImageAttachment } from '../../../lib/chatImageAttachment';
 import type { ChatImageRetention } from '../../../lib/chatImageRetention';
 import {
-  CHAT_MESSAGE_SUBMITTED_NOTICE,
-  ChatWalletResponseUnknownError,
+  ChatWalletSendHeldError,
   getSubmittedChatTransactionHash
 } from '../../../lib/chatSubmittedTransaction';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
@@ -264,16 +263,14 @@ export default function useGroupMessageActions({
           if (typeof overrideMessageText === 'undefined') setMessageInput('');
           setReplyingToMessage(null);
         }
-        setError(CHAT_MESSAGE_SUBMITTED_NOTICE);
         setWalletBalanceRefreshNonce((previous) => previous + 1);
         return submittedTransactionHash;
       }
-      if (sendError instanceof ChatWalletResponseUnknownError) {
+      if (sendError instanceof ChatWalletSendHeldError) {
         setMessagesByGroup((previous) => ({
           ...previous,
           [groupKey]: (previous[groupKey] ?? []).filter((message) => message.id !== localMessageId)
         }));
-        setError(sendError.message);
         if (allowPreparedImageTag) throw sendError;
         return;
       }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
 import type { DirectChatV2WriteCoordinator } from '../../../lib/directChatV2WriteCoordinator';
-import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError } from '../../../lib/chatSubmittedTransaction';
+import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError, ChatWalletSendHeldError } from '../../../lib/chatSubmittedTransaction';
 
 const mocks = vi.hoisted(() => ({
   sendChatImageAttachment: vi.fn()
@@ -198,6 +198,17 @@ describe('useDirectMessageActions Direct Chat V2 routing', () => {
     expect(state.getMemoSigner).not.toHaveBeenCalled();
   });
 
+  it.each([ChatWalletResponseUnknownError, ChatWalletSendHeldError])('keeps the draft and leaves %p to conversation recovery', async SendHeldError => {
+    const send = vi.fn(async () => { throw new SendHeldError(); });
+    const state = createArgs(coordinator(send));
+
+    await expect(useDirectMessageActions(state.args).sendMessage()).resolves.toBeUndefined();
+
+    expect(state.args.setMessageInput).not.toHaveBeenCalled();
+    expect(state.setError).toHaveBeenCalledExactlyOnceWith('');
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('reports an unresolved image send to the attachment handler', async () => {
     const error = new ChatWalletResponseUnknownError();
     const send = vi.fn(async () => { throw error; });
@@ -271,7 +282,7 @@ describe('useDirectMessageActions Direct Chat V2 routing', () => {
     expect(send).toHaveBeenCalledOnce();
     expect(state.setMessageInput).toHaveBeenCalledWith('');
     expect(state.setReplyingToMessage).toHaveBeenCalledWith(null);
-    expect(state.setError).toHaveBeenLastCalledWith(expect.stringContaining('Do not send it again'));
+    expect(state.setError).toHaveBeenCalledExactlyOnceWith('');
   });
 
   it('keeps the composer text after a pre-broadcast rejection', async () => {

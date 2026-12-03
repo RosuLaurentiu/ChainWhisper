@@ -1,7 +1,7 @@
 import { getAddress } from '@coti-io/coti-ethers';
 import { historyEntryToChatMessage } from './directConversationSyncHelpers';
 import { buildDirectChatV2MessageKey } from './directChatV2Chain';
-import { ChatWalletResponseUnknownError, getSubmittedChatTransactionHash } from './chatSubmittedTransaction';
+import { ChatWalletSendHeldError, getSubmittedChatTransactionHash } from './chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './directChatV2Crypto';
 import { mapDecodedDirectChatV2HistoryEvent } from './directChatV2History';
 import {
@@ -306,7 +306,7 @@ export const failDirectChatV2OptimisticMessage = (
     update.submittedTransactionHash ?? getSubmittedChatTransactionHash(update.error)
   )?.toLowerCase();
   if (
-    update.error instanceof ChatWalletResponseUnknownError ||
+    update.error instanceof ChatWalletSendHeldError ||
     submittedHash && existing.some((message) =>
       message.id !== update.optimisticId && confirmedTransactionHash(message) === submittedHash)
   ) {
@@ -437,7 +437,7 @@ export const createDirectChatV2WriteCoordinator = (
         // conversation; otherwise its local copy can never be matched by txHash. The
         // lifecycle owner still rejects a replaced wallet or privacy scope.
         if (optimisticInserted &&
-            (submittedTransactionHash || error instanceof ChatWalletResponseUnknownError || !shouldContinue || shouldContinue())) {
+            (submittedTransactionHash || error instanceof ChatWalletSendHeldError || !shouldContinue || shouldContinue())) {
           await lifecycle.onFailure({
             contactKey,
             optimisticId: optimisticMessage.id,

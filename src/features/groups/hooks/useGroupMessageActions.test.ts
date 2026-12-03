@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
 import type { GroupChatV2SessionController } from '../../../lib/groupChatV2Session';
-import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError } from '../../../lib/chatSubmittedTransaction';
+import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError, ChatWalletSendHeldError } from '../../../lib/chatSubmittedTransaction';
 import type { ChatMessage } from '../../../lib/appShared';
 
 const mocks = vi.hoisted(() => ({ sendChatImageAttachment: vi.fn() }));
@@ -220,7 +220,7 @@ describe('useGroupMessageActions Group Chat V2 routing', () => {
     expect(messages[0]).toMatchObject({ deliveryState: 'submitted', txHash: TX_HASH, text: 'hello' });
     expect(messages[0].id.startsWith('local-group-v2-')).toBe(true);
     expect(state.args.setMessageInput).toHaveBeenCalledWith('');
-    expect(state.setError).toHaveBeenLastCalledWith(expect.stringContaining('Do not send it again'));
+    expect(state.setError).toHaveBeenCalledExactlyOnceWith('');
     expect(state.send).toHaveBeenCalledOnce();
   });
 
@@ -239,16 +239,16 @@ describe('useGroupMessageActions Group Chat V2 routing', () => {
     expect(applyUpdates(state.args.setMessagesByGroup, { '7': [confirmed] })['7']).toEqual([confirmed]);
   });
 
-  it('keeps the draft and reports a hashless send through wallet recovery', async () => {
+  it.each([ChatWalletResponseUnknownError, ChatWalletSendHeldError])('keeps the draft and reports %p through wallet recovery', async SendHeldError => {
     const state = createArgs();
-    const error = new ChatWalletResponseUnknownError();
+    const error = new SendHeldError();
     state.send.mockRejectedValueOnce(error);
 
     await expect(useGroupMessageActions(state.args).sendGroupMessage()).resolves.toBeUndefined();
 
     expect(applyUpdates(state.args.setMessagesByGroup)['7']).toEqual([]);
     expect(state.args.setMessageInput).not.toHaveBeenCalled();
-    expect(state.args.setError).toHaveBeenLastCalledWith(error.message);
+    expect(state.args.setError).toHaveBeenCalledExactlyOnceWith('');
     expect(state.send).toHaveBeenCalledOnce();
   });
 

@@ -6,7 +6,7 @@ import {
   type ChatImageUploadAuthorization
 } from './imagePull';
 import type { ChatImageRetention } from './chatImageRetention';
-import { ChatWalletResponseUnknownError } from './chatSubmittedTransaction';
+import { ChatWalletSendHeldError } from './chatSubmittedTransaction';
 import { buildImageAttachmentStatus, type ImageAttachmentPreviewState } from './imageAttachmentPreview';
 
 type SendChatImageAttachmentOptions = {
@@ -191,13 +191,16 @@ export async function sendChatImageAttachment({
     retentionSettled = true;
     if (canUpdateStatus()) clearImageAttachmentStatus();
   } catch (imageError) {
-    const message = imageError instanceof Error ? imageError.message : failureFallbackMessage;
     if (!canUpdateStatus()) return;
+    if (imageError instanceof ChatWalletSendHeldError) {
+      // The conversation's saved wallet request now owns this status.
+      clearImageAttachmentStatus();
+      return;
+    }
+    const message = imageError instanceof Error ? imageError.message : failureFallbackMessage;
     setError(message);
     showImageAttachmentStatus(
-      imageError instanceof ChatWalletResponseUnknownError
-        ? buildImageAttachmentStatus(file, 'pending', 'Image send is unresolved', message, previewUrl)
-        : buildImageAttachmentStatus(file, 'error', 'Image was not sent', message, previewUrl, file)
+      buildImageAttachmentStatus(file, 'error', 'Image was not sent', message, previewUrl, file)
     );
   } finally {
     try { finishRetention?.(retentionSettled); } catch { /* The same confirmation can be checked after reload. */ }

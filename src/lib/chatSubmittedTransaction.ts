@@ -33,7 +33,14 @@ const walletRejected = (error: unknown) => {
   return cause?.code === 4001 || cause?.code === 'ACTION_REJECTED' && cause.info?.error?.code === 4001;
 };
 
-export class ChatWalletResponseUnknownError extends Error {
+export class ChatWalletSendHeldError extends Error {
+  constructor(message: string = CHAT_SEND_HELD_FOR_SUBMITTED_REASON) {
+    super(message);
+    this.name = 'ChatWalletSendHeldError';
+  }
+}
+
+export class ChatWalletResponseUnknownError extends ChatWalletSendHeldError {
   constructor() {
     super('The wallet did not return a transaction hash for your previous message. Check wallet activity and wait for Chat history before sending again.');
     this.name = 'ChatWalletResponseUnknownError';
@@ -86,7 +93,7 @@ export const readChatWalletStartStatus = (scope: PendingMessageScope): 'checkabl
     if (saved !== null && readWalletStart(saved)?.callHash) return 'checkable';
     const pending = pendingKeys(storage, pendingPrefix(scope));
     if (pending.some(key => parsePendingBinding(storage.getItem(key)) !== null)) return 'checkable';
-    return saved === null ? null : 'earlier-record';
+    return saved === null && pending.length === 0 ? null : 'earlier-record';
   } catch { return null; }
 };
 
@@ -216,7 +223,7 @@ export const submitChatMessageToWallet = async (
     if (storage) {
       if (!callHash) throw new Error('The App could not record this message before opening the wallet.');
       const knownHashes = pendingKeys(storage, prefix);
-      if (knownHashes.length) throw new Error(CHAT_SEND_HELD_FOR_SUBMITTED_REASON);
+      if (knownHashes.length) throw new ChatWalletSendHeldError();
       const prior = storage.getItem(key);
       if (prior !== null && (!await resolveWalletStart(reader, attempt, prior).catch(() => false) ||
           storage.getItem(key) !== prior)) throw new ChatWalletResponseUnknownError();
@@ -387,7 +394,7 @@ export const requireNoPendingChatMessage = async (
     const binding = parsePendingBinding(saved);
     if (!TRANSACTION_HASH_PATTERN.test(hash) || !binding ||
         !await terminal({ hash, nonce: binding.nonce }).catch(() => false)) {
-      throw new Error(CHAT_SEND_HELD_FOR_SUBMITTED_REASON);
+      throw new ChatWalletSendHeldError();
     }
     if (storage.getItem(key) === saved) {
       storage.removeItem(key);

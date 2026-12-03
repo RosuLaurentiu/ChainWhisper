@@ -42,7 +42,7 @@ import {
   type DirectChatV2SessionController
 } from './directChatV2Session';
 import { deriveDirectChatV2ConversationId } from './directChatV2Crypto';
-import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError } from './chatSubmittedTransaction';
+import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError, ChatWalletSendHeldError } from './chatSubmittedTransaction';
 import {
   DIRECT_CHAT_V2_WRITE_DISABLED,
   applyDirectChatV2ReceiptUpdate,
@@ -611,10 +611,10 @@ describe('directChatV2WriteCoordinator', () => {
     ]);
   });
 
-  it('leaves a hashless send to the saved recovery request instead of creating a failed message', async () => {
+  it.each([ChatWalletResponseUnknownError, ChatWalletSendHeldError])('leaves %p to the saved recovery request', async SendHeldError => {
     const state = stateLifecycle();
     const session = await createBoundSession();
-    const error = new ChatWalletResponseUnknownError();
+    const error = new SendHeldError();
     sessionChainMocks.sendMessage.mockRejectedValueOnce(error);
     const coordinator = createDirectChatV2WriteCoordinator({
       enabled: true, mode: 'metamask-owner', ownerAddress: ALICE, session, lifecycle: state.lifecycle

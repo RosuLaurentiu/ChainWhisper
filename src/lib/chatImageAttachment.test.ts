@@ -1,4 +1,4 @@
-import { ChatWalletResponseUnknownError } from './chatSubmittedTransaction';
+import { ChatWalletResponseUnknownError, ChatWalletSendHeldError } from './chatSubmittedTransaction';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendChatImageAttachment } from './chatImageAttachment';
 import {
@@ -128,17 +128,27 @@ describe('sendChatImageAttachment', () => {
     expect(options.setError).toHaveBeenLastCalledWith('Image upload authorization was rejected.');
   });
 
-  it('shows a hashless image send as unresolved and offers no retry', async () => {
-    const error = new ChatWalletResponseUnknownError();
-    const options = makeOptions({ sendImageTag: vi.fn(async () => { throw error; }) });
+  it.each([ChatWalletResponseUnknownError, ChatWalletSendHeldError])('keeps the encrypted image ready when %p hands off to recovery', async SendHeldError => {
+    const finish = vi.fn();
+    const options = makeOptions({
+      retention: {
+        scope: { chainId: '7082400', contractAddress: '0x5555555555555555555555555555555555555555',
+          kind: 'direct', ownerAddress, thread: '0x' + '1'.repeat(64) },
+        remember: vi.fn(async () => finish),
+        resume: vi.fn()
+      },
+      sendImageTag: vi.fn(async () => { throw new SendHeldError(); })
+    });
 
     await sendChatImageAttachment(options);
 
-    expect(options.setError).toHaveBeenLastCalledWith(error.message);
-    const status = vi.mocked(options.showImageAttachmentStatus).mock.lastCall?.[0];
-    expect(status).toMatchObject({ title: 'Image send is unresolved', tone: 'pending' });
-    expect(status).not.toHaveProperty('retryFile');
+    expect(options.setError).toHaveBeenCalledExactlyOnceWith('');
+    expect(options.clearImageAttachmentStatus).toHaveBeenCalledOnce();
+    expect(options.showImageAttachmentStatus).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Image send is unresolved' })
+    );
     expect(confirmChatImageUpload).not.toHaveBeenCalled();
+    expect(finish).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('does not offer retry when only retention confirmation fails', async () => {
