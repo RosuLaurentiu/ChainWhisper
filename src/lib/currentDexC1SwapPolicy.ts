@@ -132,9 +132,9 @@ export const assertCurrentAppPoolAuthority = (graph: string, scope: CurrentAppPo
   const browser = isCurrentDexBrowserSigner(signer,graph,owner);
   const recovery = scope.action === 'close-to-escrow' || isCurrentPoolClaimAction(scope.action);
   const currentCreation = graph === CW235_DESKTOP_RELEASE.dex.graph && browser && creation;
-  if (graph !== build13.graph && !recovery && !currentCreation && (scope.action !== 'snapshot' || scope.activeSnapshot !== true ||
-      !usesTransactionScopedPoolSnapshots(selected) || !browser || owner === CURRENT_APP_SWAP_OWNER ||
-      !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner))) return assertCurrentD06AppAuthority(graph);
+  const currentSnapshot = scope.action === 'snapshot' && scope.activeSnapshot === true && browser &&
+    usesTransactionScopedPoolSnapshots(selected);
+  if (graph !== build13.graph && !recovery && !currentCreation && !currentSnapshot) return assertCurrentD06AppAuthority(graph);
   const maximum = browser ? (1n << 256n) - 1n : 1_000_000n;
   if (!browser && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner) ||
       (recovery ? !browser || !usesClosedPoolRecoveryLayout(graph) :

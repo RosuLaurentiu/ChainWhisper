@@ -216,6 +216,7 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
     return priceText(value);
   };
   const [lastAmount, setLastAmount] = useState<0 | 1 | null>(null);
+  const [walletStep, setWalletStep] = useState<{ index: 0 | 1 | 2 | 3; scope: object } | null>(null);
   const editAmount = (index: 0 | 1, value: string) => {
     const other: 0 | 1 = index === 0 ? 1 : 0;
     const setOther = other === 0 ? setBudget0 : setBudget1;
@@ -254,6 +255,16 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
         checked.core.toLowerCase() !== candidate.core || checked.packageSha256 !== candidate.packageSha256 || checked.readyToSign !== false) throw new Error('Current Pool candidate or owner changed.');
     setSender({ value: next, scope: captured }); return next;
   };
+  const approvalChoiceLocked = !connected || !privacyReady || busy || blocked || savedActionPending || pending !== null;
+  const changeApprovalMode = (index: 0 | 1, mode: typeof approvalMode0) => {
+    if (approvalChoiceLocked || inFlight.current) return;
+    (index === 0 ? setApprovalMode0 : setApprovalMode1)(mode);
+    if (validFunding) {
+      setApprovals(previous => index === 0 ? [false, previous[1]] : [previous[0], false]);
+      setMessage('Check the selected token approval before depositing.');
+    }
+  };
+  const approvalModes = [approvalMode0, approvalMode1] as const;
   const prepare = async () => {
     if (!connected || inFlight.current || busy || blocked || savedActionPending || funding || nftId !== null || validPreview) return;
     const captured = scope.current;
@@ -285,7 +296,10 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
           // Owner decision 2026-11-17: no App window before the preview input signatures.
           const accepted = true;
           assertScope(captured);
-          if (accepted) setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for this preview. The transaction request follows separately.`);
+          if (accepted) {
+            setWalletStep({ index: 0, scope: captured });
+            setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for this preview. The transaction request follows separately.`);
+          }
           return accepted;
         } });
       assertScope(captured);
@@ -294,12 +308,13 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       setBlocked(true);
       setMessage('Preparing the private preview. Complete wallet requests when they appear.');
       const sent = await next.submitPoolPreview(prepared);
+      setWalletStep(null);
       const submitted = { phase: 'preview' as const, recover: sent.recover, scope: captured };
       setPending(submitted); setTransactionHash(sent.transactionHash);
       setMessage('Pool preview submitted. Checking its private result.');
       await waitForSubmitted(next, submitted, sent.transactionHash);
     } catch (cause) { fail(cause, captured); }
-    finally { inFlight.current = false; setBusy(false); }
+    finally { setWalletStep(null); inFlight.current = false; setBusy(false); }
   };
   const fund = async () => {
     if (!connected || inFlight.current || busy || blocked || savedActionPending || unfundedFailed || (!validFunding && (!validPreview || !preview))) return;
@@ -318,19 +333,25 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
         const accepted = await confirm(values.operation === 'initialize' ? 'Initialize this Pool' : 'Add to this Pool', [...rows(values),
           { label: 'Wallet requests', value: `${usesPackedPoolInputs(candidate) ? 8 : 13} signatures, then the approvals and the deposit` }]);
         assertScope(captured);
-        if (accepted) setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for funding. Token approvals and the deposit are separate.`);
+        if (accepted) {
+          setWalletStep({ index: 1, scope: captured });
+          setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for funding. Token approvals and the deposit are separate.`);
+        }
         return accepted;
       });
       assertScope(captured);
+      setWalletStep(null);
       if (!prepared) { setMessage('Pool funding cancelled.'); return; }
       if (preparedCandidate && (!validFunding || !approvals.every(Boolean))) {
+        const guidance = approvalModes.every(mode => mode === 'exact')
+          ? 'Review and approve each exact token amount, then fund this Pool.' : 'Review and approve each token, then fund this Pool.';
         if (preparedCandidate && !validFunding) {
           setMessage('Checking which tokens need approval.');
-          const existing = await next.readSharedPoolAllowances(prepared, [approvalMode0, approvalMode1]); assertScope(captured);
+          const existing = await next.readSharedPoolAllowances(prepared, approvalModes); assertScope(captured);
           setApprovals(existing);
-          setMessage(existing.every(Boolean) ? 'Both token approvals are ready. Select Review and fund Pool to deposit.' : 'Review and approve each exact token amount, then fund this Pool.');
+          setMessage(existing.every(Boolean) ? 'Both token approvals are ready. Select Review and fund Pool to deposit.' : guidance);
         } else {
-          setMessage('Review and approve each exact token amount, then fund this Pool.');
+          setMessage(guidance);
         }
         setFunding({ value: prepared, scope: captured });
         if (preparedCandidate) setUnfundedAbandonEligible(true);
@@ -340,24 +361,29 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       setMessage('Checking the deposit before requesting a wallet transaction.');
       const sent = await next.submitPoolFunding(prepared, {
         walletRequested: () => {
-          if (captured === scope.current) setMessage('Open your wallet to review or reject the deposit request.');
+          if (captured !== scope.current) return;
+          setWalletStep({ index: 3, scope: captured });
+          setMessage('Open your wallet to review or reject the deposit request.');
         },
         transactionHashReturned: hash => {
           if (captured !== scope.current) return;
+          setWalletStep(null);
           setTransactionHash(hash);
           setMessage('Wallet returned a deposit transaction hash. Checking confirmation.');
         }
       });
+      setWalletStep(null);
       const submitted = { phase: 'fund' as const, recover: sent.recover, scope: captured };
       setPending(submitted); setTransactionHash(sent.transactionHash);
       setMessage('Pool funding submitted. Checking the private debits and minted NFT.');
       await waitForSubmitted(next, submitted, sent.transactionHash);
     } catch (cause) { fail(cause, captured); }
-    finally { inFlight.current = false; setBusy(false); }
+    finally { setWalletStep(null); inFlight.current = false; setBusy(false); }
   };
   const approve = async (index: 0 | 1, cleanup = false) => {
     if (!connected || inFlight.current || busy || savedActionPending || !funding || !validFunding || nftId !== null || (!cleanup && (blocked || unfundedFailed))) return;
     const captured = scope.current; inFlight.current = true; setBusy(true);
+    const mode = approvalModes[index], approvalName = mode === 'unlimited' ? 'Unlimited' : 'Exact';
     setMessage(`Checking the ${tokenLabels[index]} approval.`);
     try {
       if (preparedCandidate) {
@@ -367,29 +393,31 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       }
       const next = await currentSender(captured);
       if (preparedCandidate && !cleanup) {
-        const existing = await next.readSharedPoolAllowances(funding.value, [approvalMode0, approvalMode1]); assertScope(captured);
+        const existing = await next.readSharedPoolAllowances(funding.value, approvalModes); assertScope(captured);
         setApprovals(existing);
-        if (existing[index]) { setMessage(`Exact ${tokenLabels[index]} allowance verified.`); return; }
+        if (existing[index]) { setMessage(`${approvalName} ${tokenLabels[index]} allowance verified.`); return; }
       }
-      // CW-219: an approval or its removal has no App window. The approval mode is in Settings.
+      // CW-219: an approval or its removal has no separate App window.
       const review = async () => { assertScope(captured); return true; };
-      setMessage(cleanup ? 'Preparing approval cleanup. Complete wallet requests when they appear.' : 'Preparing the exact token approval. Complete wallet requests when they appear.');
+      if (!cleanup) setWalletStep({ index: 2, scope: captured });
+      setMessage(cleanup ? 'Preparing approval cleanup. Complete wallet requests when they appear.' : `Preparing the ${mode} token approval. Complete wallet requests when they appear.`);
       const sent = await (async () => {
         // decision-034 (CW-140.12): the fa71 native Pool approval path was removed.
         if (!preparedCandidate) throw new Error('Pool approval needs the prepared Pool candidate.');
-        const prepared = await next.prepareSharedPoolApproval({ funding: funding.value, canonicalIndex: index, cleanup, approvalMode: index === 0 ? getApprovalMode0 : getApprovalMode1, confirm: review });
+        const prepared = await next.prepareSharedPoolApproval({ funding: funding.value, canonicalIndex: index, cleanup, approvalMode: mode, confirm: review });
         assertScope(captured);
         if (!prepared) return null;
         setBlocked(true); return next.submitSharedPoolApproval(prepared);
       })();
       assertScope(captured);
       if (!sent) { setMessage('Pool approval cancelled.'); return; }
+      setWalletStep(null);
       const phase = cleanup ? index === 0 ? 'clear-0' : 'clear-1' : index === 0 ? 'approval-0' : 'approval-1';
       const submitted = { phase, recover: sent.recover, scope: captured } as NonNullable<typeof pending>;
       setPending(submitted);
       setTransactionHash(sent.transactionHash); setMessage('Pool approval submitted. Checking its private result.');
       await waitForSubmitted(next, submitted, sent.transactionHash);
-    } catch (cause) { fail(cause, captured); } finally { inFlight.current = false; setBusy(false); }
+    } catch (cause) { fail(cause, captured); } finally { setWalletStep(null); inFlight.current = false; setBusy(false); }
   };
   const clearRecoveredApproval = async (index: 0 | 1) => {
     if (candidateKey !== 'cheap-history' || !connected || !pair || inFlight.current || busy || savedActionPending || validFunding || validPreview || nftId !== null) return;
@@ -457,15 +485,19 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
     }
     if (!funding || funding.scope !== captured) throw new Error('Prepared Pool approval has no authenticated funding context.');
     const used = [funding.value.amounts.used0, funding.value.amounts.used1];
-    if (result.fundingOutcome === 'verified' && (cleanup ? tokens[index]!.allowance !== 0n : tokens[index]!.allowance < used[index])) throw new Error('Prepared Pool approval differs from the exact reviewed allowance.');
-    const verified = tokens.map((token, i) => token!.allowance >= ((i === 0 ? getApprovalMode0() : getApprovalMode1()) === 'unlimited' ? MAX_TOKEN_ALLOWANCE : used[i])) as [boolean, boolean];
+    const modes = [getApprovalMode0(), getApprovalMode1()] as const;
+    const required = used.map((amount, i) => modes[i] === 'unlimited' ? MAX_TOKEN_ALLOWANCE : amount);
+    if (result.fundingOutcome === 'verified' && (cleanup ? tokens[index]!.allowance !== 0n : tokens[index]!.allowance < required[index]))
+      throw new Error('Prepared Pool approval differs from the reviewed allowance.');
+    const verified = tokens.map((token, i) => token!.allowance >= required[i]) as [boolean, boolean];
+    const approvalName = modes[index] === 'unlimited' ? 'Unlimited' : 'Exact';
     const cleared = tokens.map(token => token!.allowance === 0n) as [boolean, boolean];
     setPending(null); setBlocked(false); setApprovals(verified); setClears(cleared);
     setAttemptComplete(unfundedFailed && cleared.every(Boolean));
     setUnfundedAbandonEligible(!unfundedFailed);
     setMessage(result.fundingOutcome === 'reverted' ? 'Pool approval reverted. Its exact rollback is verified; check the remaining approvals.' :
       unfundedFailed && cleared.every(Boolean) ? 'Both unused approvals are zero. The unfunded Pool attempt is complete.' :
-      cleanup ? `Unused ${tokenLabels[index]} approval cleared.` : `Exact ${tokenLabels[index]} approval verified. Fund only after both approvals pass.`);
+      cleanup ? `Unused ${tokenLabels[index]} approval cleared.` : `${approvalName} ${tokenLabels[index]} approval verified. Fund only after both approvals pass.`);
   };
   const recoverSubmitted = async (currentPending: NonNullable<typeof pending>, captured: typeof context) => {
     const observed = await currentPending.recover();
@@ -570,9 +602,10 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
   };
   const ready = scopedNft && !busy && !blocked && !savedActionPending && !pending && !unfundedFailed && !attemptComplete;
   const stopped = validFunding && unfundedFailed && attemptComplete;
+  const stepsStopped = validFunding && unfundedFailed;
   const approvalCount = ready ? 2 : validFunding && !unfundedFailed && !attemptComplete ? approvals.filter(Boolean).length : 0;
-  const step = stopped ? -1 : ready ? 3 : validFunding && approvalCount === 2 ? 2 : validPreview || validFunding ? 1 : 0;
-  const steps = ['Preview', step === 1 ? `Approve (${approvalCount}/2)` : 'Approve', 'Deposit', 'Done'];
+  const step = ready ? 4 : validFunding ? approvalCount === 2 ? 3 : 2 : validPreview ? 1 : 0;
+  const steps = ['Preview', 'Review', step === 2 && !stepsStopped ? `Approve (${approvalCount}/2)` : 'Approve', 'Deposit', 'Done'];
   const recovery = <>
       {preparedCandidate && funding && validFunding && nftId === null && !unfundedFailed && !attemptComplete ? <>
         <button type="button" disabled={!connected || busy || savedActionPending || !unfundedAbandonEligible}
@@ -592,9 +625,11 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
           onClick={() => { void clearRecoveredApproval(index); }}>Clear unused {tokenLabels[index]} approval</button>)}
       </details> : null}
   </>;
-  // CW-184: the steps as the compact bar of the swap panel. The current step is marked; its bar moves only while the deposit runs.
-  const poolStepsModel: TransactionStepsModel = { title: '', detail: '', outcome: ready ? 'complete' : stopped ? 'stopped' : step > 0 || busy ? 'running' : 'idle',
-    steps: steps.map((label, index) => ({ label, state: index < step || (index === 3 && ready) ? 'done' : index === step ? 'active' : 'next' })) };
+  // The active step follows the authenticated preview, approvals and deposit receipt.
+  const poolStepsModel: TransactionStepsModel = { title: '', detail: '',
+    outcome: ready ? 'complete' : stepsStopped ? 'stopped' : step > 0 || busy ? 'running' : 'idle',
+    steps: steps.map((label, index) => ({ label, state: ready || index < step ? 'done' :
+      index > step ? 'next' : stepsStopped ? 'stopped' : walletStep?.scope === scope.current && walletStep.index === index ? 'wallet' : 'active' })) };
   // The main button is the next action: connect the wallet, unlock privacy, then preview.
   const entryButton = !sharedWalletSession?.walletAddress && sharedWalletSession?.actions?.connectBrowserWallet
     ? <button className="dex-v2-review-button" type="button" disabled={busy} onClick={() => { void sharedWalletSession.actions!.connectBrowserWallet(sharedWalletSession.browserWalletId || undefined).catch(() => undefined); }}>Connect wallet</button>
@@ -630,10 +665,7 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       </section>
       <details className="dex-v2-setup dex-v2-pool-settings"><summary><Settings2 size={18} aria-hidden="true" /><strong>Settings</strong><span>Tolerance {tolerance}%</span><ChevronDown size={16} aria-hidden="true" /></summary><div>
           <label><span>Funding tolerance (%)</span><input aria-label="Pool funding tolerance" inputMode="decimal" value={tolerance} disabled={fieldsDisabled} onChange={event => setTolerance(event.target.value)} /></label>
-          {preparedCandidate ? <>
-            <TokenApprovalChoice token={tokenLabels[0]} spender={context.core} value={approvalMode0} onChange={setApprovalMode0} disabled={busy || blocked || savedActionPending} />
-            <TokenApprovalChoice token={tokenLabels[1]} spender={context.core} value={approvalMode1} onChange={setApprovalMode1} disabled={busy || blocked || savedActionPending} />
-          </> : null}
+
       </div></details>
       </div>
       {preview && previewWalletCurrent ? <aside className="dex-v2-strategy-preview" aria-label="Authenticated Pool preview">
@@ -643,6 +675,12 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       </aside> : null}
       {/* The step bar with the step names, then the main button. The main button is the next action. */}
       {TransactionStepBar({ label: 'Add liquidity steps', model: poolStepsModel })}
+      {preparedCandidate && connected && !scopedNft && !unfundedFailed && !attemptComplete ? (
+        <section className="dex-v2-pool-approval-choices" aria-label="Token approval choices">
+          <TokenApprovalChoice token={tokenLabels[0]} spender={context.core} value={approvalMode0} onChange={mode => changeApprovalMode(0, mode)} disabled={approvalChoiceLocked} />
+          <TokenApprovalChoice token={tokenLabels[1]} spender={context.core} value={approvalMode1} onChange={mode => changeApprovalMode(1, mode)} disabled={approvalChoiceLocked} />
+        </section>
+      ) : null}
       <div className="dex-v2-swap-main-actions">
       {preparedCandidate ? <>
         {canStartNewDeposit ? <button className="dex-v2-review-button" type="button" disabled={newDepositDisabled}
@@ -657,7 +695,7 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
           <button className="dex-v2-review-button" type="button" disabled={!connected || busy || blocked || savedActionPending}
             onClick={() => { void fund(); }}>Review and fund Pool<ArrowRight size={21} aria-hidden="true" /></button> :
           <button className="dex-v2-review-button" type="button" disabled={!connected || busy || blocked || savedActionPending}
-            onClick={() => { void approve(approvals[0] ? 1 : 0); }}>Approve exact {tokenLabels[approvals[0] ? 1 : 0]}</button> : null}
+            onClick={() => { void approve(approvals[0] ? 1 : 0); }}>Approve {approvalModes[approvals[0] ? 1 : 0]} {tokenLabels[approvals[0] ? 1 : 0]}</button> : null}
       </> : <>
       {entryButton ?? <button className="dex-v2-review-button" type="button" disabled={!connected || !privacyReady || !previewInputsValid || busy || blocked || savedActionPending || Boolean(funding) || nftId !== null || validPreview} onClick={() => { void prepare(); }}>Preview deposit<ArrowRight size={21} aria-hidden="true" /></button>}
       {funding && validFunding ? <div className="dex-v2-current-fields">{([0, 1] as const).map(index => <button key={index} type="button"

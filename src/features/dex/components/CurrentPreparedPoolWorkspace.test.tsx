@@ -9,6 +9,7 @@ import type { SharedWalletSession } from '../../../lib/walletSession';
 import { CURRENT_DEX_PENDING_ATTEMPT_KEY } from '../../../lib/currentDexPendingAttempt';
 import { currentDexMarketReference, type CurrentDexMarketReference } from '../../../lib/currentDexMarketReference';
 import { readCurrentDexDailyPrice } from '../../../lib/currentDexDailyPrice';
+import TokenApprovalChoice from '../../wallet/TokenApprovalChoice';
 import { makeHistoryFixture, HISTORY_FIXTURE_DAY } from '../../../../tests/fixtures/history.fixture';
 
 const hooks = vi.hoisted(() => ({ index: 0, refIndex: 0, states: [] as unknown[], refs: [] as { current: unknown }[], confirm: vi.fn(), allowNative: false }));
@@ -70,6 +71,55 @@ function fundingFixture() {
   return { ...f, scope, pair, funding, sender, prepared, recover, outcome, tokens };
 }
 describe('prepared Pool creation view', () => {
+  it('moves from preview through review and allowances to the verified deposit', async () => {
+    const f = fundingFixture(), track = () => elements(f.render()).find(node => node.props['aria-label'] === 'Add liquidity steps');
+    const currentStep = () => text(elements(track()).find(node => node.props['aria-current'] === 'step'));
+    hooks.states[10] = null;
+    expect(currentStep()).toBe('Preview: Current step');
+    hooks.states[9] = { value: { prepareFunding: vi.fn(async () => f.funding), intent: f.funding.intent,
+      amounts: { ...f.funding.amounts, operation: 'add', unused0: 0n, unused1: 0n,
+        mintedShares: 17n, ownedShares: 17n, toleranceN: 1n, toleranceD: 200n } }, scope: f.scope };
+    hooks.states[18] = { value: { intent: f.funding.intent }, scope: f.scope };
+    expect(currentStep()).toBe('Review: Current step');
+    f.sender.readSharedPoolAllowances.mockResolvedValueOnce([true, false]).mockResolvedValueOnce([true, true]);
+    f.button('Review funding').props.onClick!();
+    await vi.waitFor(() => expect(currentStep()).toBe('Approve (1/2): Current step'));
+    f.button(`Approve exact ${f.pair.tokens[1].label}`).props.onClick!();
+    await vi.waitFor(() => expect(currentStep()).toBe('Deposit: Current step'));
+
+    let releaseFunding = () => {};
+    f.sender.submitPoolFunding.mockImplementation(async (_funding, progress) => {
+      progress.walletRequested();
+      await new Promise<void>(resolve => { releaseFunding = resolve; });
+      progress.transactionHashReturned('test-only-hash');
+      return { transactionHash: 'test-only-hash', recover: async () => ({positionId: 67n}) };
+    });
+    f.sender.waitForCurrentCheapReceipt.mockResolvedValueOnce(true);
+    f.button('Review and fund Pool').props.onClick!();
+    await vi.waitFor(() => expect(currentStep()).toBe('Deposit: Waiting for your wallet'));
+    releaseFunding();
+    await vi.waitFor(() => expect(text(track())).toContain('Done: Complete'));
+    expect(currentStep()).toBe('');
+  });
+
+  it('shows token approval choices in the deposit flow and keeps unlimited opt-in per token', async () => {
+    const f = fundingFixture();
+    const options = () => {
+      const section = elements(f.render()).find(node => node.props['aria-label'] === 'Token approval choices');
+      return elements(section).filter(node => node.type === TokenApprovalChoice)
+        .map(node => node.props as unknown as Parameters<typeof TokenApprovalChoice>[0]);
+    };
+    expect(options().map(option => [option.token, option.value])).toEqual(f.pair.tokens.map(token => [token.label, 'exact']));
+    options()[0].onChange('unlimited');
+    expect(options().map(option => option.value)).toEqual(['unlimited', 'exact']);
+    expect(f.sender.submitSharedPoolApproval).not.toHaveBeenCalled();
+    const token = f.pair.tokens[0].label;
+    f.button(`Approve unlimited ${token}`).props.onClick!();
+    await vi.waitFor(() => expect(f.sender.prepareSharedPoolApproval).toHaveBeenCalledOnce());
+    expect(f.sender.readSharedPoolAllowances).toHaveBeenCalledWith(f.funding, ['unlimited', 'exact']);
+    expect(f.sender.prepareSharedPoolApproval).toHaveBeenCalledWith(expect.objectContaining({ approvalMode: 'unlimited' }));
+  });
+
   if(key==='cheap-history')it('starts a fresh deposit after verified funding and preserves a late pending action', async () => {
     const f = fundingFixture();
     hooks.states[0] = '1'; hooks.states[1] = '1'; hooks.states[2] = '2'; hooks.states[10] = null;
@@ -137,7 +187,7 @@ describe('prepared Pool creation view', () => {
     expect(current()).toBe('Preview: Current step');
     const preview = { amounts: { operation: 'add', used0: 1n, used1: 1n, unused0: 0n, unused1: 0n, mintedShares: 1n, ownedShares: 1n, toleranceN: 1n, toleranceD: 200n } };
     hooks.states[9] = { value: preview, scope: f.scope };
-    expect(current()).toBe('Approve (0/2): Current step');
+    expect(current()).toBe('Review: Current step');
     hooks.states[10] = { value: f.funding, scope: f.scope };
     expect(current()).toBe('Approve (0/2): Current step');
     hooks.states[11] = [true, false]; expect(current()).toBe('Approve (1/2): Current step');
@@ -446,7 +496,7 @@ describe('prepared Pool creation view', () => {
     f.tokens.find(token => token.address === f.pair.tokens[0].address)!.allowance = f.funding.amounts.used0;
     f.button(`Approve exact ${f.pair.tokens[0].label}`).props.onClick!();
     await vi.waitFor(() => expect(f.sender.submitSharedPoolApproval).toHaveBeenCalledWith(f.prepared));
-    expect(f.sender.prepareSharedPoolApproval).toHaveBeenCalledWith({ funding: f.funding, canonicalIndex: 0, cleanup: false, approvalMode: expect.any(Function), confirm: expect.any(Function) });
+    expect(f.sender.prepareSharedPoolApproval).toHaveBeenCalledWith({ funding: f.funding, canonicalIndex: 0, cleanup: false, approvalMode: 'exact', confirm: expect.any(Function) });
     f.button('Check Pool status').props.onClick!();
     await vi.waitFor(() => expect(text(f.render())).toContain(`Exact ${f.pair.tokens[0].label} approval verified`));
     expect(f.button('Review and fund Pool')).toBeUndefined();

@@ -13,6 +13,7 @@ import { assertCurrentSwapCandidate } from './currentDexNativeSwapPolicy';
 import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as history } from './dexV2Deployment';
 import { CURRENT_APP_PARTIAL_REFUND_TRIAL, hasCurrentPartialRefundProof } from './currentDexC1SwapPolicy';
 import { CW235_DESKTOP_RELEASE } from './cw235DesktopRelease';
+import { STAGED_BUILD13_DEX_CANDIDATE } from './currentDexBuild13Candidate';
 
 const partialRefundPrior = [
   ['token-funding',148,'0x5de03c3f32ef5d7334d1a4541d9f03020dc3ec43931289af7551c563b7038e82'],
@@ -235,12 +236,12 @@ it('does not migrate the Build 13 signing grant when CW-233 is selected', async 
   try {
     const policy = await import('./currentDexC1SwapPolicy');
     const owner = policy.CURRENT_APP_SWAP_OWNER;
-    const [inputToken, outputToken] = history.pairs[0].tokens;
+    const [inputToken, outputToken] = STAGED_BUILD13_DEX_CANDIDATE.pairs[0].tokens;
     const signer = {};
     bindCurrentDexBrowserSigner(signer, owner, 7082400n, () => undefined);
-    expect(policy.hasCurrentPartialRefundProof(history.graph, owner, partialRefundPrior)).toBe(true);
+    expect(policy.hasCurrentPartialRefundProof(STAGED_BUILD13_DEX_CANDIDATE.graph, owner, partialRefundPrior)).toBe(true);
     expect(policy.hasCurrentPartialRefundProof(graph, owner, partialRefundPrior)).toBe(false);
-    expect(policy.CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY.graph).toBe(history.graph);
+    expect(policy.CURRENT_APP_HISTORY_ENGINEERING_AUTHORITY.graph).toBe(STAGED_BUILD13_DEX_CANDIDATE.graph);
     expect(() => policy.assertCurrentD06AppAuthority(graph, {
       principal: owner, destination: owner, profile: 'cheap-async', inputToken, outputToken, maximumInput: 1n
     })).toThrow('admission is absent');
@@ -255,7 +256,7 @@ it('does not migrate the Build 13 signing grant when CW-233 is selected', async 
       expect(() => assertSelectedSwapCandidate(candidate, { ...scope, destination: candidate.core }, signer)).toThrow('admission is absent');
       expect(() => assertSelectedSwapCandidate(candidate, { ...scope, inputToken: cw233Output }, signer)).toThrow('admission is absent');
       expect(() => assertSelectedSwapCandidate(candidate, { ...scope, maximumInput: 1n << 256n }, signer)).toThrow('admission is absent');
-      expect(() => assertSelectedSwapCandidate({ ...candidate, packageSha256: history.packageSha256 }, scope, signer)).toThrow('identity changed');
+      expect(() => assertSelectedSwapCandidate({ ...candidate, packageSha256: STAGED_BUILD13_DEX_CANDIDATE.packageSha256 }, scope, signer)).toThrow('identity changed');
     }
     expect(() => policy.assertCurrentAppSharedFundingAuthority(graph, owner, inputToken, 'refill', signer)).toThrow('signing is held');
     expect(() => policy.assertCurrentAppLimitAuthority(graph, { owner, action: 'snapshot' }, signer)).toThrow('admission is absent');
@@ -265,7 +266,8 @@ it('does not migrate the Build 13 signing grant when CW-233 is selected', async 
     bindCurrentDexBrowserSigner(engineeringSigner, engineer, 7082400n, () => undefined);
     const exactRefresh = { owner: engineer, action: 'snapshot' as const, positionId: 62n, activeSnapshot: true };
     expect(() => policy.assertCurrentAppPoolAuthority(graph, exactRefresh, engineeringSigner)).not.toThrow();
-    expect(() => policy.assertCurrentAppPoolAuthority(graph, { ...exactRefresh, owner }, signer)).toThrow('admission is absent');
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, { ...exactRefresh, owner }, signer)).not.toThrow();
+    expect(() => policy.assertCurrentAppPoolAuthority(graph, { ...exactRefresh, owner }, engineeringSigner)).toThrow('admission is absent');
     expect(() => policy.assertCurrentAppPoolAuthority(graph, exactRefresh, {})).toThrow('admission is absent');
     expect(() => policy.assertCurrentAppPoolAuthority(graph, { ...exactRefresh, activeSnapshot: false }, engineeringSigner)).toThrow('admission is absent');
     expect(() => policy.assertCurrentAppPoolAuthority(graph, { owner, action: 'close-to-escrow', positionId: 44n }, signer)).not.toThrow();

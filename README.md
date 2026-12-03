@@ -28,6 +28,16 @@ Build 13 uploads use their existing scope. The upload row keeps the admitting
 contract for confirmation after cutover. Apply the attachment contract-scope
 migration before deploying confirmation, then upload.
 
+### Private Pool positions
+
+Add liquidity shows Preview, Review, Approve, Deposit and Done. Under Token
+approval choices, each token defaults to the amount needed. Switch on unlimited
+approval for a token to keep its allowance available for future deposits.
+
+In Positions, the connected owner can refresh an active Pool position. The
+wallet requests a Testnet transaction for the private snapshot. It uses network
+gas and leaves the position and token balances intact.
+
 ### Run the automated desktop checks
 
 Run this against the exact compiled App directory. Use the reviewed
