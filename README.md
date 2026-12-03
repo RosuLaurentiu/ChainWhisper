@@ -28,6 +28,25 @@ Build 13 uploads use their existing scope. The upload row keeps the admitting
 contract for confirmation after cutover. Apply the attachment contract-scope
 migration before deploying confirmation, then upload.
 
+### Run the automated desktop checks
+
+Run this against the exact compiled App directory. Use the reviewed
+`buildSha256` from the Pages rehearsal.
+
+```powershell
+npm run test:release -- --build .tmp/cw235-desktop `
+  --build-sha256 <reviewed-build-digest>
+```
+
+The command runs the App test suite, then checks the exact build in an
+isolated Brave session at desktop and mobile widths. It verifies the primary
+App routes and connects and revokes a simulated wallet across Chat, DEX and
+P2P. The browser can only read the local test server. On a non-default Brave
+installation, pass `--brave <executable>` or set `CW_TEST_BRAVE`.
+
+Use the existing bounded engineering-wallet tests for signed Testnet
+journeys. Keep their transaction receipts with the release evidence.
+
 ### Rehearse Pages packaging
 
 Use the local desktop build and the exact retained Build 13 App archive.
