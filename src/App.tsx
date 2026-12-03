@@ -85,7 +85,7 @@ import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCust
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
 import { CHAT_IMAGE_RETENTION_RETRY_MS, createChatImageRetention } from './lib/chatImageRetention';
-import { readPendingChatMessageHashes, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
+import { reconcileChatWalletRecovery, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
 import { readDirectChatV2ContactSettingsSerially } from './lib/directChatV2ContactSettings';
@@ -3484,35 +3484,35 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     };
     const scopeIsCurrent = () => currentImageRetentionScope.current === imageRetentionScope &&
       (activeGroupId === null ? activeContactRef.current === activeContact : activeGroupIdRef.current === activeGroupId);
+    const isOwnerScopeCurrent = () => currentWalletKeyRef.current === scope.ownerAddress &&
+      (activeGroupId === null
+        ? directChatV2PrivateScopeRef.current === directChatV2DiscoveryScope && directChatV2Runtime?.isCurrent()
+        : groupChatV2PrivateScopeRef.current === groupChatV2PrivateScope && groupChatV2Runtime?.isCurrent()) === true;
     return {
       scope,
       check: async (hash) => {
-        if (!scopeIsCurrent()) return 'pending';
-        const before = readPendingChatMessageHashes(scope);
-        const result = activeGroupId !== null
+        if (!scopeIsCurrent() || !isOwnerScopeCurrent()) return 'pending';
+        return reconcileChatWalletRecovery(scope, async () => activeGroupId !== null
           ? await groupChatV2Runtime?.session?.recoverWalletStart(BigInt(activeGroupId), hash) ?? 'pending'
-          : activeContact ? await directChatV2Runtime?.session?.recoverWalletStart(activeContact, hash) ?? 'pending' : 'pending';
-        if (!scopeIsCurrent() || (result !== 'confirmed' && result !== 'reverted') || !before?.length) return result;
-        const after = readPendingChatMessageHashes(scope);
-        if (!after) return result;
-        const cleared = new Set(before.filter(previousHash => !after.includes(previousHash)));
-        if (!cleared.size) return result;
-        const keep = (message: ChatMessage) => message.deliveryState !== 'submitted' || !cleared.has(message.txHash?.toLowerCase() ?? '');
-        if (activeGroupId !== null) {
-          const groupKey = String(activeGroupId);
-          setMessagesByGroup(previous => scopeIsCurrent()
-            ? { ...previous, [groupKey]: (previous[groupKey] ?? []).filter(keep) } : previous);
-        } else if (activeContact) {
-          const contactKey = activeContact.toLowerCase();
-          const previous = messagesByContactRef.current;
-          messagesByContactRef.current = { ...previous, [contactKey]: (previous[contactKey] ?? []).filter(keep) };
-          setMessagesByContact(previous => scopeIsCurrent() ? messagesByContactRef.current : previous);
-        }
-        return result;
+          : activeContact ? await directChatV2Runtime?.session?.recoverWalletStart(activeContact, hash) ?? 'pending' : 'pending',
+        isOwnerScopeCurrent, isCleared => {
+          const keep = (message: ChatMessage) => !isCleared(message);
+          if (activeGroupId !== null) {
+            const groupKey = String(activeGroupId);
+            setMessagesByGroup(previous => isOwnerScopeCurrent() && previous[groupKey]
+              ? { ...previous, [groupKey]: previous[groupKey].filter(keep) } : previous);
+          } else if (activeContact) {
+            const contactKey = activeContact.toLowerCase();
+            const previous = messagesByContactRef.current;
+            if (!previous[contactKey]) return;
+            messagesByContactRef.current = { ...previous, [contactKey]: previous[contactKey].filter(keep) };
+            setMessagesByContact(previous => isOwnerScopeCurrent() ? messagesByContactRef.current : previous);
+          }
+        });
       }
     };
-  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, directChatV2Runtime, groupChatV2Runtime,
-    imageRetention, imageRetentionScope]);
+  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, currentWalletKeyRef, directChatV2DiscoveryScope,
+    directChatV2Runtime, groupChatV2PrivateScope, groupChatV2Runtime, imageRetention, imageRetentionScope]);
   const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
   useEffect(() => {
     if (!imageRetention) return;

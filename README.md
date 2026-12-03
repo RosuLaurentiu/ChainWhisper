@@ -159,6 +159,7 @@ The chat app is a wallet-native encrypted messenger for COTI.
   Keep the conversation open while the App retries temporary confirmation failures.
 - For unresolved Chat wallet requests, use **Check an unresolved wallet request** beside the composer to check a transaction hash from wallet activity.
   If the wallet sped up a message, paste the replacement hash. The App keeps the hold until it can verify the exact message on COTI.
+  A reverted receipt clears a hold only when its transaction hash or wallet nonce identifies the original request.
 - Inline OTC order offers inside private chats using the shared trade composer and escrow action logic.
 - Linked order context from OTC-to-chat navigation, compact order references in sent messages, and Open order actions from chat trade cards/links.
 - Contacts are the first chat workspace on desktop and mobile; wallet actions live in the top header wallet menu.

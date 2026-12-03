@@ -4,7 +4,7 @@ import { createCotiBrowserProvider } from './appShared';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CHAT_SEND_HELD_FOR_SUBMITTED_REASON, checkChatWalletStartReceipt, getChatSendHoldReason, isChatMessageTerminal, readChatWalletStartStatus,
-  rememberPendingChatMessage, requireNoPendingChatMessage, submitChatMessageToWallet
+  reconcileChatWalletRecovery, rememberPendingChatMessage, requireNoPendingChatMessage, submitChatMessageToWallet
 } from './chatSubmittedTransaction';
 
 describe('getChatSendHoldReason', () => {
@@ -172,7 +172,7 @@ it('holds a hashless wallet request across retries until the exact sender sequen
       chainId: scope.chainId, hash, to: scope.contractAddress, from: scope.ownerAddress,
       nonce: 42, blockNumber: 10, blockHash, data: request.data, value: request.value
     };
-    const receipt = { hash, from: tx.from, to: tx.to, blockNumber: 10, blockHash, status: 0 };
+    const receipt = { hash, from: tx.from, to: tx.to, blockNumber: 10, blockHash, status: 1 };
     const proof = {
       ...reader, getTransaction: async () => tx, getTransactionReceipt: async () => receipt,
       getBlock: async () => ({ hash: blockHash, transactions: [hash] })
@@ -197,12 +197,16 @@ it('holds a hashless wallet request across retries until the exact sender sequen
       ...proof, getBlockNumber: async () => 14
     }, () => {})).resolves.toBe('pending');
     expect(rows.size).toBe(1);
+    await expect(checkChatWalletStartReceipt(scope, hash, {
+      ...proof, getTransactionReceipt: async () => ({ ...receipt, status: 0 })
+    }, () => {})).resolves.toBe('pending');
+    expect(rows.size).toBe(1);
     const current = vi.fn().mockImplementationOnce(() => undefined).mockImplementationOnce(() => {
       throw new Error('Wallet changed while checking');
     });
     await expect(checkChatWalletStartReceipt(scope, hash, proof, current)).rejects.toThrow('Wallet changed');
     expect(rows.size).toBe(1);
-    await expect(checkChatWalletStartReceipt(scope, hash, proof, () => {})).resolves.toBe('reverted');
+    await expect(checkChatWalletStartReceipt(scope, hash, proof, () => {})).resolves.toBe('confirmed');
     expect(rows.size).toBe(0);
     expect(sendUncheckedTransaction).toHaveBeenCalledTimes(beforeRecovery);
 
@@ -264,11 +268,56 @@ it('recovers a mature replacement by its exact saved Chat intent when the origin
     expect(rows.size).toBe(0);
     expect(signer.sendUncheckedTransaction).toHaveBeenCalledOnce();
 
-    rememberPendingChatMessage(scope, { txHash: replacement });
+    rememberPendingChatMessage(scope, { txHash: replacement, nonce: 42 });
     const otherScope = { ...scope, thread: 'group:2' };
     await expect(checkChatWalletStartReceipt(otherScope, replacement, proof, () => {})).resolves.toBe('no-record');
     expect(readChatWalletStartStatus(scope)).toBe('checkable');
     await expect(checkChatWalletStartReceipt(scope, replacement, proof, () => {})).resolves.toBe('confirmed');
     expect(rows.size).toBe(0);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it.each(['direct:original', 'group:42'])('settles only the original %s message after conversation navigation', async thread => {
+  const rows = new Map<string, string>();
+  const storage = {
+    get length() { return rows.size; }, key: (index: number) => Array.from(rows.keys())[index] ?? null,
+    getItem: (key: string) => rows.get(key) ?? null,
+    setItem: (key: string, value: string) => rows.set(key, value), removeItem: (key: string) => rows.delete(key)
+  };
+  vi.stubGlobal('window', { localStorage: storage });
+  try {
+    const originalScope = { ...scope, thread };
+    const nextThread = 'group:43';
+    const submitted = { txHash: hash, direction: 'outgoing', deliveryState: 'submitted' } as const;
+    const confirmed = { ...submitted, deliveryState: 'sent' } as const;
+    const other = { ...submitted, txHash: blockHash };
+    let activeThread = thread;
+    let sameWallet = true;
+    const clear = rememberPendingChatMessage(originalScope, { txHash: hash });
+    rememberPendingChatMessage({ ...scope, thread: nextThread }, { txHash: blockHash });
+    const applied = vi.fn();
+    const recover = reconcileChatWalletRecovery(originalScope, async () => {
+      await Promise.resolve();
+      clear();
+      return 'confirmed';
+    }, () => sameWallet, isCleared => {
+      applied(activeThread, [submitted, confirmed, other].map(message =>
+        isCleared(message)));
+    });
+    activeThread = nextThread;
+    await expect(recover).resolves.toBe('confirmed');
+    expect(applied).toHaveBeenCalledExactlyOnceWith(nextThread, [true, false, false]);
+    expect(rows.size).toBe(1);
+
+    const clearAfterWalletSwitch = rememberPendingChatMessage(originalScope, { txHash: hash });
+    const second = reconcileChatWalletRecovery(originalScope, async () => {
+      await Promise.resolve();
+      clearAfterWalletSwitch();
+      return 'confirmed';
+    }, () => sameWallet, applied);
+    sameWallet = false;
+    await expect(second).resolves.toBe('confirmed');
+    expect(applied).toHaveBeenCalledOnce();
+    expect(rows.size).toBe(1);
   } finally { vi.unstubAllGlobals(); }
 });

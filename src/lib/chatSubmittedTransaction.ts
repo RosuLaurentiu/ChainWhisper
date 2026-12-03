@@ -85,15 +85,12 @@ export const readChatWalletStartStatus = (scope: PendingMessageScope): 'checkabl
     const saved = storage.getItem(walletStartKey(scope));
     if (saved !== null && readWalletStart(saved)?.callHash) return 'checkable';
     const pending = pendingKeys(storage, pendingPrefix(scope));
-    if (pending.some(key => {
-      const binding = parsePendingBinding(storage.getItem(key));
-      return binding !== null && binding.nonce === undefined;
-    })) return 'checkable';
+    if (pending.some(key => parsePendingBinding(storage.getItem(key)) !== null)) return 'checkable';
     return saved === null ? null : 'earlier-record';
   } catch { return null; }
 };
 
-export const readPendingChatMessageHashes = (scope: PendingMessageScope): string[] | undefined => {
+const readPendingChatMessageHashes = (scope: PendingMessageScope): string[] | undefined => {
   try {
     const prefix = pendingPrefix(scope);
     return pendingKeys(window.localStorage, prefix).map(key => key.slice(prefix.length));
@@ -105,6 +102,24 @@ export type ChatWalletRecovery = Readonly<{
   scope: PendingMessageScope;
   check: (hash: string) => Promise<ChatWalletRecoveryResult>;
 }>;
+
+export const reconcileChatWalletRecovery = async (
+  scope: PendingMessageScope,
+  check: () => Promise<ChatWalletRecoveryResult>,
+  isOwnerScopeCurrent: () => boolean,
+  onSettled: (isCleared: (message: Pick<ChatMessage, 'direction' | 'deliveryState' | 'txHash'>) => boolean) => void
+): Promise<ChatWalletRecoveryResult> => {
+  const before = readPendingChatMessageHashes(scope);
+  const result = await check();
+  if (!isOwnerScopeCurrent() || (result !== 'confirmed' && result !== 'reverted') || !before?.length) return result;
+  const after = readPendingChatMessageHashes(scope);
+  if (!after) return result;
+  const cleared = new Set(before.filter(hash => !after.includes(hash)));
+  if (cleared.size) onSettled(message =>
+    message.direction === 'outgoing' && message.deliveryState === 'submitted' &&
+    cleared.has(message.txHash?.toLowerCase() ?? ''));
+  return result;
+};
 
 type WalletStartReceiptReader = Pick<ChatReceiptReader, 'getBlockNumber' | 'getTransactionReceipt'> & {
   getBlock(number: number): Promise<{ hash: string | null; transactions: readonly string[] } | null>;
@@ -150,9 +165,9 @@ export const checkChatWalletStartReceipt = async (
     const matchingStart = !!callHash && start?.callHash === callHash;
     const known = exact ?? (callHash ? pending.find(row => row.binding?.callHash === callHash) : undefined);
     if (!known && !matchingStart) return 'different';
-    // Matching calldata only proves a reverted replacement settled the original when the nonce matches too.
-    if (known && known !== exact && receipt.status === 0 &&
-        (!validNonce(tx.nonce) || known.binding?.nonce !== tx.nonce)) return 'pending';
+    // A reverted call did not consume the message sequence. Require its original hash or nonce.
+    if (receipt.status === 0 && !exact &&
+        (!known || !validNonce(tx.nonce) || known.binding?.nonce !== tx.nonce)) return 'pending';
     if (!validNonce(head) || !validNonce(receipt.blockNumber) || head - receipt.blockNumber < 5 ||
         !receipt.blockHash || tx.blockNumber !== receipt.blockNumber || !same(tx.blockHash, receipt.blockHash) ||
         receipt.status !== 1 && receipt.status !== 0) return 'pending';
