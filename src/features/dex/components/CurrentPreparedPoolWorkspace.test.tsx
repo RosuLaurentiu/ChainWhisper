@@ -12,7 +12,7 @@ import { readCurrentDexDailyPrice } from '../../../lib/currentDexDailyPrice';
 import TokenApprovalChoice from '../../wallet/TokenApprovalChoice';
 import { makeHistoryFixture, HISTORY_FIXTURE_DAY } from '../../../../tests/fixtures/history.fixture';
 
-const hooks = vi.hoisted(() => ({ index: 0, refIndex: 0, states: [] as unknown[], refs: [] as { current: unknown }[], confirm: vi.fn(), allowNative: false }));
+const hooks = vi.hoisted(() => ({ index: 0, refIndex: 0, states: [] as unknown[], refs: [] as { current: unknown }[], confirm: vi.fn(async () => true), allowNative: false }));
 // Only local capability wiring tests may pass the hold. The default uses the real gate.
 vi.mock('../../../lib/currentDexC1SwapPolicy', async original => {
   const actual = await original<typeof import('../../../lib/currentDexC1SwapPolicy')>();
@@ -71,6 +71,26 @@ function fundingFixture() {
   return { ...f, scope, pair, funding, sender, prepared, recover, outcome, tokens };
 }
 describe('prepared Pool creation view', () => {
+  it('opens the funding review before acquiring the wallet submission lease', async () => {
+    hooks.allowNative = true;
+    const f = fundingFixture(), prepareFunding = vi.fn();
+    hooks.states[10] = null;
+    hooks.states[9] = { value: { prepareFunding, amounts: { ...f.funding.amounts, operation: 'add', unused0: 0n, unused1: 0n,
+      mintedShares: 17n, ownedShares: 17n, toleranceN: 1n, toleranceD: 200n } }, scope: f.scope };
+    hooks.states[18] = { value: { intent: f.funding.intent }, scope: f.scope };
+    const unavailable = new Error('Connected wallet lease is unavailable.');
+    f.getSender.mockRejectedValueOnce(unavailable);
+    let accept = (_value: boolean) => {};
+    hooks.confirm.mockImplementationOnce(() => new Promise<boolean>(resolve => { accept = resolve; }));
+    f.button('Review funding').props.onClick!();
+    await vi.waitFor(() => expect(hooks.confirm).toHaveBeenCalledOnce());
+    expect(f.getSender).not.toHaveBeenCalled();
+    expect(prepareFunding).not.toHaveBeenCalled();
+    accept(true);
+    await vi.waitFor(() => expect(text(f.render())).toContain(unavailable.message));
+    expect(f.getSender).toHaveBeenCalledOnce();
+    expect(prepareFunding).not.toHaveBeenCalled();
+  });
   it('moves from preview through review and allowances to the verified deposit', async () => {
     const f = fundingFixture(), track = () => elements(f.render()).find(node => node.props['aria-label'] === 'Add liquidity steps');
     const currentStep = () => text(elements(track()).find(node => node.props['aria-current'] === 'step'));

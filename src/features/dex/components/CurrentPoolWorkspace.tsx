@@ -320,7 +320,7 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
     if (!connected || inFlight.current || busy || blocked || savedActionPending || unfundedFailed || (!validFunding && (!validPreview || !preview))) return;
     const captured = scope.current;
     inFlight.current = true; setBusy(true);
-    setMessage(validFunding ? 'Checking the deposit before requesting a wallet transaction.' : 'Checking the Pool preview for funding review.');
+    setMessage(validFunding ? 'Checking the deposit before requesting a wallet transaction.' : 'Review the verified Pool amounts before continuing.');
     try {
       if (preparedCandidate) {
         assertCurrentPoolFundingNativeAdmission(candidate);
@@ -328,16 +328,20 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
         if (!intent) throw new Error('Prepared Pool terms are unavailable. Check the original preview before funding.');
         assertPoolAuthority('create', intent);
       }
-      const next = await currentSender(captured);
-      const prepared = funding && validFunding ? funding.value : await preview!.value.prepareFunding(async values => {
+      if (!validFunding && preview) {
+        const values = preview.value.amounts;
         const accepted = await confirm(values.operation === 'initialize' ? 'Initialize this Pool' : 'Add to this Pool', [...rows(values),
           { label: 'Wallet requests', value: `${usesPackedPoolInputs(candidate) ? 8 : 13} signatures, then the approvals and the deposit` }]);
         assertScope(captured);
-        if (accepted) {
-          setWalletStep({ index: 1, scope: captured });
-          setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for funding. Token approvals and the deposit are separate.`);
-        }
-        return accepted;
+        if (!accepted) { setMessage('Pool funding cancelled.'); return; }
+        setMessage('Checking the connected wallet before requesting funding signatures.');
+      }
+      const next = await currentSender(captured);
+      const prepared = funding && validFunding ? funding.value : await preview!.value.prepareFunding(async () => {
+        assertScope(captured);
+        setWalletStep({ index: 1, scope: captured });
+        setMessage(`Complete ${usesPackedPoolInputs(candidate) ? 8 : 13} private-input signatures for funding. Token approvals and the deposit are separate.`);
+        return true;
       });
       assertScope(captured);
       setWalletStep(null);

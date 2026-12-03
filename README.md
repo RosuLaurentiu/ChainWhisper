@@ -33,6 +33,8 @@ migration before deploying confirmation, then upload.
 Add liquidity shows Preview, Review, Approve, Deposit and Done. Under Token
 approval choices, each token defaults to the amount needed. Switch on unlimited
 approval for a token to keep its allowance available for future deposits.
+Review funding opens the verified amounts before the App checks the wallet for
+funding signatures.
 
 In Positions, the connected owner can refresh an active Pool position. The
 wallet requests a Testnet transaction for the private snapshot. It uses network
