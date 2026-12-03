@@ -51,7 +51,8 @@ export const createLeaseGuardedEip1193Provider = (
           } catch (error) {
             if (request.method !== 'eth_sendTransaction') throw error;
             const proof = {};
-            const blocked = new WalletSendNotDispatchedError(error instanceof Error ? error.message : String(error), { cause: error });
+            const blocked = new WalletSendNotDispatchedError(error instanceof Error ? error.message : String(error));
+            Object.defineProperty(blocked, 'cause', { value: error });
             blockedWalletSends.set(proof, blocked);
             throw Object.assign(blocked, { data: proof });
           }
