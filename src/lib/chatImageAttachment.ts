@@ -6,6 +6,7 @@ import {
   type ChatImageUploadAuthorization
 } from './imagePull';
 import type { ChatImageRetention } from './chatImageRetention';
+import { ChatWalletResponseUnknownError } from './chatSubmittedTransaction';
 import { buildImageAttachmentStatus, type ImageAttachmentPreviewState } from './imageAttachmentPreview';
 
 type SendChatImageAttachmentOptions = {
@@ -194,7 +195,9 @@ export async function sendChatImageAttachment({
     if (!canUpdateStatus()) return;
     setError(message);
     showImageAttachmentStatus(
-      buildImageAttachmentStatus(file, 'error', 'Image was not sent', message, previewUrl, file)
+      imageError instanceof ChatWalletResponseUnknownError
+        ? buildImageAttachmentStatus(file, 'pending', 'Image send is unresolved', message, previewUrl)
+        : buildImageAttachmentStatus(file, 'error', 'Image was not sent', message, previewUrl, file)
     );
   } finally {
     try { finishRetention?.(retentionSettled); } catch { /* The same confirmation can be checked after reload. */ }

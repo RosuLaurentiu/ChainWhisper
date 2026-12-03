@@ -33,8 +33,12 @@ const walletRejected = (error: unknown) => {
   return cause?.code === 4001 || cause?.code === 'ACTION_REJECTED' && cause.info?.error?.code === 4001;
 };
 
-const CHAT_WALLET_RESPONSE_UNKNOWN =
-  'The wallet did not return a transaction hash for your previous message. Check wallet activity and wait for Chat history before sending again.';
+export class ChatWalletResponseUnknownError extends Error {
+  constructor() {
+    super('The wallet did not return a transaction hash for your previous message. Check wallet activity and wait for Chat history before sending again.');
+    this.name = 'ChatWalletResponseUnknownError';
+  }
+}
 
 export type ChatWalletAttempt = Readonly<{
   scope: PendingMessageScope;
@@ -77,9 +81,23 @@ export const subscribeChatWalletStart = (listener: () => void): (() => void) => 
 
 export const readChatWalletStartStatus = (scope: PendingMessageScope): 'checkable' | 'earlier-record' | null => {
   try {
-    const saved = window.localStorage.getItem(walletStartKey(scope));
-    return saved === null ? null : readWalletStart(saved)?.callHash ? 'checkable' : 'earlier-record';
+    const storage = window.localStorage;
+    const saved = storage.getItem(walletStartKey(scope));
+    if (saved !== null && readWalletStart(saved)?.callHash) return 'checkable';
+    const pending = pendingKeys(storage, pendingPrefix(scope));
+    if (pending.some(key => {
+      const binding = parsePendingBinding(storage.getItem(key));
+      return binding !== null && binding.nonce === undefined;
+    })) return 'checkable';
+    return saved === null ? null : 'earlier-record';
   } catch { return null; }
+};
+
+export const readPendingChatMessageHashes = (scope: PendingMessageScope): string[] | undefined => {
+  try {
+    const prefix = pendingPrefix(scope);
+    return pendingKeys(window.localStorage, prefix).map(key => key.slice(prefix.length));
+  } catch { return undefined; }
 };
 
 export type ChatWalletRecoveryResult = 'confirmed' | 'reverted' | 'pending' | 'different' | 'no-record';
@@ -111,17 +129,30 @@ export const checkChatWalletStartReceipt = async (
     await assertCurrent();
     const storage = window.localStorage;
     const saved = storage.getItem(key);
-    if (saved === null) return 'no-record';
-    const start = readWalletStart(saved);
-    if (!start?.callHash) return 'different';
+    const start = saved === null ? null : readWalletStart(saved);
+    const prefix = pendingPrefix(scope);
+    const pending = pendingKeys(storage, prefix).map(pendingKey => {
+      const record = storage.getItem(pendingKey);
+      return { key: pendingKey, record, binding: parsePendingBinding(record) };
+    });
+    if (saved === null && pending.length === 0) return 'no-record';
+    if (!start?.callHash && !pending.some(row => row.binding)) return 'different';
     const [tx, receipt, head] = await Promise.all([
       reader.getTransaction(hash), reader.getTransactionReceipt(hash), reader.getBlockNumber()
     ]);
     if (!tx || !receipt) return 'pending';
     if (tx.chainId !== scope.chainId || !same(tx.hash, hash) || !same(tx.from, scope.ownerAddress) ||
-        !same(tx.to, scope.contractAddress) || chatCallHash(tx.data, tx.value) !== start.callHash ||
-        !same(receipt.hash, hash) || !same(receipt.from, scope.ownerAddress) ||
-        !same(receipt.to, scope.contractAddress)) return 'different';
+        !same(tx.to, scope.contractAddress) || !same(receipt.hash, hash) ||
+        !same(receipt.from, scope.ownerAddress) || !same(receipt.to, scope.contractAddress)) return 'different';
+    const callHash = chatCallHash(tx.data, tx.value);
+    const exact = pending.find(row => row.key === prefix + hash && row.binding);
+    if (exact?.binding?.callHash && exact.binding.callHash !== callHash) return 'different';
+    const matchingStart = !!callHash && start?.callHash === callHash;
+    const known = exact ?? (callHash ? pending.find(row => row.binding?.callHash === callHash) : undefined);
+    if (!known && !matchingStart) return 'different';
+    // Matching calldata only proves a reverted replacement settled the original when the nonce matches too.
+    if (known && known !== exact && receipt.status === 0 &&
+        (!validNonce(tx.nonce) || known.binding?.nonce !== tx.nonce)) return 'pending';
     if (!validNonce(head) || !validNonce(receipt.blockNumber) || head - receipt.blockNumber < 5 ||
         !receipt.blockHash || tx.blockNumber !== receipt.blockNumber || !same(tx.blockHash, receipt.blockHash) ||
         receipt.status !== 1 && receipt.status !== 0) return 'pending';
@@ -129,7 +160,10 @@ export const checkChatWalletStartReceipt = async (
     if (!canonical || !same(canonical.hash, receipt.blockHash) ||
         !canonical.transactions.some(item => same(item, hash))) return 'pending';
     await assertCurrent();
-    if (!removeWalletStart(storage, key, saved)) return 'pending';
+    if (storage.getItem(key) !== saved || (known && storage.getItem(known.key) !== known.record)) return 'pending';
+    if (known) storage.removeItem(known.key);
+    if (matchingStart && saved !== null) removeWalletStart(storage, key, saved);
+    else notifyWalletStart();
     return receipt.status === 1 ? 'confirmed' : 'reverted';
   });
 };
@@ -170,7 +204,7 @@ export const submitChatMessageToWallet = async (
       if (knownHashes.length) throw new Error(CHAT_SEND_HELD_FOR_SUBMITTED_REASON);
       const prior = storage.getItem(key);
       if (prior !== null && (!await resolveWalletStart(reader, attempt, prior).catch(() => false) ||
-          storage.getItem(key) !== prior)) throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
+          storage.getItem(key) !== prior)) throw new ChatWalletResponseUnknownError();
       storage.setItem(key, saved);
       notifyWalletStart();
     }
@@ -184,11 +218,11 @@ export const submitChatMessageToWallet = async (
         removeWalletStart(storage, key, saved);
         throw error;
       }
-      throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
+      throw new ChatWalletResponseUnknownError();
     }
     const hash = typeof response === 'string' ? response.toLowerCase() : '';
     if (!TRANSACTION_HASH_PATTERN.test(hash) || BigInt(hash) === 0n) {
-      throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
+      throw new ChatWalletResponseUnknownError();
     }
     let lookup: ReturnType<typeof reader.getTransaction> | undefined;
     const readTransaction = () => lookup ??= reader.getTransaction(hash);
@@ -202,7 +236,7 @@ export const submitChatMessageToWallet = async (
       if (!receipt) throw new ChatTransactionUnconfirmedError(CHAT_MESSAGE_SUBMITTED_NOTICE, hash);
       return receipt;
     };
-    const clearPending = storage ? rememberPendingChatMessage(attempt.scope, { txHash: hash, lookupNonce }) : undefined;
+    const clearPending = storage ? rememberPendingChatMessage(attempt.scope, { txHash: hash, lookupNonce, callHash }) : undefined;
     if (storage) removeWalletStart(storage, key, saved);
     return { hash, lookupNonce, wait, clearPending };
   };
@@ -284,6 +318,15 @@ const same = (left: string | null, right: string): boolean => left?.toLowerCase(
 const validNonce = (nonce: unknown): nonce is number =>
   typeof nonce === 'number' && Number.isSafeInteger(nonce) && nonce >= 0;
 
+const parsePendingBinding = (saved: string | null) => {
+  if (saved === null) return null;
+  const match = /^(0|[1-9][0-9]*)?(?::(0x[0-9a-f]{64}))?$/u.exec(saved);
+  if (!match) return null;
+  const nonce = match[1] === undefined ? undefined : Number(match[1]);
+  if (nonce !== undefined && !validNonce(nonce)) return null;
+  return { nonce, callHash: match[2] };
+};
+
 const nonceOf = (
   observed: ChatMessageTransaction | null | undefined, scope: PendingMessageScope, hash: string
 ): number | undefined =>
@@ -326,32 +369,38 @@ export const requireNoPendingChatMessage = async (
     const saved = storage.getItem(key);
     if (saved === null) continue;
     const hash = key.slice(prefix.length);
-    const nonce = saved === '' ? undefined : Number(saved);
-    if (!TRANSACTION_HASH_PATTERN.test(hash) || (saved !== '' && (!/^(0|[1-9][0-9]*)$/u.test(saved) || !validNonce(nonce))) ||
-        !await terminal({ hash, nonce }).catch(() => false)) {
+    const binding = parsePendingBinding(saved);
+    if (!TRANSACTION_HASH_PATTERN.test(hash) || !binding ||
+        !await terminal({ hash, nonce: binding.nonce }).catch(() => false)) {
       throw new Error(CHAT_SEND_HELD_FOR_SUBMITTED_REASON);
     }
-    if (storage.getItem(key) === saved) storage.removeItem(key);
+    if (storage.getItem(key) === saved) {
+      storage.removeItem(key);
+      notifyWalletStart();
+    }
   }
 };
 
 export const rememberPendingChatMessage = (
   scope: PendingMessageScope,
-  transaction: { txHash: string; nonce?: number; lookupNonce?: ChatMessageNonceLookup }
+  transaction: { txHash: string; nonce?: number; lookupNonce?: ChatMessageNonceLookup; callHash?: string }
 ): (() => void) => {
   if (typeof window === 'undefined') return () => {};
   const hash = transaction.txHash.toLowerCase();
   if (!TRANSACTION_HASH_PATTERN.test(hash)) return () => {};
   const key = pendingPrefix(scope) + hash;
-  let value = validNonce(transaction.nonce) ? String(transaction.nonce) : '';
+  const suffix = transaction.callHash ? ':' + transaction.callHash : '';
+  let value = (validNonce(transaction.nonce) ? String(transaction.nonce) : '') + suffix;
   try {
     const storage = window.localStorage;
     storage.setItem(key, value);
-    if (value === '' && transaction.lookupNonce) {
+    if (!validNonce(transaction.nonce) && transaction.lookupNonce) {
       void transaction.lookupNonce(scope).then(nonce => {
         if (!validNonce(nonce) || storage.getItem(key) !== value) return;
-        storage.setItem(key, String(nonce));
-        value = String(nonce);
+        const updated = String(nonce) + suffix;
+        storage.setItem(key, updated);
+        value = updated;
+        notifyWalletStart();
       }).catch(() => { /* Keep the saved hash when the nonce is unavailable. */ });
     }
     return () => {

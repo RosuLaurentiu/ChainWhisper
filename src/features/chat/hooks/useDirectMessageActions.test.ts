@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
 import type { DirectChatV2WriteCoordinator } from '../../../lib/directChatV2WriteCoordinator';
-import { ChatTransactionUnconfirmedError } from '../../../lib/chatSubmittedTransaction';
+import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError } from '../../../lib/chatSubmittedTransaction';
 
 const mocks = vi.hoisted(() => ({
   sendChatImageAttachment: vi.fn()
@@ -196,6 +196,18 @@ describe('useDirectMessageActions Direct Chat V2 routing', () => {
       'Direct Chat V2 is unavailable or still initializing. No legacy message was sent.'
     );
     expect(state.getMemoSigner).not.toHaveBeenCalled();
+  });
+
+  it('reports an unresolved image send to the attachment handler', async () => {
+    const error = new ChatWalletResponseUnknownError();
+    const send = vi.fn(async () => { throw error; });
+    const state = createArgs(coordinator(send));
+    mocks.sendChatImageAttachment.mockImplementationOnce(async (options: {
+      sendImageTag: (tag: string) => Promise<string | undefined>;
+    }) => { await expect(options.sendImageTag(IMAGE_TAG)).rejects.toBe(error); });
+
+    await useDirectMessageActions(state.args).sendDirectImageMessage(new File(['encrypted'], 'cipher.bin'));
+    expect(send).toHaveBeenCalledOnce();
   });
 
   it('routes encrypted images through a wallet-scoped session and keeps native tips in one V2 transaction', async () => {

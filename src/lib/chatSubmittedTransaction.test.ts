@@ -121,7 +121,9 @@ it('holds a hashless wallet request across retries until the exact sender sequen
     submitChatMessageToWallet({ sendUncheckedTransaction }, request, reader, false, { ...intent, senderSequence });
   const expectedHold = 'The wallet did not return a transaction hash for your previous message.';
   try {
-    await expect(send()).rejects.toThrow(expectedHold);
+    await expect(send()).rejects.toMatchObject({
+      name: 'ChatWalletResponseUnknownError', message: expect.stringContaining(expectedHold)
+    });
     expect([...rows.values()][0]).toMatch(/^\["3","4","0x[0-9a-f]{64}"\]$/);
     await expect(send()).rejects.toThrow(expectedHold);
     expect(sendUncheckedTransaction).toHaveBeenCalledTimes(1);
@@ -215,6 +217,58 @@ it('holds a hashless wallet request across retries until the exact sender sequen
     const next = await sendWithNewEpoch(async () => 4n);
     expect(next.hash).toBe(hash);
     next.clearPending?.();
+    expect(rows.size).toBe(0);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+
+it('recovers a mature replacement by its exact saved Chat intent when the original nonce was never observed', async () => {
+  const rows = new Map<string, string>();
+  vi.stubGlobal('window', {
+    localStorage: {
+      get length() { return rows.size; }, key: (index: number) => Array.from(rows.keys())[index] ?? null,
+      getItem: (key: string) => rows.get(key) ?? null,
+      setItem: (key: string, value: string) => rows.set(key, value), removeItem: (key: string) => rows.delete(key)
+    },
+    navigator: { locks: { request: async (_key: string, _options: object,
+      run: (lock: object | null) => Promise<unknown>) => run({}) } }
+  });
+  try {
+    const request = { to: scope.contractAddress, data: '0x12345678', value: 3n };
+    const replacement = `0x${'55'.repeat(32)}`;
+    const reader = {
+      getBlockNumber: async () => 15, getBlock: async () => ({ hash: blockHash, transactions: [replacement] }),
+      getTransaction: async () => null, waitForTransaction: async () => null
+    };
+    const signer = { sendUncheckedTransaction: vi.fn(async () => hash) };
+    await submitChatMessageToWallet(signer, request, reader, false, {
+      scope, epoch: 3n, senderSequence: 4n, readNextSequenceAt: async () => 4n
+    });
+    expect(readChatWalletStartStatus(scope)).toBe('checkable');
+    const tx = { ...request, hash: replacement, chainId: scope.chainId, from: scope.ownerAddress,
+      nonce: 42, blockNumber: 10, blockHash };
+    const receipt = { hash: replacement, from: tx.from, to: tx.to, blockNumber: tx.blockNumber, blockHash, status: 1 };
+    const proof = { ...reader, getTransaction: async () => tx, getTransactionReceipt: async () => receipt };
+    await expect(checkChatWalletStartReceipt(scope, replacement, {
+      ...proof, getTransaction: async () => ({ ...tx, data: '0x12345679' })
+    }, () => {})).resolves.toBe('different');
+    await expect(checkChatWalletStartReceipt(scope, replacement, {
+      ...proof, getTransactionReceipt: async () => ({ ...receipt, status: 0 })
+    }, () => {})).resolves.toBe('pending');
+    await expect(checkChatWalletStartReceipt(scope, replacement, {
+      ...proof, getBlockNumber: async () => 14
+    }, () => {})).resolves.toBe('pending');
+    expect(rows.size).toBe(1);
+    expect([...rows.values()].join('')).not.toContain(request.data);
+    await expect(checkChatWalletStartReceipt(scope, replacement, proof, () => {})).resolves.toBe('confirmed');
+    expect(rows.size).toBe(0);
+    expect(signer.sendUncheckedTransaction).toHaveBeenCalledOnce();
+
+    rememberPendingChatMessage(scope, { txHash: replacement });
+    const otherScope = { ...scope, thread: 'group:2' };
+    await expect(checkChatWalletStartReceipt(otherScope, replacement, proof, () => {})).resolves.toBe('no-record');
+    expect(readChatWalletStartStatus(scope)).toBe('checkable');
+    await expect(checkChatWalletStartReceipt(scope, replacement, proof, () => {})).resolves.toBe('confirmed');
     expect(rows.size).toBe(0);
   } finally { vi.unstubAllGlobals(); }
 });

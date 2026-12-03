@@ -1,3 +1,4 @@
+import { ChatWalletResponseUnknownError } from './chatSubmittedTransaction';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendChatImageAttachment } from './chatImageAttachment';
 import {
@@ -125,6 +126,19 @@ describe('sendChatImageAttachment', () => {
     expect(options.sendImageTag).not.toHaveBeenCalled();
     expect(confirmChatImageUpload).not.toHaveBeenCalled();
     expect(options.setError).toHaveBeenLastCalledWith('Image upload authorization was rejected.');
+  });
+
+  it('shows a hashless image send as unresolved and offers no retry', async () => {
+    const error = new ChatWalletResponseUnknownError();
+    const options = makeOptions({ sendImageTag: vi.fn(async () => { throw error; }) });
+
+    await sendChatImageAttachment(options);
+
+    expect(options.setError).toHaveBeenLastCalledWith(error.message);
+    const status = vi.mocked(options.showImageAttachmentStatus).mock.lastCall?.[0];
+    expect(status).toMatchObject({ title: 'Image send is unresolved', tone: 'pending' });
+    expect(status).not.toHaveProperty('retryFile');
+    expect(confirmChatImageUpload).not.toHaveBeenCalled();
   });
 
   it('does not offer retry when only retention confirmation fails', async () => {

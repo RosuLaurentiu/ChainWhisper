@@ -42,7 +42,7 @@ import {
   type DirectChatV2SessionController
 } from './directChatV2Session';
 import { deriveDirectChatV2ConversationId } from './directChatV2Crypto';
-import { ChatTransactionUnconfirmedError } from './chatSubmittedTransaction';
+import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError } from './chatSubmittedTransaction';
 import {
   DIRECT_CHAT_V2_WRITE_DISABLED,
   applyDirectChatV2ReceiptUpdate,
@@ -609,6 +609,20 @@ describe('directChatV2WriteCoordinator', () => {
     expect(state.read()[BOB.toLowerCase()]).toMatchObject([
       { deliveryState: 'submitted', txHash: SUBMITTED_TX_HASH }
     ]);
+  });
+
+  it('leaves a hashless send to the saved recovery request instead of creating a failed message', async () => {
+    const state = stateLifecycle();
+    const session = await createBoundSession();
+    const error = new ChatWalletResponseUnknownError();
+    sessionChainMocks.sendMessage.mockRejectedValueOnce(error);
+    const coordinator = createDirectChatV2WriteCoordinator({
+      enabled: true, mode: 'metamask-owner', ownerAddress: ALICE, session, lifecycle: state.lifecycle
+    });
+
+    await expect(coordinator.send(write())).rejects.toBe(error);
+    expect(state.read()[BOB.toLowerCase()]).toEqual([]);
+    expect(sessionChainMocks.sendMessage).toHaveBeenCalledOnce();
   });
 
   it('still marks a pre-broadcast wallet rejection as failed without a txHash', async () => {

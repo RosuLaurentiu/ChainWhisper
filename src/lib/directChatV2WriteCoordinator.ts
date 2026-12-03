@@ -1,7 +1,7 @@
 import { getAddress } from '@coti-io/coti-ethers';
 import { historyEntryToChatMessage } from './directConversationSyncHelpers';
 import { buildDirectChatV2MessageKey } from './directChatV2Chain';
-import { getSubmittedChatTransactionHash } from './chatSubmittedTransaction';
+import { ChatWalletResponseUnknownError, getSubmittedChatTransactionHash } from './chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './directChatV2Crypto';
 import { mapDecodedDirectChatV2HistoryEvent } from './directChatV2History';
 import {
@@ -306,8 +306,9 @@ export const failDirectChatV2OptimisticMessage = (
     update.submittedTransactionHash ?? getSubmittedChatTransactionHash(update.error)
   )?.toLowerCase();
   if (
-    submittedHash &&
-    existing.some((message) => message.id !== update.optimisticId && confirmedTransactionHash(message) === submittedHash)
+    update.error instanceof ChatWalletResponseUnknownError ||
+    submittedHash && existing.some((message) =>
+      message.id !== update.optimisticId && confirmedTransactionHash(message) === submittedHash)
   ) {
     const next = existing.filter((message) => message.id !== update.optimisticId || Boolean(message.directV2));
     return next.length === existing.length ? previous : { ...previous, [contactKey]: next };
@@ -435,7 +436,8 @@ export const createDirectChatV2WriteCoordinator = (
         // A broadcast message must leave 'pending' even after the user changed the open
         // conversation; otherwise its local copy can never be matched by txHash. The
         // lifecycle owner still rejects a replaced wallet or privacy scope.
-        if (optimisticInserted && (submittedTransactionHash || !shouldContinue || shouldContinue())) {
+        if (optimisticInserted &&
+            (submittedTransactionHash || error instanceof ChatWalletResponseUnknownError || !shouldContinue || shouldContinue())) {
           await lifecycle.onFailure({
             contactKey,
             optimisticId: optimisticMessage.id,

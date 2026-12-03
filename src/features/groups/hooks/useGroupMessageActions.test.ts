@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
 import type { GroupChatV2SessionController } from '../../../lib/groupChatV2Session';
-import { ChatTransactionUnconfirmedError } from '../../../lib/chatSubmittedTransaction';
+import { ChatTransactionUnconfirmedError, ChatWalletResponseUnknownError } from '../../../lib/chatSubmittedTransaction';
 import type { ChatMessage } from '../../../lib/appShared';
 
 const mocks = vi.hoisted(() => ({ sendChatImageAttachment: vi.fn() }));
@@ -237,6 +237,31 @@ describe('useGroupMessageActions Group Chat V2 routing', () => {
     await useGroupMessageActions(state.args).sendGroupMessage();
 
     expect(applyUpdates(state.args.setMessagesByGroup, { '7': [confirmed] })['7']).toEqual([confirmed]);
+  });
+
+  it('keeps the draft and reports a hashless send through wallet recovery', async () => {
+    const state = createArgs();
+    const error = new ChatWalletResponseUnknownError();
+    state.send.mockRejectedValueOnce(error);
+
+    await expect(useGroupMessageActions(state.args).sendGroupMessage()).resolves.toBeUndefined();
+
+    expect(applyUpdates(state.args.setMessagesByGroup)['7']).toEqual([]);
+    expect(state.args.setMessageInput).not.toHaveBeenCalled();
+    expect(state.args.setError).toHaveBeenLastCalledWith(error.message);
+    expect(state.send).toHaveBeenCalledOnce();
+  });
+
+  it('reports an unresolved image send to the attachment handler', async () => {
+    const state = createArgs();
+    const error = new ChatWalletResponseUnknownError();
+    state.send.mockRejectedValueOnce(error);
+    mocks.sendChatImageAttachment.mockImplementationOnce(async (options: {
+      sendImageTag: (tag: string) => Promise<string | undefined>;
+    }) => { await expect(options.sendImageTag(IMAGE_TAG)).rejects.toBe(error); });
+
+    await useGroupMessageActions(state.args).sendGroupImageMessage(new File(['encrypted'], 'cipher.bin'));
+    expect(state.send).toHaveBeenCalledOnce();
   });
 
   it('still marks a pre-broadcast wallet rejection as failed and keeps the composer text', async () => {

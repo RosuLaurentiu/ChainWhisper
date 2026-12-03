@@ -4,6 +4,7 @@ import { sendChatImageAttachment } from '../../../lib/chatImageAttachment';
 import type { ChatImageRetention } from '../../../lib/chatImageRetention';
 import {
   CHAT_MESSAGE_SUBMITTED_NOTICE,
+  ChatWalletResponseUnknownError,
   getSubmittedChatTransactionHash
 } from '../../../lib/chatSubmittedTransaction';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
@@ -266,6 +267,15 @@ export default function useGroupMessageActions({
         setError(CHAT_MESSAGE_SUBMITTED_NOTICE);
         setWalletBalanceRefreshNonce((previous) => previous + 1);
         return submittedTransactionHash;
+      }
+      if (sendError instanceof ChatWalletResponseUnknownError) {
+        setMessagesByGroup((previous) => ({
+          ...previous,
+          [groupKey]: (previous[groupKey] ?? []).filter((message) => message.id !== localMessageId)
+        }));
+        setError(sendError.message);
+        if (allowPreparedImageTag) throw sendError;
+        return;
       }
       setError(getGroupActionErrorMessage(
         sendError,

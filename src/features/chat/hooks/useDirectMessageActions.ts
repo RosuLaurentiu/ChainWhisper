@@ -7,6 +7,7 @@ import { sendChatImageAttachment } from '../../../lib/chatImageAttachment';
 import type { ChatImageRetention } from '../../../lib/chatImageRetention';
 import {
   CHAT_MESSAGE_SUBMITTED_NOTICE,
+  ChatWalletResponseUnknownError,
   getSubmittedChatTransactionHash
 } from '../../../lib/chatSubmittedTransaction';
 import { getChatReplySourceAnchor } from '../../../lib/chatReplySourceAnchor';
@@ -249,6 +250,11 @@ export default function useDirectMessageActions({
           setError(CHAT_MESSAGE_SUBMITTED_NOTICE);
         }
         return submittedTransactionHash;
+      }
+      if (sendError instanceof ChatWalletResponseUnknownError) {
+        if (scopeCurrent()) setError(sendError.message);
+        if (allowPreparedImageTag) throw sendError;
+        return;
       }
       if (scopeCurrent()) {
         const message = getOnChainFailureMessage(

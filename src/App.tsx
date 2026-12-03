@@ -85,7 +85,7 @@ import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCust
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
 import { CHAT_IMAGE_RETENTION_RETRY_MS, createChatImageRetention } from './lib/chatImageRetention';
-import type { ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
+import { readPendingChatMessageHashes, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
 import { readDirectChatV2ContactSettingsSerially } from './lib/directChatV2ContactSettings';
@@ -3476,21 +3476,43 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         (kind === 'group' ? activeGroupIdRef.current === activeGroupId : activeContactRef.current === activeContact));
   }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, activePage, browserOwnerDataScopeKey, currentWalletKeyRef,
     directChatV2Runtime, groupChatV2Runtime, imageRetentionScope, ownerAesKey, ownerAesReady]);
-  const walletRecovery = useMemo<WalletRecovery | undefined>(() => imageRetention && {
-    scope: {
+  const walletRecovery = useMemo<WalletRecovery | undefined>(() => {
+    if (!imageRetention) return;
+    const scope = {
       ...imageRetention.scope, chainId: BigInt(imageRetention.scope.chainId),
       thread: imageRetention.scope.kind + ':' + imageRetention.scope.thread
-    },
-    check: (hash) => {
-      if (activeGroupId !== null && activeGroupIdRef.current === activeGroupId && groupChatV2Runtime?.session) {
-        return groupChatV2Runtime.session.recoverWalletStart(BigInt(activeGroupId), hash);
+    };
+    const scopeIsCurrent = () => currentImageRetentionScope.current === imageRetentionScope &&
+      (activeGroupId === null ? activeContactRef.current === activeContact : activeGroupIdRef.current === activeGroupId);
+    return {
+      scope,
+      check: async (hash) => {
+        if (!scopeIsCurrent()) return 'pending';
+        const before = readPendingChatMessageHashes(scope);
+        const result = activeGroupId !== null
+          ? await groupChatV2Runtime?.session?.recoverWalletStart(BigInt(activeGroupId), hash) ?? 'pending'
+          : activeContact ? await directChatV2Runtime?.session?.recoverWalletStart(activeContact, hash) ?? 'pending' : 'pending';
+        if (!scopeIsCurrent() || (result !== 'confirmed' && result !== 'reverted') || !before?.length) return result;
+        const after = readPendingChatMessageHashes(scope);
+        if (!after) return result;
+        const cleared = new Set(before.filter(previousHash => !after.includes(previousHash)));
+        if (!cleared.size) return result;
+        const keep = (message: ChatMessage) => message.deliveryState !== 'submitted' || !cleared.has(message.txHash?.toLowerCase() ?? '');
+        if (activeGroupId !== null) {
+          const groupKey = String(activeGroupId);
+          setMessagesByGroup(previous => scopeIsCurrent()
+            ? { ...previous, [groupKey]: (previous[groupKey] ?? []).filter(keep) } : previous);
+        } else if (activeContact) {
+          const contactKey = activeContact.toLowerCase();
+          const previous = messagesByContactRef.current;
+          messagesByContactRef.current = { ...previous, [contactKey]: (previous[contactKey] ?? []).filter(keep) };
+          setMessagesByContact(previous => scopeIsCurrent() ? messagesByContactRef.current : previous);
+        }
+        return result;
       }
-      if (activeGroupId === null && activeContact && activeContactRef.current === activeContact && directChatV2Runtime?.session) {
-        return directChatV2Runtime.session.recoverWalletStart(activeContact, hash);
-      }
-      return Promise.resolve('pending');
-    }
-  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, directChatV2Runtime, groupChatV2Runtime, imageRetention]);
+    };
+  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, directChatV2Runtime, groupChatV2Runtime,
+    imageRetention, imageRetentionScope]);
   const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
   useEffect(() => {
     if (!imageRetention) return;
