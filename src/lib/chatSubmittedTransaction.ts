@@ -22,25 +22,85 @@ export class ChatTransactionUnconfirmedError extends Error {
 
 const TRANSACTION_HASH_PATTERN = /^0x[0-9a-f]{64}$/u;
 
+type ChatWalletReader = Pick<AbstractProvider, 'getBlockNumber' | 'getTransaction' | 'waitForTransaction'> & {
+  getBlock(number: number): Promise<{ hash: string | null } | null>;
+};
+
+const walletRejected = (error: unknown) => {
+  const cause = error as { code?: unknown; info?: { error?: { code?: unknown } } } | null;
+  return cause?.code === 4001 || cause?.code === 'ACTION_REJECTED' && cause.info?.error?.code === 4001;
+};
+
+const CHAT_WALLET_RESPONSE_UNKNOWN =
+  'The wallet did not return a transaction hash for your previous message. Check wallet activity and wait for Chat history before sending again.';
+
+export type ChatWalletAttempt = Readonly<{
+  scope: PendingMessageScope;
+  epoch: bigint;
+  senderSequence: bigint;
+  readNextSequenceAt: (epoch: bigint, blockTag: number) => Promise<bigint>;
+}>;
+
+const walletStartSuffix = 'wallet-start';
+const readWalletStart = (saved: string) => {
+  const match = /^\["([1-9]\d{0,19})","([1-9]\d{0,19})"\]$/u.exec(saved);
+  return match ? { epoch: BigInt(match[1]), senderSequence: BigInt(match[2]) } : null;
+};
+
+const resolveWalletStart = async (reader: ChatWalletReader, attempt: ChatWalletAttempt, saved: string) => {
+  const prior = readWalletStart(saved);
+  if (!prior || attempt.epoch < prior.epoch ||
+      attempt.epoch === prior.epoch && attempt.senderSequence <= prior.senderSequence) return false;
+  const finalized = await reader.getBlockNumber() - 5;
+  if (!validNonce(finalized)) return false;
+  const before = await reader.getBlock(finalized);
+  if (!before?.hash) return false;
+  const sequence = await attempt.readNextSequenceAt(prior.epoch, finalized);
+  const after = await reader.getBlock(finalized);
+  // A finalized message consumed this owner's exact sequence in this epoch.
+  return sequence > prior.senderSequence && after?.hash === before.hash;
+};
+
 export const submitChatMessageToWallet = async (
   signer: Pick<JsonRpcSigner, 'sendUncheckedTransaction'>,
   request: TransactionRequest,
-  reader: Pick<AbstractProvider, 'getBlockNumber' | 'getTransaction' | 'waitForTransaction'>,
-  useNativeWait: boolean
+  reader: ChatWalletReader,
+  useNativeWait: boolean,
+  attempt: ChatWalletAttempt
 ) => {
   const before = useNativeWait ? await reader.getBlockNumber() : undefined;
-  // The SDK's sendTransaction polls for the full transaction before returning its hash.
-  const response: unknown = await signer.sendUncheckedTransaction(request);
-  const hash = typeof response === 'string' ? response.toLowerCase() : '';
-  if (!TRANSACTION_HASH_PATTERN.test(hash) || BigInt(hash) === 0n) {
-    throw new Error('The wallet returned an invalid message transaction hash. Check wallet activity before sending again.');
-  }
-  let lookup: ReturnType<typeof reader.getTransaction> | undefined;
-  const readTransaction = () => lookup ??= reader.getTransaction(hash);
-  return {
-    hash,
-    lookupNonce: async (scope: PendingMessageScope) => nonceOf(await readTransaction(), scope, hash),
-    wait: async () => {
+  const prefix = pendingPrefix(attempt.scope);
+  const key = prefix + walletStartSuffix;
+  const saved = JSON.stringify([attempt.epoch.toString(), attempt.senderSequence.toString()]);
+  const submit = async (storage?: Storage) => {
+    if (storage) {
+      const knownHashes = pendingKeys(storage, prefix);
+      if (knownHashes.length) throw new Error(CHAT_SEND_HELD_FOR_SUBMITTED_REASON);
+      const prior = storage.getItem(key);
+      if (prior !== null && (!await resolveWalletStart(reader, attempt, prior).catch(() => false) ||
+          storage.getItem(key) !== prior)) throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
+      storage.setItem(key, saved);
+    }
+    let response: unknown;
+    try {
+      // The SDK's sendTransaction polls for the full transaction before returning its hash.
+      response = await signer.sendUncheckedTransaction(request);
+    } catch (error) {
+      if (!storage) throw error;
+      if (walletRejected(error)) {
+        if (storage.getItem(key) === saved) storage.removeItem(key);
+        throw error;
+      }
+      throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
+    }
+    const hash = typeof response === 'string' ? response.toLowerCase() : '';
+    if (!TRANSACTION_HASH_PATTERN.test(hash) || BigInt(hash) === 0n) {
+      throw new Error(CHAT_WALLET_RESPONSE_UNKNOWN);
+    }
+    let lookup: ReturnType<typeof reader.getTransaction> | undefined;
+    const readTransaction = () => lookup ??= reader.getTransaction(hash);
+    const lookupNonce = async (scope: PendingMessageScope) => nonceOf(await readTransaction(), scope, hash);
+    const wait = async () => {
       if (before === undefined) throw new ChatTransactionUnconfirmedError(CHAT_MESSAGE_SUBMITTED_NOTICE, hash);
       const observed = await readTransaction();
       const receipt = observed
@@ -48,8 +108,18 @@ export const submitChatMessageToWallet = async (
         : await reader.waitForTransaction(hash, 1, 180_000);
       if (!receipt) throw new ChatTransactionUnconfirmedError(CHAT_MESSAGE_SUBMITTED_NOTICE, hash);
       return receipt;
-    }
+    };
+    const clearPending = storage ? rememberPendingChatMessage(attempt.scope, { txHash: hash, lookupNonce }) : undefined;
+    if (storage?.getItem(key) === saved) storage.removeItem(key);
+    return { hash, lookupNonce, wait, clearPending };
   };
+  if (typeof window === 'undefined') return submit();
+  const locks = window.navigator.locks;
+  if (!locks) throw new Error('This browser cannot safely track a wallet request for Chat.');
+  return locks.request(key, { ifAvailable: true }, lock => {
+    if (!lock) throw new Error('A wallet request for this conversation is open in another tab.');
+    return submit(window.localStorage);
+  });
 };
 
 /** Returns the broadcast hash when the error proves only that confirmation is unknown. */
@@ -113,6 +183,10 @@ const pendingPrefix = (scope: PendingMessageScope) =>
   `chainwhisper:chat-message-pending:v1:${scope.chainId}:${scope.contractAddress.toLowerCase()}:` +
   `${scope.ownerAddress.toLowerCase()}:${scope.thread.toLowerCase()}:`;
 
+const pendingKeys = (storage: Storage, prefix: string): string[] =>
+  Array.from({ length: storage.length }, (_, index) => storage.key(index))
+    .filter((key): key is string => key !== null && key.startsWith(prefix) && key !== prefix + walletStartSuffix);
+
 const same = (left: string | null, right: string): boolean => left?.toLowerCase() === right.toLowerCase();
 const validNonce = (nonce: unknown): nonce is number =>
   typeof nonce === 'number' && Number.isSafeInteger(nonce) && nonce >= 0;
@@ -155,9 +229,7 @@ export const requireNoPendingChatMessage = async (
   if (typeof window === 'undefined') return;
   const storage = window.localStorage;
   const prefix = pendingPrefix(scope);
-  const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index))
-    .filter((key): key is string => key !== null && key.startsWith(prefix));
-  for (const key of keys) {
+  for (const key of pendingKeys(storage, prefix)) {
     const saved = storage.getItem(key);
     if (saved === null) continue;
     const hash = key.slice(prefix.length);

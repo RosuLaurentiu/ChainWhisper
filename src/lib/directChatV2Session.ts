@@ -1068,7 +1068,7 @@ export const createDirectChatV2Session = ({
         const submitted = await sendDirectChatV2Message({
           capability, deployment, peer, key, plaintext, retireNonceAttempt, tip: input.tip
         });
-        return { submitted, clearPending: rememberPendingChatMessage(messageScope, submitted.transaction) };
+        return { submitted, clearPending: submitted.transaction.clearPending ?? rememberPendingChatMessage(messageScope, submitted.transaction) };
       });
       const confirmation = await requireSuccessfulReceipt(
         submitted.transaction,

@@ -139,6 +139,7 @@ const makeSigner = ({
   provider: browserProvider,
   getAddress: vi.fn(async () => ownerAddress),
   sendUncheckedTransaction: vi.fn(),
+  estimateGas: vi.fn(async () => 100_000n),
   getUserOnboardInfo: vi.fn(() => aesKey ? { aesKey } : undefined),
   encryptValue: vi.fn(async () => encryptedValue ?? {
     ciphertext: { value: [101n] },
@@ -1600,7 +1601,8 @@ describe('directChatV2Chain', () => {
     });
 
     expect(signer.encryptValue).not.toHaveBeenCalled();
-    expect(signer.sendUncheckedTransaction).toHaveBeenCalledExactlyOnceWith(request);
+    expect(signer.estimateGas).toHaveBeenCalledExactlyOnceWith(request);
+    expect(signer.sendUncheckedTransaction).toHaveBeenCalledExactlyOnceWith({ ...request, gasLimit: 100_000n });
     expect(populateTransaction).toHaveBeenCalledWith(
       CONVERSATION_ID,
       3n,

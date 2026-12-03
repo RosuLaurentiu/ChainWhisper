@@ -15,7 +15,7 @@ import {
 import type { GroupChatV2DeploymentManifest } from './groupChatV2Deployment';
 import {
   ChatTransactionUnconfirmedError, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
-  type ChatMessageNonceLookup, type PendingMessage, type PendingMessageScope
+  type ChatMessageNonceLookup, type ChatWalletAttempt, type PendingMessage, type PendingMessageScope
 } from './chatSubmittedTransaction';
 import {
   decryptGroupChatV2Metadata,
@@ -281,6 +281,7 @@ export type GroupChatV2Transaction = Readonly<{
   txHash: string;
   nonce?: number;
   lookupNonce?: ChatMessageNonceLookup;
+  clearPending?: () => void;
   wait: () => Promise<unknown>;
 }>;
 
@@ -460,7 +461,7 @@ const transaction = (
   capability: GroupChatV2MetaMaskCapability,
   { browserProvider, readProvider } = bindingOf(capability)
 ): GroupChatV2Transaction => {
-  const candidate = value as { hash?: unknown; nonce?: number; lookupNonce?: ChatMessageNonceLookup; wait?: () => Promise<unknown> };
+  const candidate = value as { hash?: unknown; nonce?: number; lookupNonce?: ChatMessageNonceLookup; clearPending?: () => void; wait?: () => Promise<unknown> };
   if (typeof candidate?.hash !== 'string' || !/^0x[0-9a-fA-F]{64}$/u.test(candidate.hash) ||
       typeof candidate.wait !== 'function') {
     throw new Error('COTI did not return a waitable Group Chat V2 transaction.');
@@ -471,6 +472,7 @@ const transaction = (
     txHash: transactionHash,
     ...(Number.isSafeInteger(candidate.nonce) ? { nonce: candidate.nonce } : {}),
     ...(candidate.lookupNonce ? { lookupNonce: candidate.lookupNonce } : {}),
+    ...(candidate.clearPending ? { clearPending: candidate.clearPending } : {}),
     wait: readProvider === browserProvider
       ? wrapNativeChatTransactionWait(nativeWait, transactionHash, GROUP_CHAT_V2_UNCONFIRMED_MESSAGE)
       : async () => {
@@ -879,7 +881,8 @@ const submitGroupWrite = async (
   capability: GroupChatV2MetaMaskCapability,
   method: string,
   args: readonly unknown[],
-  overrides?: Readonly<{ value: bigint }>
+  overrides?: Readonly<{ value: bigint }>,
+  chatWalletAttempt?: ChatWalletAttempt
 ): Promise<unknown> => {
   const binding = bindingOf(capability);
   const write = (await groupWriteContract(deployment, capability)).getFunction(method);
@@ -893,10 +896,10 @@ const submitGroupWrite = async (
   }
   await assertBindingCurrent(binding);
   const requestOverrides = { ...overrides, gasLimit };
-  if (method === 'sendMessage') {
+  if (chatWalletAttempt) {
     const request = await write.populateTransaction(...args, requestOverrides);
     const { signer, browserProvider, readProvider } = binding;
-    return submitChatMessageToWallet(signer, request, readProvider, readProvider === browserProvider);
+    return submitChatMessageToWallet(signer, request, readProvider, readProvider === browserProvider, chatWalletAttempt);
   }
   return write(...args, requestOverrides);
 };
@@ -1727,7 +1730,18 @@ export const sendGroupChatV2Message = async ({
     encrypted.nonce,
     encrypted.ciphertext,
     feeTaken
-  ], { value: feeTaken });
+  ], { value: feeTaken }, {
+    scope: {
+      chainId: group.chainId, contractAddress: group.contractAddress,
+      ownerAddress: binding.ownerAddress, thread: `group:${group.groupId}`
+    },
+    epoch: group.currentEpoch,
+    senderSequence,
+    readNextSequenceAt: async (epoch, blockTag) => uint(
+      await readContract.nextSenderSequence(group.groupId, epoch, binding.ownerAddress, { blockTag }),
+      'Saved group sender sequence', UINT64_MAX, false
+    )
+  });
   return Object.freeze({ encrypted, context, transaction: transaction(submitted, capability, binding) });
 };
 

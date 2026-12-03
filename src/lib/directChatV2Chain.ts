@@ -151,6 +151,7 @@ export type DirectChatV2Transaction = {
   txHash: string;
   nonce?: number;
   lookupNonce?: ChatMessageNonceLookup;
+  clearPending?: () => void;
   wait: () => Promise<unknown>;
 };
 
@@ -667,7 +668,7 @@ const toTransaction = (
   capability: DirectChatV2MetaMaskCapability,
   { browserProvider, readProvider } = resolveDirectChatV2ReadCapability(capability)
 ): DirectChatV2Transaction => {
-  const transaction = value as { hash?: unknown; nonce?: number; lookupNonce?: ChatMessageNonceLookup; wait?: () => Promise<unknown> };
+  const transaction = value as { hash?: unknown; nonce?: number; lookupNonce?: ChatMessageNonceLookup; clearPending?: () => void; wait?: () => Promise<unknown> };
   if (typeof transaction.hash !== 'string' || typeof transaction.wait !== 'function') {
     throw new Error('COTI did not return a waitable chat transaction.');
   }
@@ -677,6 +678,7 @@ const toTransaction = (
     txHash: transactionHash,
     ...(Number.isSafeInteger(transaction.nonce) ? { nonce: transaction.nonce } : {}),
     ...(transaction.lookupNonce ? { lookupNonce: transaction.lookupNonce } : {}),
+    ...(transaction.clearPending ? { clearPending: transaction.clearPending } : {}),
     wait: readProvider === browserProvider
       ? wrapNativeChatTransactionWait(nativeWait, transactionHash, DIRECT_CHAT_V2_UNCONFIRMED_MESSAGE)
       : async () => {
@@ -1670,7 +1672,19 @@ export const sendDirectChatV2Message = async ({
   );
   const binding = resolveDirectChatV2SnapshotCapability(capability);
   const { signer, browserProvider, readProvider } = binding;
-  const submitted = await submitChatMessageToWallet(signer, request, readProvider, readProvider === browserProvider);
+  const gasLimit = await signer.estimateGas(request);
+  const submitted = await submitChatMessageToWallet(signer, { ...request, gasLimit }, readProvider, readProvider === browserProvider, {
+    scope: {
+      chainId: conversation.chainId, contractAddress: conversation.contractAddress,
+      ownerAddress: sender, thread: `direct:${conversation.conversationId}`
+    },
+    epoch: conversation.currentEpoch,
+    senderSequence,
+    readNextSequenceAt: async (epoch, blockTag) => normalizeUint64(
+      await readContract.nextSenderSequence(conversation.conversationId, epoch, sender, { blockTag }),
+      'Saved sender sequence'
+    )
+  });
   return {
     encrypted,
     context,

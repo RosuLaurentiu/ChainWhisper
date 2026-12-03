@@ -777,7 +777,7 @@ export const createGroupChatV2Session = ({
         plaintext: encoded,
         retireNonceAttempt
       });
-      const clearPending = rememberPendingChatMessage(messageScope, submitted.transaction);
+      const clearPending = submitted.transaction.clearPending ?? rememberPendingChatMessage(messageScope, submitted.transaction);
       const confirmed = await successfulReceipt({
         transaction: submitted.transaction,
         operation: 'Group message',
