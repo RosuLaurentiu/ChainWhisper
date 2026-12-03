@@ -101,7 +101,7 @@ it.each(['verified', 'receipt-only', 'missing', 'forged', 'changed-call', 'histo
     data: fault === 'changed-call' ? '0x' : data};
   if (fault !== 'forged') brands.set(result, signer);
   const verify = vi.fn(async () => {
-    if (fault === 'historical-mismatch') throw new CurrentPoolProofMismatch('Balance does not match the credit.');
+    if (fault === 'historical-mismatch') throw new CurrentPoolProofMismatch('Pool recovery wallet accounting differs from the confirmed payout.');
     return result;
   });
   const check = () => adapter.recoverPendingPoolPositionAttempt(undefined, undefined, fault === 'missing' ? undefined : verify as never);
@@ -110,9 +110,11 @@ it.each(['verified', 'receipt-only', 'missing', 'forged', 'changed-call', 'histo
     expect(verify).toHaveBeenCalledWith({positionId: 8n, expectedContext: context, tokenIndex: 1}, txHash);
     expect(f.storage.get(key)).toBe(fault === 'receipt-only' ? record : undefined);
   } else if (fault === 'historical-mismatch') {
-    await expect(check()).rejects.toThrow('Balance does not match the credit.');
-    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({txHash, verificationBlocked: true});
-    await expect(check()).resolves.toMatchObject({status: 'manual-reconciliation-required', verificationBlocked: true});
+    await expect(check()).rejects.toThrow('Pool recovery wallet accounting differs from the confirmed payout.');
+    expect(JSON.parse(f.storage.get(key)!)).toEqual({...JSON.parse(record), verificationBlocked: true, verificationFailure: 'claim-wallet-accounting'});
+    await expect(f.make(signer).recoverPendingPoolPositionAttempt()).resolves.toMatchObject({
+      status: 'manual-reconciliation-required', verificationBlocked: true, verificationFailure: 'claim-wallet-accounting'
+    });
     expect(verify).toHaveBeenCalledOnce();
   } else {
     if (fault === 'missing') await expect(check()).resolves.toMatchObject({status: 'awaiting-private-verification', transactionHash: txHash});
@@ -178,7 +180,7 @@ it.each([['claim-token0', false], ['close-to-escrow', false], ['claim-token0', t
   }
 });
 
-it.each(['confirmed', 'receipt-only', 'archive-unavailable', 'private-mismatch', 'no-verifier', 'wrong-result', 'noncanonical-input'] as const)('checks a saved CW-233 close without another send: %s', async fault => {
+it.each(['confirmed', 'receipt-only', 'archive-unavailable', 'private-mismatch', 'rpc-unavailable', 'no-verifier', 'wrong-result', 'noncanonical-input'] as const)('checks a saved CW-233 close without another send: %s', async fault => {
   const f = fixture();
   const candidate = {...c, graph: deployment.CW233_BUILD_2_GRAPH};
   vi.spyOn(deployment, 'resolveCurrentCheapDexCandidate').mockReturnValue(candidate);
@@ -200,9 +202,10 @@ it.each(['confirmed', 'receipt-only', 'archive-unavailable', 'private-mismatch',
     if (name !== archive) f.storage.set(name, value);
   });
   const verify = vi.fn(async () => {
-    if (fault === 'private-mismatch') throw new CurrentPoolProofMismatch('Private close accounting changed.');
+    if (fault === 'private-mismatch') throw new CurrentPoolProofMismatch('Pool close-to-escrow moved the selected wallet balance or allowance.');
     return result;
   });
+  if (fault === 'rpc-unavailable') verify.mockRejectedValueOnce(new Error('RPC temporarily unavailable'));
   const check = () => f.make().recoverPendingPoolPositionAttempt(undefined, undefined, undefined, fault === 'no-verifier' ? undefined : verify as never);
   if (fault === 'confirmed' || fault === 'receipt-only') {
     await expect(check()).resolves.toBe(result);
@@ -211,9 +214,17 @@ it.each(['confirmed', 'receipt-only', 'archive-unavailable', 'private-mismatch',
     if (fault === 'receipt-only')
       expect(JSON.parse(f.storage.get(archive)!)).toMatchObject({original: record, positionId: '8', blockHash: hash, privateAccountingVerified: false});
   } else if (fault === 'private-mismatch') {
-    await expect(check()).rejects.toThrow('Private close accounting changed.');
-    expect(JSON.parse(f.storage.get(key)!)).toMatchObject({txHash, verificationBlocked: true});
+    await expect(check()).rejects.toThrow('Pool close-to-escrow moved the selected wallet balance or allowance.');
+    expect(JSON.parse(f.storage.get(key)!)).toEqual({...JSON.parse(record), verificationBlocked: true, verificationFailure: 'close-wallet-accounting'});
+    await expect(f.make().recoverPendingPoolPositionAttempt()).resolves.toMatchObject({
+      status: 'manual-reconciliation-required', verificationBlocked: true, verificationFailure: 'close-wallet-accounting'
+    });
     expect(f.storage.has(archive)).toBe(false);
+  } else if (fault === 'rpc-unavailable') {
+    await expect(check()).rejects.toThrow('RPC temporarily unavailable');
+    expect(f.storage.get(key)).toBe(record);
+    await expect(check()).resolves.toBe(result);
+    expect(f.storage.has(key)).toBe(false);
   } else if (fault === 'archive-unavailable') {
     await expect(check()).rejects.toThrow('Pool close receipt was not retained');
     expect(f.storage.get(key)).toBe(record);
