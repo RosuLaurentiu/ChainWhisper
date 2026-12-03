@@ -4,6 +4,7 @@ import {
   sanitizeOutgoingMessagePlainText
 } from '../../../lib/appHelpers';
 import { sendChatImageAttachment } from '../../../lib/chatImageAttachment';
+import type { ChatImageRetention } from '../../../lib/chatImageRetention';
 import {
   CHAT_MESSAGE_SUBMITTED_NOTICE,
   getSubmittedChatTransactionHash
@@ -34,6 +35,7 @@ type UseDirectMessageActionsArgs = {
   activeContactRef: MutableRefObject<string | null>;
   activeLinkedTradeContext: LinkedTradeContext | null;
   clearImageAttachmentStatus: () => void;
+  imageRetention?: ChatImageRetention;
   currentWalletKeyRef: MutableRefObject<string>;
   directMessageMaxLength: number;
   directChatV2WriteCoordinator: DirectChatV2WriteCoordinator | null;
@@ -64,6 +66,7 @@ export default function useDirectMessageActions({
   activeContactRef,
   activeLinkedTradeContext,
   clearImageAttachmentStatus,
+  imageRetention,
   currentWalletKeyRef,
   directMessageMaxLength,
   directChatV2WriteCoordinator,
@@ -116,6 +119,7 @@ export default function useDirectMessageActions({
         return txHash;
       },
       senderAddress: walletAddress,
+      retention: imageRetention?.scope.kind === 'direct' ? imageRetention : undefined,
       uploadAuthorization: {
         mode: 'session',
         protocol: 'direct-v2',

@@ -155,6 +155,7 @@ The chat app is a wallet-native encrypted messenger for COTI.
 - The browser app never generates, stores, funds, recovers, or silently falls back to a second application wallet.
 - Public self-owned names, private saved contact names, one unified hidden/muted contact state, replies, emoji reactions, read state, notification sound, and wallet-to-wallet tips.
 - Encrypted image attachments uploaded to Supabase Storage and cleaned up after 24 hours.
+  If confirmation is interrupted, reconnect the same wallet, unlock privacy, and open the conversation before the pending upload expires.
 - Inline OTC order offers inside private chats using the shared trade composer and escrow action logic.
 - Linked order context from OTC-to-chat navigation, compact order references in sent messages, and Open order actions from chat trade cards/links.
 - Contacts are the first chat workspace on desktop and mobile; wallet actions live in the top header wallet menu.

@@ -97,6 +97,25 @@ describe('sendChatImageAttachment', () => {
     expect(options.clearImageAttachmentStatus).toHaveBeenCalled();
   });
 
+  it('records sealed retention before wallet submission and preserves it when confirmation is interrupted', async () => {
+    const finish = vi.fn();
+    const remember = vi.fn(async () => finish);
+    const options = makeOptions({
+      retention: {
+        scope: { chainId: '7082400', contractAddress: '0x5555555555555555555555555555555555555555',
+          kind: 'direct', ownerAddress, thread: '0x' + '1'.repeat(64) },
+        remember,
+        resume: vi.fn()
+      },
+      sendImageTag: vi.fn(async () => {
+        expect(remember).toHaveBeenCalledWith(preparedUpload.blobId, confirmationToken);
+        return txHash;
+      })
+    });
+    vi.mocked(confirmChatImageUpload).mockRejectedValueOnce(new Error('Confirmation was interrupted.'));
+    await sendChatImageAttachment(options);
+    expect(finish).toHaveBeenCalledExactlyOnceWith(false);
+  });
   it('does not send or confirm when wallet authorization fails', async () => {
     vi.mocked(createEncryptedImageTagFromFile).mockRejectedValue(new Error('Image upload authorization was rejected.'));
     const options = makeOptions();

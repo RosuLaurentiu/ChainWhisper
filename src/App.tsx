@@ -84,6 +84,8 @@ import useTradeAgentChatFeeLabels from './features/trading/hooks/useTradeAgentCh
 import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCustomTokenInfoLoader';
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
+import { createChatImageRetention } from './lib/chatImageRetention';
+import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
 import { readDirectChatV2ContactSettingsSerially } from './lib/directChatV2ContactSettings';
 import type { DirectChatV2Runtime } from './lib/directChatV2Runtime';
@@ -3448,6 +3450,36 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     setHighlightedMessageId,
     walletAddress
   });
+  const imageRetentionScope = useMemo(() => ({}), [
+    activePage, activeContact, activeGroupId, directChatV2Runtime, groupChatV2Runtime,
+    browserOwnerDataScopeKey, ownerAesKey, ownerAesReady
+  ]);
+  const currentImageRetentionScope = useRef(imageRetentionScope);
+  currentImageRetentionScope.current = imageRetentionScope;
+  const imageRetention = useMemo(() => {
+    const ownerAddress = browserOwnerDataScopeKey;
+    if (activePage !== 'chat' || !ownerAesReady || !ownerAesKey || !ownerAddress) return undefined;
+    const kind = activeGroupId !== null ? 'group' : 'direct';
+    const runtime = kind === 'group' ? groupChatV2Runtime : directChatV2Runtime;
+    if (!runtime?.enabled || !runtime.session) return undefined;
+    const { chainId, contractAddress } = runtime.session.manifest;
+    const peer = activeContact?.trim() ?? '';
+    const thread = kind === 'group' ? String(activeGroupId) :
+      isWalletAddress(peer) && peer.toLowerCase() !== ownerAddress ? deriveDirectChatV2ConversationId({
+        chainId: BigInt(chainId), contractAddress, participantA: ownerAddress, participantB: peer
+      }) : '';
+    if (!thread) return undefined;
+    return createChatImageRetention({ chainId: String(chainId), contractAddress, kind, ownerAddress, thread },
+      ownerAesKey, () => currentImageRetentionScope.current === imageRetentionScope &&
+        currentWalletKeyRef.current === ownerAddress && runtime.isCurrent() &&
+        (kind === 'group' ? activeGroupIdRef.current === activeGroupId : activeContactRef.current === activeContact));
+  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, activePage, browserOwnerDataScopeKey, currentWalletKeyRef,
+    directChatV2Runtime, groupChatV2Runtime, imageRetentionScope, ownerAesKey, ownerAesReady]);
+  const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
+  useEffect(() => {
+    if (imageRetention) void imageRetention.resume(attachmentHistory).catch(() => undefined);
+  }, [attachmentHistory, imageRetention]);
+
   const activateGroup = useCallback((groupId: number) => {
     if (!Number.isSafeInteger(groupId) || groupId <= 0) return;
     activeGroupIdRef.current = groupId;
@@ -3518,6 +3550,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     activeGroupId,
     activeGroupIdRef,
     clearImageAttachmentStatus,
+    imageRetention,
     currentWalletKeyRef,
     groupChatV2Session: groupChatV2Runtime?.enabled ? groupChatV2Runtime.session : null,
     getGroupChatV2ImageSessionToken:
@@ -3616,6 +3649,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     activeContactRef,
     activeLinkedTradeContext,
     clearImageAttachmentStatus,
+    imageRetention,
     currentWalletKeyRef,
     directMessageMaxLength,
     directChatV2WriteCoordinator: directChatV2Runtime?.coordinator ?? null,

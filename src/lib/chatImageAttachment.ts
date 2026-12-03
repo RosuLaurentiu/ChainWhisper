@@ -5,6 +5,7 @@ import {
   type ChatImageConversationKind,
   type ChatImageUploadAuthorization
 } from './imagePull';
+import type { ChatImageRetention } from './chatImageRetention';
 import { buildImageAttachmentStatus, type ImageAttachmentPreviewState } from './imageAttachmentPreview';
 
 type SendChatImageAttachmentOptions = {
@@ -17,6 +18,7 @@ type SendChatImageAttachmentOptions = {
   missingTargetMessage: string;
   sendImageTag: (imageTag: string) => Promise<string | undefined>;
   senderAddress: string;
+  retention?: ChatImageRetention;
   uploadAuthorization: ChatImageUploadAuthorization;
   setError: (message: string) => void;
   setUploadingImage: (uploading: boolean) => void;
@@ -55,6 +57,7 @@ export async function sendChatImageAttachment({
   missingTargetMessage,
   sendImageTag,
   senderAddress,
+  retention,
   uploadAuthorization,
   setError,
   setUploadingImage,
@@ -87,6 +90,8 @@ export async function sendChatImageAttachment({
   activeImageUploads.set(clearImageAttachmentStatus, upload);
   const ownsUpload = () => activeImageUploads.get(clearImageAttachmentStatus) === upload;
   const canUpdateStatus = () => ownsUpload() && isTargetCurrent();
+  let finishRetention: ((confirmed: boolean) => void) | undefined;
+  let retained = false;
 
   try {
     showImageAttachmentStatus(
@@ -106,9 +111,9 @@ export async function sendChatImageAttachment({
       conversationTarget,
       uploadAuthorization
     );
-    if (!canUpdateStatus()) {
-      throw new Error(targetChangedMessage);
-    }
+    if (!canUpdateStatus()) throw new Error(targetChangedMessage);
+    finishRetention = await retention?.remember(preparedImage.blobId, preparedImage.confirmationToken);
+    if (!canUpdateStatus()) throw new Error(targetChangedMessage);
 
     showImageAttachmentStatus(
       buildImageAttachmentStatus(
@@ -179,6 +184,7 @@ export async function sendChatImageAttachment({
       );
       return;
     }
+    retained = true;
     if (canUpdateStatus()) clearImageAttachmentStatus();
   } catch (imageError) {
     const message = imageError instanceof Error ? imageError.message : failureFallbackMessage;
@@ -188,6 +194,7 @@ export async function sendChatImageAttachment({
       buildImageAttachmentStatus(file, 'error', 'Image was not sent', message, previewUrl, file)
     );
   } finally {
+    try { finishRetention?.(retained); } catch { /* The same confirmation can be checked after reload. */ }
     if (!canUpdateStatus() && previewUrl) URL.revokeObjectURL(previewUrl);
     if (ownsUpload()) {
       activeImageUploads.delete(clearImageAttachmentStatus);

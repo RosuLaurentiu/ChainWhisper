@@ -1,6 +1,7 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { getOnChainFailureMessage, sanitizeOutgoingMessagePlainText } from '../../../lib/appHelpers';
 import { sendChatImageAttachment } from '../../../lib/chatImageAttachment';
+import type { ChatImageRetention } from '../../../lib/chatImageRetention';
 import {
   CHAT_MESSAGE_SUBMITTED_NOTICE,
   getSubmittedChatTransactionHash
@@ -25,6 +26,7 @@ type UseGroupMessageActionsArgs = {
   activeGroupId: number | null;
   activeGroupIdRef: MutableRefObject<number | null>;
   clearImageAttachmentStatus: () => void;
+  imageRetention?: ChatImageRetention;
   currentWalletKeyRef: MutableRefObject<string>;
   groupChatV2Session?: GroupChatV2SessionController | null;
   getGroupChatV2ImageSessionToken?: (() => Promise<string>) | null;
@@ -49,6 +51,7 @@ export default function useGroupMessageActions({
   activeGroupId,
   activeGroupIdRef,
   clearImageAttachmentStatus,
+  imageRetention,
   currentWalletKeyRef,
   groupChatV2Session = null,
   getGroupChatV2ImageSessionToken = null,
@@ -91,6 +94,7 @@ export default function useGroupMessageActions({
         return txHash;
       },
       senderAddress: walletAddress,
+      retention: imageRetention?.scope.kind === 'group' ? imageRetention : undefined,
       uploadAuthorization: {
         mode: 'session',
         protocol: 'group-v2',
