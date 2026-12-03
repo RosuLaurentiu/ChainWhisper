@@ -5,8 +5,8 @@ import { extractUserCiphertext, parseSubmitMemoPayload } from './appShared/parse
 import type { CotiEventHintSubscriber } from './appShared/cotiEventHints';
 import { isWalletTransactionFlowActive } from './walletTransactionFlow';
 import {
-  ChatTransactionUnconfirmedError, isChatMessageTerminal, wrapNativeChatTransactionWait,
-  type PendingMessage, type PendingMessageScope
+  ChatTransactionUnconfirmedError, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
+  type ChatMessageNonceLookup, type PendingMessage, type PendingMessageScope
 } from './chatSubmittedTransaction';
 import {
   decodeDirectChatV2ContactSettings,
@@ -150,6 +150,7 @@ export type VerifiedDirectChatV2Deployment = Readonly<DirectChatV2DeploymentMani
 export type DirectChatV2Transaction = {
   txHash: string;
   nonce?: number;
+  lookupNonce?: ChatMessageNonceLookup;
   wait: () => Promise<unknown>;
 };
 
@@ -663,18 +664,19 @@ const signerAddress = async (
 
 const toTransaction = (
   value: unknown,
-  capability: DirectChatV2MetaMaskCapability
+  capability: DirectChatV2MetaMaskCapability,
+  { browserProvider, readProvider } = resolveDirectChatV2ReadCapability(capability)
 ): DirectChatV2Transaction => {
-  const transaction = value as { hash?: unknown; nonce?: number; wait?: () => Promise<unknown> };
+  const transaction = value as { hash?: unknown; nonce?: number; lookupNonce?: ChatMessageNonceLookup; wait?: () => Promise<unknown> };
   if (typeof transaction.hash !== 'string' || typeof transaction.wait !== 'function') {
     throw new Error('COTI did not return a waitable chat transaction.');
   }
   const transactionHash = transaction.hash;
   const nativeWait = transaction.wait.bind(transaction);
-  const { browserProvider, readProvider } = resolveDirectChatV2ReadCapability(capability);
   return {
     txHash: transactionHash,
     ...(Number.isSafeInteger(transaction.nonce) ? { nonce: transaction.nonce } : {}),
+    ...(transaction.lookupNonce ? { lookupNonce: transaction.lookupNonce } : {}),
     wait: readProvider === browserProvider
       ? wrapNativeChatTransactionWait(nativeWait, transactionHash, DIRECT_CHAT_V2_UNCONFIRMED_MESSAGE)
       : async () => {
@@ -1657,7 +1659,7 @@ export const sendDirectChatV2Message = async ({
     throw new Error('Chat contract authenticated-data derivation does not match the V2 client.');
   }
   const writeContract = await loadContract(conversation.contractAddress, capability);
-  const submitted = await writeContract.sendMessage(
+  const request = await writeContract.sendMessage.populateTransaction(
     conversation.conversationId,
     conversation.currentEpoch,
     senderSequence,
@@ -1666,10 +1668,13 @@ export const sendDirectChatV2Message = async ({
     feeTaken,
     { value: valueSent }
   );
+  const binding = resolveDirectChatV2SnapshotCapability(capability);
+  const { signer, browserProvider, readProvider } = binding;
+  const submitted = await submitChatMessageToWallet(signer, request, readProvider, readProvider === browserProvider);
   return {
     encrypted,
     context,
-    transaction: toTransaction(submitted, capability)
+    transaction: toTransaction(submitted, capability, binding)
   };
 };
 

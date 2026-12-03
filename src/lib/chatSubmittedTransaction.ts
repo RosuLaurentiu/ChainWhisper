@@ -1,3 +1,4 @@
+import type { AbstractProvider, JsonRpcSigner, TransactionRequest } from '@coti-io/coti-ethers';
 import type { ChatMessage } from './appShared';
 
 /**
@@ -20,6 +21,36 @@ export class ChatTransactionUnconfirmedError extends Error {
 }
 
 const TRANSACTION_HASH_PATTERN = /^0x[0-9a-f]{64}$/u;
+
+export const submitChatMessageToWallet = async (
+  signer: Pick<JsonRpcSigner, 'sendUncheckedTransaction'>,
+  request: TransactionRequest,
+  reader: Pick<AbstractProvider, 'getBlockNumber' | 'getTransaction' | 'waitForTransaction'>,
+  useNativeWait: boolean
+) => {
+  const before = useNativeWait ? await reader.getBlockNumber() : undefined;
+  // The SDK's sendTransaction polls for the full transaction before returning its hash.
+  const response: unknown = await signer.sendUncheckedTransaction(request);
+  const hash = typeof response === 'string' ? response.toLowerCase() : '';
+  if (!TRANSACTION_HASH_PATTERN.test(hash) || BigInt(hash) === 0n) {
+    throw new Error('The wallet returned an invalid message transaction hash. Check wallet activity before sending again.');
+  }
+  let lookup: ReturnType<typeof reader.getTransaction> | undefined;
+  const readTransaction = () => lookup ??= reader.getTransaction(hash);
+  return {
+    hash,
+    lookupNonce: async (scope: PendingMessageScope) => nonceOf(await readTransaction(), scope, hash),
+    wait: async () => {
+      if (before === undefined) throw new ChatTransactionUnconfirmedError(CHAT_MESSAGE_SUBMITTED_NOTICE, hash);
+      const observed = await readTransaction();
+      const receipt = observed
+        ? await observed.replaceableTransaction(before).wait(1, 180_000)
+        : await reader.waitForTransaction(hash, 1, 180_000);
+      if (!receipt) throw new ChatTransactionUnconfirmedError(CHAT_MESSAGE_SUBMITTED_NOTICE, hash);
+      return receipt;
+    }
+  };
+};
 
 /** Returns the broadcast hash when the error proves only that confirmation is unknown. */
 export const getSubmittedChatTransactionHash = (error: unknown): string | null => {
@@ -61,10 +92,13 @@ export type PendingMessageScope = Readonly<{
 }>;
 
 export type PendingMessage = Readonly<{ hash: string; nonce?: number }>;
+export type ChatMessageNonceLookup = (scope: PendingMessageScope) => Promise<number | undefined>;
+type ChatMessageTransaction = { hash: string; from: string; to: string | null; nonce: number };
 type ChatReceiptReader = {
   getBlockNumber(): Promise<number>;
   getBlock(number: number): Promise<{ hash: string | null } | null>;
   getTransactionCount(owner: string, number: number): Promise<number>;
+  getTransaction?(hash: string): Promise<ChatMessageTransaction | null>;
   getTransactionReceipt(hash: string): Promise<{
     hash: string;
     blockNumber: number;
@@ -83,6 +117,12 @@ const same = (left: string | null, right: string): boolean => left?.toLowerCase(
 const validNonce = (nonce: unknown): nonce is number =>
   typeof nonce === 'number' && Number.isSafeInteger(nonce) && nonce >= 0;
 
+const nonceOf = (
+  observed: ChatMessageTransaction | null | undefined, scope: PendingMessageScope, hash: string
+): number | undefined =>
+  observed && same(observed.hash, hash) && same(observed.from, scope.ownerAddress) &&
+  same(observed.to, scope.contractAddress) && validNonce(observed.nonce) ? observed.nonce : undefined;
+
 export const isChatMessageTerminal = async (
   reader: ChatReceiptReader,
   scope: PendingMessageScope,
@@ -98,13 +138,14 @@ export const isChatMessageTerminal = async (
     const block = await reader.getBlock(receipt.blockNumber);
     return block?.hash === receipt.blockHash;
   }
-  if (!validNonce(pending.nonce)) return false;
+  const nonce = pending.nonce ?? nonceOf(await reader.getTransaction?.(pending.hash), scope, pending.hash);
+  if (!validNonce(nonce)) return false;
   // A nonce consumed at a canonical mature block makes a dropped or replaced transaction impossible to mine.
   const before = await reader.getBlock(finalized);
   if (!before?.hash) return false;
   const next = await reader.getTransactionCount(scope.ownerAddress, finalized);
   const after = await reader.getBlock(finalized);
-  return validNonce(next) && next > pending.nonce && after?.hash === before.hash;
+  return validNonce(next) && next > nonce && after?.hash === before.hash;
 };
 
 export const requireNoPendingChatMessage = async (
@@ -131,16 +172,23 @@ export const requireNoPendingChatMessage = async (
 
 export const rememberPendingChatMessage = (
   scope: PendingMessageScope,
-  transaction: { txHash: string; nonce?: number }
+  transaction: { txHash: string; nonce?: number; lookupNonce?: ChatMessageNonceLookup }
 ): (() => void) => {
   if (typeof window === 'undefined') return () => {};
   const hash = transaction.txHash.toLowerCase();
   if (!TRANSACTION_HASH_PATTERN.test(hash)) return () => {};
   const key = pendingPrefix(scope) + hash;
-  const value = validNonce(transaction.nonce) ? String(transaction.nonce) : '';
+  let value = validNonce(transaction.nonce) ? String(transaction.nonce) : '';
   try {
     const storage = window.localStorage;
     storage.setItem(key, value);
+    if (value === '' && transaction.lookupNonce) {
+      void transaction.lookupNonce(scope).then(nonce => {
+        if (!validNonce(nonce) || storage.getItem(key) !== value) return;
+        storage.setItem(key, String(nonce));
+        value = String(nonce);
+      }).catch(() => { /* Keep the saved hash when the nonce is unavailable. */ });
+    }
     return () => {
       try {
         if (storage.getItem(key) === value) storage.removeItem(key);

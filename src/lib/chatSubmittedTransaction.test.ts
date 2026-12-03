@@ -51,6 +51,19 @@ it('retains the original hash across sessions and unrelated release, thread and 
     expect(rows.size).toBe(1);
     await requireNoPendingChatMessage(scope, async () => true);
     expect(rows.size).toBe(0);
+
+    const lookupNonce = vi.fn(async () => 42);
+    const clear = rememberPendingChatMessage(scope, { txHash: hash, lookupNonce });
+    expect([...rows.values()]).toEqual(['']);
+    await Promise.resolve();
+    expect([...rows.values()]).toEqual(['42']);
+    clear();
+    expect(rows.size).toBe(0);
+
+    const clearBeforeLookup = rememberPendingChatMessage(scope, { txHash: hash, lookupNonce });
+    clearBeforeLookup();
+    await Promise.resolve();
+    expect(rows.size).toBe(0);
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -69,6 +82,9 @@ it('clears a replaced hash only when its wallet nonce was consumed on a stable m
   const reader = { getBlockNumber: async () => 15, getBlock: vi.fn(async () => ({ hash: blockHash })),
     getTransactionCount: vi.fn(async () => 43), getTransactionReceipt: async () => null };
   await expect(isChatMessageTerminal(reader, scope, { hash })).resolves.toBe(false);
+  const lookup = { hash, from: scope.ownerAddress, to: scope.contractAddress, nonce: 42 };
+  await expect(isChatMessageTerminal({ ...reader, getTransaction: async () => lookup }, scope, { hash })).resolves.toBe(true);
+  await expect(isChatMessageTerminal({ ...reader, getTransaction: async () => ({ ...lookup, from: scope.contractAddress }) }, scope, { hash })).resolves.toBe(false);
   await expect(isChatMessageTerminal(reader, scope, { hash, nonce: 43 })).resolves.toBe(false);
   await expect(isChatMessageTerminal(reader, scope, { hash, nonce: 42 })).resolves.toBe(true);
   expect(reader.getTransactionCount).toHaveBeenCalledWith(scope.ownerAddress, 10);

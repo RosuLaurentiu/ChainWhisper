@@ -1538,8 +1538,11 @@ describe('directChatV2Chain', () => {
   });
 
   it('sends with a fresh nonce, no private input, and fails closed on collision or stale key', async () => {
-    const wait = vi.fn(async () => ({ status: 1 }));
+    const txHash = `0x${'4'.repeat(64)}`;
+    const request = { to: CHAT, value: 5n, data: '0x1234' };
+    const populateTransaction = vi.fn(async () => request);
     const readProvider = makeBrowserProvider();
+    readProvider.getTransaction = vi.fn(async () => { throw new Error('lookup is unavailable'); });
     readProvider.getTransactionReceipt = vi.fn(async () => ({ status: 1 })) as never;
     const chat = {
       conversationIdFor: vi.fn(async () => CONVERSATION_ID),
@@ -1561,7 +1564,7 @@ describe('directChatV2Chain', () => {
         valueSent: 5n,
         feeTaken: 3n
       }, String(args[5]))),
-      sendMessage: vi.fn(async () => ({ hash: '0xsend', wait }))
+      sendMessage: Object.assign(vi.fn(), { populateTransaction })
     };
     const assertCurrent = vi.fn(async () => undefined);
     const assertSnapshotCurrent = vi.fn(() => undefined);
@@ -1572,6 +1575,7 @@ describe('directChatV2Chain', () => {
       assertCurrent,
       assertSnapshotCurrent
     );
+    vi.mocked(signer.sendUncheckedTransaction).mockResolvedValue(txHash);
     assertCurrent.mockClear();
     assertSnapshotCurrent.mockClear();
     const key = {
@@ -1596,7 +1600,8 @@ describe('directChatV2Chain', () => {
     });
 
     expect(signer.encryptValue).not.toHaveBeenCalled();
-    expect(chat.sendMessage).toHaveBeenCalledWith(
+    expect(signer.sendUncheckedTransaction).toHaveBeenCalledExactlyOnceWith(request);
+    expect(populateTransaction).toHaveBeenCalledWith(
       CONVERSATION_ID,
       3n,
       4n,
@@ -1619,19 +1624,19 @@ describe('directChatV2Chain', () => {
       chat.isMessageNonceUsed.mock.invocationCallOrder[0]
     );
     expect(retireNonceAttempt.mock.invocationCallOrder[0]).toBeLessThan(
-      chat.sendMessage.mock.invocationCallOrder[0]
+      vi.mocked(signer.sendUncheckedTransaction).mock.invocationCallOrder[0]
     );
     await expect(decryptDirectChatV2Message(sent.encrypted, key, sent.context)).resolves.toBe(
       'one normal wallet transaction'
     );
-    expect(sent.transaction.txHash).toBe('0xsend');
+    expect(sent.transaction.txHash).toBe(txHash);
+    expect(readProvider.getTransaction).not.toHaveBeenCalled();
     await expect(sent.transaction.wait()).resolves.toMatchObject({ status: 1 });
-    expect(readProvider.getTransactionReceipt).toHaveBeenCalledWith('0xsend');
-    expect(wait).not.toHaveBeenCalled();
+    expect(readProvider.getTransactionReceipt).toHaveBeenCalledWith(txHash);
     // Message preparation is read through the public RPC; the guarded signer
     // performs the live lease check only at the actual wallet submission edge.
     expect(assertCurrent).not.toHaveBeenCalled();
-    expect(assertSnapshotCurrent).toHaveBeenCalledTimes(2);
+    expect(assertSnapshotCurrent).toHaveBeenCalledTimes(3);
 
     chat.isMessageNonceUsed.mockResolvedValueOnce(true);
     await expect(
@@ -1659,7 +1664,7 @@ describe('directChatV2Chain', () => {
     ).rejects.toThrow('atomic nonce claim failed');
     expect(chat.isMessageNonceUsed).toHaveBeenCalledTimes(2);
     expect(chat.deriveMessageAadHash).toHaveBeenCalledTimes(2);
-    expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+    expect(signer.sendUncheckedTransaction).toHaveBeenCalledTimes(1);
 
     await expect(
       sendDirectChatV2Message({
@@ -1672,7 +1677,7 @@ describe('directChatV2Chain', () => {
       })
     ).rejects.toThrow('stale');
     expect(retireNonceAttempt).toHaveBeenCalledTimes(3);
-    expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+    expect(signer.sendUncheckedTransaction).toHaveBeenCalledTimes(1);
   });
 
   it('builds a stable message identity without using transaction hashes', () => {

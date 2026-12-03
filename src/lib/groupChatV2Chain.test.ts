@@ -866,10 +866,9 @@ describe('groupChatV2Chain', () => {
       return false;
     });
     const estimateMessage = vi.fn(async () => 100_000n);
-    const sendMessage = Object.assign(vi.fn(async () => {
-      order.push('send');
-      return transaction();
-    }), { estimateGas: estimateMessage });
+    const request = { to: GROUP, value: 9n, gasLimit: 130_000n, data: '0x1234' };
+    const populateTransaction = vi.fn(async () => request);
+    const sendMessage = Object.assign(vi.fn(), { estimateGas: estimateMessage, populateTransaction });
     install({
       getGroup: vi.fn(async () => groupSnapshot()),
       getMember: vi.fn(async () => ({
@@ -906,7 +905,15 @@ describe('groupChatV2Chain', () => {
     });
     const assertCurrent = vi.fn(async () => undefined);
     const assertSnapshotCurrent = vi.fn();
-    const capability = await bind(makeSigner(), assertCurrent, assertSnapshotCurrent);
+    const provider = makeProvider();
+    provider.getBlockNumber = vi.fn(async () => 111);
+    provider.getTransaction = vi.fn(async () => { throw new Error('lookup is unavailable'); });
+    const signer = makeSigner({ provider });
+    vi.mocked(signer.sendUncheckedTransaction).mockImplementation(async () => {
+      order.push('send');
+      return TX_HASH;
+    });
+    const capability = await bind(signer, assertCurrent, assertSnapshotCurrent);
     const deployment = await verifyGroupChatV2Deployment({ manifest: MANIFEST, capability });
     const retireNonceAttempt = vi.fn(async () => { order.push('retire'); });
     assertCurrent.mockClear();
@@ -937,7 +944,10 @@ describe('groupChatV2Chain', () => {
       ownerAddress: ALICE
     }));
     expect(isMessageNonceUsed).toHaveBeenCalledWith(1n, 3n, result.encrypted.nonce);
-    expect(sendMessage).toHaveBeenCalledWith(
+    expect(result.transaction.txHash).toBe(TX_HASH);
+    expect(provider.getTransaction).not.toHaveBeenCalled();
+    expect(signer.sendUncheckedTransaction).toHaveBeenCalledExactlyOnceWith(request);
+    expect(populateTransaction).toHaveBeenCalledWith(
       1n,
       3n,
       7n,

@@ -14,8 +14,8 @@ import {
 } from './appShared/core';
 import type { GroupChatV2DeploymentManifest } from './groupChatV2Deployment';
 import {
-  ChatTransactionUnconfirmedError, isChatMessageTerminal, wrapNativeChatTransactionWait,
-  type PendingMessage, type PendingMessageScope
+  ChatTransactionUnconfirmedError, isChatMessageTerminal, submitChatMessageToWallet, wrapNativeChatTransactionWait,
+  type ChatMessageNonceLookup, type PendingMessage, type PendingMessageScope
 } from './chatSubmittedTransaction';
 import {
   decryptGroupChatV2Metadata,
@@ -280,6 +280,7 @@ export type GroupChatV2EpochKey = GroupChatV2Seed & Readonly<{
 export type GroupChatV2Transaction = Readonly<{
   txHash: string;
   nonce?: number;
+  lookupNonce?: ChatMessageNonceLookup;
   wait: () => Promise<unknown>;
 }>;
 
@@ -456,19 +457,20 @@ const field = (tuple: unknown, name: string, index: number): unknown => {
 
 const transaction = (
   value: unknown,
-  capability: GroupChatV2MetaMaskCapability
+  capability: GroupChatV2MetaMaskCapability,
+  { browserProvider, readProvider } = bindingOf(capability)
 ): GroupChatV2Transaction => {
-  const candidate = value as { hash?: unknown; nonce?: number; wait?: () => Promise<unknown> };
+  const candidate = value as { hash?: unknown; nonce?: number; lookupNonce?: ChatMessageNonceLookup; wait?: () => Promise<unknown> };
   if (typeof candidate?.hash !== 'string' || !/^0x[0-9a-fA-F]{64}$/u.test(candidate.hash) ||
       typeof candidate.wait !== 'function') {
     throw new Error('COTI did not return a waitable Group Chat V2 transaction.');
   }
   const transactionHash = candidate.hash.toLowerCase();
   const nativeWait = candidate.wait.bind(value);
-  const { browserProvider, readProvider } = bindingOf(capability);
   return Object.freeze({
     txHash: transactionHash,
     ...(Number.isSafeInteger(candidate.nonce) ? { nonce: candidate.nonce } : {}),
+    ...(candidate.lookupNonce ? { lookupNonce: candidate.lookupNonce } : {}),
     wait: readProvider === browserProvider
       ? wrapNativeChatTransactionWait(nativeWait, transactionHash, GROUP_CHAT_V2_UNCONFIRMED_MESSAGE)
       : async () => {
@@ -890,7 +892,13 @@ const submitGroupWrite = async (
     throw new Error('Group transaction with gas headroom does not fit the latest block.');
   }
   await assertBindingCurrent(binding);
-  return write(...args, { ...overrides, gasLimit });
+  const requestOverrides = { ...overrides, gasLimit };
+  if (method === 'sendMessage') {
+    const request = await write.populateTransaction(...args, requestOverrides);
+    const { signer, browserProvider, readProvider } = binding;
+    return submitChatMessageToWallet(signer, request, readProvider, readProvider === browserProvider);
+  }
+  return write(...args, requestOverrides);
 };
 
 export const readGroupChatV2Group = async ({
@@ -1720,7 +1728,7 @@ export const sendGroupChatV2Message = async ({
     encrypted.ciphertext,
     feeTaken
   ], { value: feeTaken });
-  return Object.freeze({ encrypted, context, transaction: transaction(submitted, capability) });
+  return Object.freeze({ encrypted, context, transaction: transaction(submitted, capability, binding) });
 };
 
 export const setGroupChatV2EncryptedMetadata = async ({
