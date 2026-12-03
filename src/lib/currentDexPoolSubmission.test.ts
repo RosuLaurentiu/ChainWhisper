@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { AbiCoder, Interface, getAddress, keccak256, toBeHex } from '@coti-io/coti-ethers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assertCurrentPoolFundingNativeAdmission, createCurrentPoolSubmissionAdapter } from './currentDexPoolSubmission';
-import { STAGED_SHARED_HISTORY_DEX_CANDIDATE as candidate, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
+import { CW233_BUILD_2_GRAPH, STAGED_SHARED_HISTORY_DEX_CANDIDATE as candidate, resolveCurrentCheapDexCandidate, type CurrentCheapDexCandidateKey } from './dexV2Deployment';
 import { CURRENT_POOL_FUNDING_ABI, PREPARED_POOL_FUNDING_ABI, encodeCurrentPoolCreation, encodeCurrentPoolFundingPreview, encodePreparedPoolCreation, encodePreparedPoolFundingPreview, encodePreparedPoolTopUp } from './currentDexPoolFunding';
 import * as poolInputs from './currentDexPoolFunding';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
@@ -136,6 +136,46 @@ describe.each(['cheap-history'] as const)('%s local technical-path Pool submissi
       Array.from({ length: 10 }, (_, i) => [BigInt(i), BigInt(i + 1)])]) }];
     return { ...f, prepared, funding, id, ownerContext, topInputs, packed };
   }
+  it.runIf(candidate.graph === CW233_BUILD_2_GRAPH).each(['preview', 'fund'] as const)(
+    'admits selected CW-233 browser Pool creation at %s', async phase => {
+      const f = preparedFixture(), signer = brands.get(f.prepared)!;
+      browserContexts.set(signer, { owner });
+      f.values.set(currentDexNormalUseReloadKey({ owner, graph: f.c.graph, chainId }), JSON.stringify({
+        budget: { version: 2, owner, candidateGraph: f.c.graph, start: '1', committedWei: '0', activeSwap: null, charges: [] },
+        authentication: blockHash
+      }));
+      Object.assign(f.transport, { admitOwnerRecord: vi.fn(async () => {}) });
+      vi.mocked(currentDexC1SwapPolicy.assertCurrentAppPoolAuthority).mockImplementation(assertRealPoolAppAuthority);
+      const packedInputs = [{ ciphertext: 1n, signature }, ...Array.from({ length: 7 }, (_, index) => ({
+        ciphertext: { ciphertextHigh: 1n, ciphertextLow: BigInt(index + 2) }, signature
+      }))];
+      const data = encodePreparedPoolFundingPreview(f.pair.marketId, 0n, packedInputs, true);
+      f.prepared.data = data;
+      f.funding.data = encodePreparedPoolCreation(f.pair.marketId, data, context, packedInputs, true);
+      const submit = () => phase === 'preview' ? f.adapter.submitPoolPreview(f.prepared as never)
+        : f.adapter.submitPoolFunding(f.funding as never);
+      browserContexts.set(signer, { owner: f.c.core });
+      await expect(submit()).rejects.toThrow('connected App-wallet hold remains active');
+      expect(f.transport.send).not.toHaveBeenCalled();
+      browserContexts.set(signer, { owner });
+      await expect(submit()).resolves.toMatchObject({ transactionHash: txHash });
+      expect(f.transport.send).toHaveBeenCalledTimes(1);
+    });
+
+  it.runIf(candidate.graph === CW233_BUILD_2_GRAPH)('admits only connected new-Pool approval and cleanup on CW-233', () => {
+    const signer = {};
+    browserContexts.set(signer, { owner });
+    const scope = { owner, budgets: [120n, 70n] as const, tolerance: [0n, 1n] as const, classId: 1n };
+    for (const action of ['approve-create', 'clear-create'] as const) {
+      expect(() => assertRealPoolAppAuthority(candidate.graph, { ...scope, action }, signer)).not.toThrow();
+    }
+    expect(() => assertRealPoolAppAuthority(candidate.graph, { ...scope, action: 'approve-top-up', positionId: 10n }, signer)).toThrow('hold');
+    expect(() => assertRealPoolAppAuthority(candidate.graph, { ...scope, action: 'create', budgets: [0n, 70n] }, signer)).toThrow('terms are outside');
+    expect(() => assertRealPoolAppAuthority(candidate.graph, { ...scope, action: 'create', tolerance: [2n, 100n] }, signer)).toThrow('terms are outside');
+    expect(() => assertRealPoolAppAuthority(candidate.graph, { ...scope, action: 'create', positionId: 10n }, signer)).toThrow('terms are outside');
+    expect(() => currentDexC1SwapPolicy.assertCurrentAppPoolAllowanceCleanupAuthority(candidate.graph, owner, signer)).not.toThrow();
+    expect(() => currentDexC1SwapPolicy.assertCurrentAppPoolAllowanceCleanupAuthority(candidate.graph, owner)).toThrow('hold');
+  });
   // CW-086, decision-033: the normal browser App releases a Pool request that the wallet rejected and never sent.
   describe('release of a wallet-rejected Pool request in the browser App', () => {
     const browser = (topUp = false) => {

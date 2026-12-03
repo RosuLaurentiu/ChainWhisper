@@ -77,6 +77,11 @@ and the combined contract release digest. An empty build digest keeps the
 current Pages selection. Connected acceptance and publication approval remain
 required.
 
+For an App update on the same contracts, pin the new build digest and set
+`CW235_PREVIOUS_MANIFEST_SHA256` to the verified digest of the current hosted
+`BUILD_MANIFEST.json`. Pages checks the same combined contract identity
+and the retained assets before it packages the update.
+
 ### Verify the hosted switch
 
 Run this after the approved Pages deployment. Use the reviewed App build

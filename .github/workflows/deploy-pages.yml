@@ -20,7 +20,8 @@ jobs:
     environment: github-pages
     runs-on: ubuntu-latest
     env:
-      CW235_BUILD_SHA256: '6793c01e2b8c7f4b5dd17bb0d7af270596bfb058bf19254d18b50b81def71e39'
+      CW235_BUILD_SHA256: '5544ab89ea843e90b785bc0f8a869c7278b93a4a902a382dbf0d86150bb86320'
+      CW235_PREVIOUS_MANIFEST_SHA256: '143d0f3da7e83351a88ac57040f8e8127c6829b7d4c45859ff119390c0de8175'
       VITE_LOW_RPC_TRIAL: 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5'
     steps:
       - name: Checkout
@@ -55,7 +56,8 @@ jobs:
         run: |
           cw235=()
           if [ -n "$CW235_BUILD_SHA256" ]; then
-            cw235=(--cw235-build-sha256 "$CW235_BUILD_SHA256")
+            cw235=(--cw235-build-sha256 "$CW235_BUILD_SHA256"
+              --cw235-previous-manifest-sha256 "$CW235_PREVIOUS_MANIFEST_SHA256")
           fi
           node scripts/prepare-pages-static-site.cjs --build dist --output pages-site --graph "$VITE_LOW_RPC_TRIAL" --previous-url https://chainwhisper.app --retained-cache .pages-retained "${cw235[@]}"
 

@@ -165,6 +165,20 @@ test('CW-235 publishes one pinned App tree and keeps the verified predecessor as
   assert.throws(() => prepareStaticSite({ ...rerun, previous: [{ manifest: { ...manifest, buildSha256: 'f'.repeat(64) } }] }),
     /PAGES_CW235_PREDECESSOR/);
   assert.deepEqual(prepareStaticSite(rerun).manifest, manifest);
+
+  const priorManifest = { ...manifest, buildSha256: 'f'.repeat(64) };
+  const priorManifestHash = sha(JSON.stringify(priorManifest));
+  const followup = { ...rerun, output: path.join(f.root, 'followup'),
+    cw235PreviousManifestSha256: priorManifestHash,
+    previous: [{ ...rerun.previous[0], manifest: priorManifest, manifestSha256: priorManifestHash }] };
+  assert.throws(() => prepareStaticSite({ ...followup, cw235PreviousManifestSha256: 'e'.repeat(64) }), /PAGES_CW235_PREDECESSOR/);
+  assert.throws(() => prepareStaticSite({ ...followup, previous: release.previous }), /PAGES_CW235_PREDECESSOR/);
+  const wrongRelease = { ...priorManifest, releaseSha256: 'e'.repeat(64) };
+  const wrongReleaseHash = sha(JSON.stringify(wrongRelease));
+  assert.throws(() => prepareStaticSite({ ...followup, cw235PreviousManifestSha256: wrongReleaseHash,
+    previous: [{ ...followup.previous[0], manifest: wrongRelease, manifestSha256: wrongReleaseHash }] }),
+    /PAGES_CW235_PREDECESSOR/);
+  assert.deepEqual(prepareStaticSite(followup).manifest, manifest);
 });
 
 test('hosted verification checks the approved commit, exact Pages manifest, and served App bytes', async t => {

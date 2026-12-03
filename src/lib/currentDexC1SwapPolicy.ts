@@ -115,6 +115,7 @@ export const CURRENT_APP_POOL_ENGINEERING_OWNERS = Object.freeze([
   '0x23abde1d22019d52852d6845c9444326dde1d99e'
 ]);
 export const assertCurrentAppPoolAllowanceCleanupAuthority = (graph: string, owner: string, signer?: object) => {
+  if (graph === selected.graph && graph === CW235_DESKTOP_RELEASE.dex.graph && isCurrentDexBrowserSigner(signer,graph,owner)) return;
   if (graph !== selected.graph || graph !== build13.graph || !isCurrentDexBrowserSigner(signer,graph,owner) && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner.toLowerCase())) {
     throw new Error('Shared-history DEX App signing hold remains active: Pool allowance cleanup owner or candidate is outside engineering scope.');
   }
@@ -130,7 +131,8 @@ export const assertCurrentAppPoolAuthority = (graph: string, scope: CurrentAppPo
   const creation = ['create','approve-create','clear-create'].includes(scope.action);
   const browser = isCurrentDexBrowserSigner(signer,graph,owner);
   const recovery = scope.action === 'close-to-escrow' || isCurrentPoolClaimAction(scope.action);
-  if (graph !== build13.graph && !recovery && (scope.action !== 'snapshot' || scope.activeSnapshot !== true ||
+  const currentCreation = graph === CW235_DESKTOP_RELEASE.dex.graph && browser && creation;
+  if (graph !== build13.graph && !recovery && !currentCreation && (scope.action !== 'snapshot' || scope.activeSnapshot !== true ||
       !usesTransactionScopedPoolSnapshots(selected) || !browser || owner === CURRENT_APP_SWAP_OWNER ||
       !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner))) return assertCurrentD06AppAuthority(graph);
   const maximum = browser ? (1n << 256n) - 1n : 1_000_000n;

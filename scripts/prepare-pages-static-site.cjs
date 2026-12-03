@@ -20,10 +20,12 @@ function readStaticFiles(directory) {
  return files;
 }
 
-function prepareStaticSite({build,output,graph,previous=[],rehearsalReleaseSha256,cw235BuildSha256}) {
+function prepareStaticSite({build,output,graph,previous=[],rehearsalReleaseSha256,cw235BuildSha256,cw235PreviousManifestSha256}) {
  assert(/^[0-9a-f]{64}$/.test(graph),'PAGES_GRAPH');assert(!fs.existsSync(output),'PAGES_OUTPUT_EXISTS');
  const rehearsal=rehearsalReleaseSha256!==undefined,combinedRelease=cw235BuildSha256!==undefined;
  assert(!(rehearsal&&combinedRelease),'PAGES_CW235_MODE');
+ if(cw235PreviousManifestSha256!==undefined)
+  assert(combinedRelease&&/^[0-9a-f]{64}$/.test(cw235PreviousManifestSha256),'PAGES_CW235_PREDECESSOR_HASH');
  const files=readStaticFiles(build),retained=[];
  const index=files.get('index.html');assert(index,'PAGES_INDEX');
  const candidate=files.get('CW235_BUILD_IDENTITY.json'),dex=files.get('DEX_BUILD_IDENTITY.json');
@@ -46,9 +48,10 @@ function prepareStaticSite({build,output,graph,previous=[],rehearsalReleaseSha25
    const [source]=previous;
    const prior=source?.manifest;
    const fromBuild13=prior?.graph===build13Graph&&source.manifestSha256===build13ManifestSha256;
-   const repeatedRelease=prior?.graph===graph&&prior.releaseSha256===releaseSha256&&
-    prior.buildSha256===cw235BuildSha256&&prior.build13ManifestSha256===build13ManifestSha256;
-   assert(previous.length===1&&(fromBuild13||repeatedRelease),'PAGES_CW235_PREDECESSOR');
+   const sameRelease=prior?.graph===graph&&prior.releaseSha256===releaseSha256&&prior.build13ManifestSha256===build13ManifestSha256;
+   const repeatedRelease=sameRelease&&prior.buildSha256===cw235BuildSha256;
+   const pinnedPrevious=cw235PreviousManifestSha256!==undefined&&sameRelease&&source.manifestSha256===cw235PreviousManifestSha256;
+   assert(previous.length===1&&(repeatedRelease||pinnedPrevious||(cw235PreviousManifestSha256===undefined&&fromBuild13)),'PAGES_CW235_PREDECESSOR');
   }
  }
  for(const match of index.toString().matchAll(/(?:src|href)="\/?(assets\/[^"?#]+)"/g))assert(files.has(match[1]),'PAGES_ENTRY_ASSET');
@@ -138,7 +141,7 @@ function saveRetainedCache(output,cache) {
 module.exports={prepareStaticSite,gitSource,httpSource,localAssets,saveRetainedCache,readStaticFiles,fileDigests,build13ManifestSha256};
 if(require.main===module)(async()=>{
  const {values}=parseArgs({options:{build:{type:'string'},output:{type:'string'},graph:{type:'string'},'previous-ref':{type:'string',multiple:true,default:[]},'previous-url':{type:'string',multiple:true,default:[]},'retained-cache':{type:'string'},
-  'cw235-rehearsal':{type:'string'},'cw235-build-sha256':{type:'string'},'build13-directory':{type:'string'}}});
+  'cw235-rehearsal':{type:'string'},'cw235-build-sha256':{type:'string'},'cw235-previous-manifest-sha256':{type:'string'},'build13-directory':{type:'string'}}});
  assert(values.build&&values.output&&values.graph,'PAGES_USAGE');
  const rehearsalReleaseSha256=values['cw235-rehearsal'];
  const build13Directory=values['build13-directory'];
@@ -150,7 +153,8 @@ if(require.main===module)(async()=>{
  const previous=values['previous-ref'].map(ref=>gitSource(ref,process.cwd()));const local=localAssets([values.build,...(values['retained-cache']?[values['retained-cache']]:[])]);let reused=0,requested=0;
  for(const url of values['previous-url']){const source=await httpSource(url,{local});reused+=source.reused;requested+=source.requested;previous.push(source);}
  if(build13Directory)previous.push(retainedBuild13(build13Directory));
- const result=prepareStaticSite({build:values.build,output:values.output,graph:values.graph,previous,rehearsalReleaseSha256,cw235BuildSha256});
+ const result=prepareStaticSite({build:values.build,output:values.output,graph:values.graph,previous,rehearsalReleaseSha256,cw235BuildSha256,
+  cw235PreviousManifestSha256:values['cw235-previous-manifest-sha256']});
  fs.writeFileSync(path.resolve(values.output)+'.manifest.json',JSON.stringify(result.manifest,null,2)+'\n',{flag:'wx'});
  const cached=values['retained-cache']?saveRetainedCache(values.output,values['retained-cache']):0;
  console.log(JSON.stringify({status:rehearsalReleaseSha256?'CW235_LOCAL_PAGES_REHEARSED':'PAGES_STATIC_SITE_PREPARED',files:Object.keys(result.manifest.files).length,retainedAssets:result.retained.length,reusedLocalAssets:reused,requestedHostedAssets:requested,cachedAssets:cached,indexSha256:result.manifest.indexSha256,buildSha256:result.buildSha256}));
