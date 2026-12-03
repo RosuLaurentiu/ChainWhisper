@@ -37,6 +37,19 @@ export type GroupChatV2HistoryRuntime = Readonly<{
 }>;
 
 const MAX_BLOCK_SPAN = 2_048n;
+type OldestHistoryPage = Readonly<{
+  fromBlock: bigint;
+  previousMessageId: bigint;
+  boundaryBlockHash: string;
+  overlapsBoundary?: boolean;
+}>;
+
+const isPrunedHistoryState = (error: unknown): boolean => {
+  const rpcMessage = (error as { info?: { error?: { message?: unknown } } } | null)?.info?.error?.message;
+  const messages = [error instanceof Error ? error.message : undefined, rpcMessage];
+  return messages.some(message => typeof message === 'string' &&
+    /missing trie node|historical state (?:is )?(?:not available|unavailable|pruned)/i.test(message));
+};
 
 export const createGroupChatV2HistoryRuntime = ({
   confirmationDepth,
@@ -58,8 +71,7 @@ export const createGroupChatV2HistoryRuntime = ({
   let current = true;
   let syncTail: Promise<void> = Promise.resolve();
   const checkpoints = new Map<string, GroupChatV2HistoryCheckpoint>();
-  const oldestPages = new Map<string, Readonly<{ fromBlock: bigint; previousMessageId: bigint;
-    boundaryBlockHash: string }>>();
+  const oldestPages = new Map<string, OldestHistoryPage>();
   const pendingProjectionResets = new Set<string>();
   const scopeKey = (groupId: bigint): string => [
     session.ownerAddress.toLowerCase(),
@@ -205,15 +217,29 @@ export const createGroupChatV2HistoryRuntime = ({
     }
     const beforeStart = fromBlock > initialHistoryBlock
       ? await read('history-fence', () => session.canonicalBlock(fromBlock - 1n, readContext)) : null;
-    const previousMessageId = readOlder || !checkpoint
-      ? beforeStart ? await read('history-count', () => session.messageCountAtBlock(groupId, fromBlock - 1n, readContext)) : 0n
+    const storedPreviousMessageId = readOlder || !checkpoint
+      ? beforeStart ? await read('history-count', () => session.messageCountAtBlock(groupId, fromBlock - 1n, readContext)).catch(error => {
+        // A recent suffix can use the finalized count, and an older page has the next page's first ID.
+        if (!isPrunedHistoryState(error) || (!readOlder && toBlock < recentEnd)) throw error;
+        return null;
+      }) : 0n
       : checkpoint.lastMessageId;
-    if (previousMessageId > finalizedCount) throw new Error('Group Chat V2 history baseline exceeds the finalized count.');
     const beforeBoundary = toBlock === safeHead ? beforeSafeHead : await read('history-fence', () => session.canonicalBlock(toBlock, readContext));
-    const [events, membershipRanges] = await Promise.all([
+    const [pageEvents, membershipRanges] = await Promise.all([
       read('history-page', () => session.historyPage(groupId, fromBlock, toBlock, readContext)),
       read('history-membership', () => session.membershipRanges(groupId, ownerAddress, readContext))
     ]);
+    const olderBoundary = readOlder ? oldest : null;
+    // Include the first newer message's block when the old count was pruned. An older message can share that block.
+    const events = olderBoundary?.overlapsBoundary ? pageEvents.filter(event =>
+      event.blockNumber !== toBlock || event.messageId <= olderBoundary.previousMessageId) : pageEvents;
+    const first = storedPreviousMessageId === null ? events.reduce<typeof events[number] | undefined>(
+      (earliest, event) => !earliest || event.messageId < earliest.messageId ? event : earliest, undefined) : undefined;
+    if (storedPreviousMessageId === null && !first && !olderBoundary) {
+      throw new Error('Group Chat V2 history cannot prove a recent suffix from an empty page.');
+    }
+    const previousMessageId = storedPreviousMessageId ?? (first ? first.messageId - 1n : olderBoundary!.previousMessageId);
+    if (previousMessageId > finalizedCount) throw new Error('Group Chat V2 history baseline exceeds the finalized count.');
     const isEventReadable = (membershipRevision: bigint): boolean => membershipRanges.some((range) =>
       range.joinedRevision <= membershipRevision &&
       (range.leftRevision === 0n || membershipRevision < range.leftRevision)
@@ -250,8 +276,9 @@ export const createGroupChatV2HistoryRuntime = ({
       shouldContinue: () => current && isCurrent() && shouldContinue?.() !== false
     }));
     const complete = !readOlder && normalized.lastMessageId === finalizedCount;
-    const historicalCount = readOlder ? oldest!.previousMessageId : normalized.lastMessageId >= finalizedCount || toBlock === safeHead
-      ? finalizedCount : await read('history-count', () => session.messageCountAtBlock(groupId, toBlock, readContext));
+    const historicalCount = readOlder ? oldest!.previousMessageId
+      : storedPreviousMessageId === null || normalized.lastMessageId >= finalizedCount || toBlock === safeHead
+        ? finalizedCount : await read('history-count', () => session.messageCountAtBlock(groupId, toBlock, readContext));
     if (historicalCount !== normalized.lastMessageId) {
       throw new Error(
         `Group Chat V2 history completeness expected ${historicalCount} messages but reconstructed ${normalized.lastMessageId}.`
@@ -271,8 +298,14 @@ export const createGroupChatV2HistoryRuntime = ({
         throw new Error('Group Chat V2 history start boundary changed during synchronization.');
       }
     }
-    if (!oldest || readOlder) oldest = Object.freeze({ fromBlock, previousMessageId,
-      boundaryBlockHash: beforeStart?.blockHash ?? '' });
+    if (!oldest || readOlder) {
+      oldest = Object.freeze(first ? {
+        fromBlock: first.blockNumber + 1n,
+        previousMessageId,
+        boundaryBlockHash: first.blockHash,
+        overlapsBoundary: true
+      } : { fromBlock, previousMessageId, boundaryBlockHash: beforeStart?.blockHash ?? '' });
+    }
     const nextCheckpoint = readOlder ? checkpoint : Object.freeze({
       groupId,
       nextBlock: (complete ? safeHead : toBlock) + 1n,

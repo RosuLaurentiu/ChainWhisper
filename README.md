@@ -169,6 +169,7 @@ The chat app is a wallet-native encrypted messenger for COTI.
 - Direct wallet-to-wallet encrypted messages.
 - On request-capable Direct Chat deployments, incoming requests appear in Contacts. Select Refresh to load older pages, and reply to add the conversation to the regular inbox.
 - Group chat with on-chain group creation, invites, join codes, member removal, admin handoff, rename, leave, and disband flows.
+- Group history can load from finalized message logs when old Testnet contract state is unavailable. Use **Load older messages** to continue through earlier blocks.
 - One-wallet authority model: the selected MetaMask or CipherTrade address directly owns and signs chat, trading, balances, proceeds, refunds, and liquidity positions.
 - Desktop extensions, injected mobile dapp browsers, MetaMask Mobile, and CipherTrade Mobile over WalletConnect are supported. The WalletConnect option accepts sessions whose peer metadata identifies CipherTrade; wallet metadata is self-attested, while account, chain, provider, and session-lifecycle binding remain fail-closed.
 - The browser app never generates, stores, funds, recovers, or silently falls back to a second application wallet.

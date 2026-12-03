@@ -154,6 +154,55 @@ describe('groupChatV2HistoryRuntime', () => {
     expect(runtime.checkpoint(1n)?.lastMessageId).toBe(3n);
   });
 
+  it('keeps canonical recent and older messages readable when Testnet prunes the historical count', async () => {
+    const source = makeSession();
+    source.latestBlock.mockResolvedValue(10_010n);
+    source.inspect.mockResolvedValue({ createdBlock: 101n, firstMessageBlock: 105n, lastMessageBlock: 9_999n, messageCount: 4n });
+    source.messageCountAtBlock.mockImplementation(async (_group, block) => {
+      if (block === 10_000n) return 4n;
+      throw Object.assign(new Error('could not coalesce error'), { info: { error: { message: 'missing trie node' } } });
+    });
+    source.historyPage.mockImplementation(async (_group, from, to) => [105n, 4_000n, 9_999n, 9_999n].flatMap((block, index) =>
+      block < from || block > to ? [] : [{ ...event(), messageId: BigInt(index + 1), blockNumber: block, logIndex: index,
+        blockHash: source.hashes.get(block) ?? `0x${block.toString(16).padStart(64, '0')}` }]));
+    history.normalize.mockImplementation(async ({ events, expectedPreviousMessageId }) => {
+      let end = expectedPreviousMessageId;
+      for (const item of events) expect(item.messageId).toBe(++end);
+      return { entries: events.map((item: GroupChatV2MessageEvent) => ({ id: item.messageId.toString() })), lastMessageId: end };
+    });
+    const runtime = createGroupChatV2HistoryRuntime({ confirmationDepth: 10n, isCurrent: () => true,
+      ownerAddress: OWNER, session: source as unknown as GroupChatV2SessionController });
+    const recent = await runtime.sync(1n);
+    expect(recent.entries).toEqual([{ id: '3' }, { id: '4' }]);
+    expect(recent.hasOlder).toBe(true);
+    const earlier: string[] = [];
+    let page = recent;
+    for (let scan = 0; scan < 6 && page.hasOlder; scan++) {
+      page = await runtime.loadOlder(1n);
+      earlier.push(...page.entries.map(entry => entry.id));
+    }
+    expect(earlier).toEqual(['2', '1']);
+    expect(page.hasOlder).toBe(false);
+    expect(runtime.checkpoint(1n)?.lastMessageId).toBe(4n);
+  });
+
+  it('refuses a recent page that misses the latest finalized message when historical state is pruned', async () => {
+    const source = makeSession();
+    source.latestBlock.mockResolvedValue(10_010n);
+    source.inspect.mockResolvedValue({ createdBlock: 101n, firstMessageBlock: 105n, lastMessageBlock: 9_999n, messageCount: 4n });
+    source.messageCountAtBlock.mockImplementation(async (_group, block) => {
+      if (block === 10_000n) return 4n;
+      throw new Error('historical state is not available');
+    });
+    source.historyPage.mockResolvedValue([{ ...event(), messageId: 3n, blockNumber: 9_999n,
+      blockHash: `0x${9_999n.toString(16).padStart(64, '0')}` }]);
+    history.normalize.mockResolvedValue({ entries: [{ id: '3' }], lastMessageId: 3n });
+    const runtime = createGroupChatV2HistoryRuntime({ confirmationDepth: 10n, isCurrent: () => true,
+      ownerAddress: OWNER, session: source as unknown as GroupChatV2SessionController });
+    await expect(runtime.sync(1n)).rejects.toThrow('history completeness expected 4 messages but reconstructed 3');
+    expect(runtime.checkpoint(1n)).toBeNull();
+  });
+
   it('keeps historical membership checks when loading an older page', async () => {
     const source = makeSession();
     source.latestBlock.mockResolvedValue(10_010n);
