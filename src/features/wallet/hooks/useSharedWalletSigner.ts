@@ -1,10 +1,32 @@
-import { type JsonRpcSigner, type OnboardInfo } from '@coti-io/coti-ethers';
+import { type BrowserProvider, type JsonRpcSigner, type OnboardInfo } from '@coti-io/coti-ethers';
 import {
   mergeOnboardInfoByAddress,
   type Eip1193Provider
 } from '../../../lib/appShared';
 
 type SignerLeaseAssertion = () => void | Promise<void>;
+
+class WalletSendNotDispatchedError extends Error {}
+const blockedWalletSends = new WeakMap<object, WalletSendNotDispatchedError>();
+
+export const isWalletSendNotDispatched = (error: unknown): boolean => error instanceof WalletSendNotDispatchedError;
+
+export const preserveWalletSendRejection = (provider: BrowserProvider): BrowserProvider => {
+  const getRpcError = provider.getRpcError.bind(provider);
+  provider.getRpcError = (payload, result) => {
+    // The SDK copies errors by value after this point. Only our local object proves no dispatch.
+    const proof = result.error.data;
+    if (payload.method === 'eth_sendTransaction' && proof !== null && typeof proof === 'object') {
+      const blocked = blockedWalletSends.get(proof);
+      if (blocked) {
+        blockedWalletSends.delete(proof);
+        return blocked;
+      }
+    }
+    return getRpcError(payload, result);
+  };
+  return provider;
+};
 
 const isLeaseGuardedProviderMethod = (method: string): boolean =>
   method.startsWith('eth_send') ||
@@ -23,8 +45,16 @@ export const createLeaseGuardedEip1193Provider = (
     if (property === 'request') {
       return async (request: { method: string; params?: unknown[] | object }) => {
         if (isLeaseGuardedProviderMethod(request.method)) {
-          await assertCurrent();
-          assertSnapshotCurrent();
+          try {
+            await assertCurrent();
+            assertSnapshotCurrent();
+          } catch (error) {
+            if (request.method !== 'eth_sendTransaction') throw error;
+            const proof = {};
+            const blocked = new WalletSendNotDispatchedError(error instanceof Error ? error.message : String(error), { cause: error });
+            blockedWalletSends.set(proof, blocked);
+            throw Object.assign(blocked, { data: proof });
+          }
         }
         return target.request(request);
       };

@@ -1,5 +1,6 @@
 import { keccak256, toUtf8Bytes } from '@coti-io/coti-ethers';
 import type { AbstractProvider, JsonRpcSigner, TransactionRequest } from '@coti-io/coti-ethers';
+import { isWalletSendNotDispatched } from '../features/wallet/hooks/useSharedWalletSigner';
 import type { ChatMessage } from './appShared';
 
 /**
@@ -179,7 +180,7 @@ export const submitChatMessageToWallet = async (
       response = await signer.sendUncheckedTransaction(request);
     } catch (error) {
       if (!storage) throw error;
-      if (walletRejected(error)) {
+      if (isWalletSendNotDispatched(error) || walletRejected(error)) {
         removeWalletStart(storage, key, saved);
         throw error;
       }

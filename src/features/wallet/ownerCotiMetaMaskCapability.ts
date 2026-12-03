@@ -14,7 +14,7 @@ import {
 } from '../../lib/cotiSnap';
 import { getOrRecoverAesForWalletResult } from '../../lib/cotiAesUnlock';
 import { isAllowedBrowserWalletOption, isCypherTradeWalletOption } from '../../lib/walletOptions';
-import { createLeaseGuardedEip1193Provider } from './hooks/useSharedWalletSigner';
+import { createLeaseGuardedEip1193Provider, preserveWalletSendRejection } from './hooks/useSharedWalletSigner';
 import type { BrowserWalletSignerLease } from './hooks/useWalletOnboarding';
 
 type PooledOwnerSigner = {
@@ -205,7 +205,7 @@ export const issueOwnerCotiMetaMaskCapability = async <TCapability>({
         assertPooledLeaseCurrent,
         assertPooledLeaseSnapshotCurrent
       );
-      const browserProvider = await createCotiBrowserProvider(guardedProvider);
+      const browserProvider = preserveWalletSendRejection(await createCotiBrowserProvider(guardedProvider));
       try {
         // The captured lease already owns the exact account. Constructing the
         // COTI signer directly avoids an extra eth_accounts request to the

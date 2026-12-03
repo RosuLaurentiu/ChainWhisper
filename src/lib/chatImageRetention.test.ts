@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from './appShared';
 import { createChatImageRetention } from './chatImageRetention';
-import { confirmChatImageUpload } from './imagePull';
+import { ChatImageConfirmError, confirmChatImageUpload } from './imagePull';
 
-vi.mock('./imagePull', () => ({
+vi.mock('./imagePull', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./imagePull')>(),
   confirmChatImageUpload: vi.fn(),
   parseImageTag: (text: string) => text.startsWith('[img:') ? { blobId: text.slice(5, 41) } : null
 }));
@@ -85,12 +86,12 @@ describe('chat attachment retention recovery', () => {
       const finish = await owner.remember(blobId, token);
       finish(false);
       vi.mocked(confirmChatImageUpload).mockRejectedValueOnce(new Error('Network delayed.'));
-      await owner.resume([message]);
-      await owner.resume([message]);
+      await expect(owner.resume([message])).resolves.toBe(true);
+      await expect(owner.resume([message])).resolves.toBe(true);
       expect(confirmChatImageUpload).toHaveBeenCalledTimes(1);
       expect(rows.size).toBe(1);
       time += 15_000;
-      await owner.resume([message]);
+      await expect(owner.resume([message])).resolves.toBe(false);
       expect(confirmChatImageUpload).toHaveBeenCalledTimes(2);
       expect(rows.size).toBe(0);
       (await owner.remember(blobId, token))(false);
@@ -100,6 +101,20 @@ describe('chat attachment retention recovery', () => {
       expect(rows.size).toBe(0);
     } finally { clock.mockRestore(); }
   });
+  it('stops after the server rejects an exact retention confirmation', async () => {
+    const rows = setupStorage();
+    const { scope, message } = buildCase('direct');
+    const owner = createChatImageRetention(scope, walletKey, () => true);
+    (await owner.remember(blobId, token))(false);
+    vi.mocked(confirmChatImageUpload).mockRejectedValueOnce(new ChatImageConfirmError('Rejected token', {
+      retryable: false, reason: 'rejected', status: 403
+    }));
+    await owner.resume([message]);
+    expect(rows.size).toBe(0);
+    await owner.resume([message]);
+    expect(confirmChatImageUpload).toHaveBeenCalledOnce();
+  });
+
   it('keeps an unreadable or failed record and makes no confirmation with a different wallet key', async () => {
     const rows = setupStorage();
     const { scope, message } = buildCase('direct');

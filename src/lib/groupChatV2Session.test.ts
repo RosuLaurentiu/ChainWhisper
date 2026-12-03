@@ -148,7 +148,7 @@ const setup = () => {
 };
 
 describe('groupChatV2Session', () => {
-  it('keeps a broadcast group message on hold after the session is recreated', async () => {
+  it.each(['pending', 'mined'])('keeps a %s group message on hold after the session is recreated', async (status) => {
     const rows = new Map<string, string>();
     vi.stubGlobal('window', { localStorage: {
       get length() { return rows.size; }, key: (index: number) => Array.from(rows.keys())[index] ?? null,
@@ -165,12 +165,17 @@ describe('groupChatV2Session', () => {
         context: { groupId: 1n },
         transaction: { txHash, wait }
       });
-      chain.sendMessage.mockResolvedValueOnce(submit(async () => { throw pending; }));
+      chain.sendMessage.mockResolvedValueOnce(submit(async () => {
+        if (status === 'pending') throw pending;
+        return { status: 1, hash: txHash };
+      })).mockResolvedValueOnce(submit(async () => ({ status: 1, hash: txHash })));
 
-      await expect(controller().send(1n, { body: 'first attempt' })).rejects.toBe(pending);
+      const first = controller().send(1n, { body: 'first attempt' });
+      if (status === 'pending') await expect(first).rejects.toBe(pending);
+      else await expect(first).resolves.toMatchObject({ transactionHash: txHash });
       await expect(controller().send(1n, { body: 'second attempt' })).rejects.toThrow(/waiting for COTI confirmation/i);
       expect(chain.sendMessage).toHaveBeenCalledOnce();
-    } finally { vi.unstubAllGlobals(); }
+    } finally { chain.sendMessage.mockReset(); vi.unstubAllGlobals(); }
   });
 
   beforeEach(() => {

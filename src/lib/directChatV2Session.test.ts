@@ -288,7 +288,7 @@ const makeController = ({
 });
 
 describe('directChatV2Session', () => {
-  it('keeps a broadcast direct message on hold after the session is recreated', async () => {
+  it.each(['pending', 'mined'])('keeps a %s direct message on hold after the session is recreated', async (status) => {
     const rows = new Map<string, string>();
     vi.stubGlobal('window', { localStorage: {
       get length() { return rows.size; }, key: (index: number) => Array.from(rows.keys())[index] ?? null,
@@ -304,14 +304,19 @@ describe('directChatV2Session', () => {
         context: event.context,
         transaction: { txHash, wait }
       });
-      chainMocks.sendMessage.mockResolvedValueOnce(submit(async () => { throw pending; }));
+      chainMocks.sendMessage.mockResolvedValueOnce(submit(async () => {
+        if (status === 'pending') throw pending;
+        return { status: 1, hash: txHash };
+      })).mockResolvedValueOnce(submit(async () => ({ status: 1, hash: txHash })));
       chainMocks.parseMessageReceipt.mockReturnValue(event);
 
-      await expect(makeController().controller.send(BOB, { body: 'first attempt' })).rejects.toBe(pending);
+      const first = makeController().controller.send(BOB, { body: 'first attempt' });
+      if (status === 'pending') await expect(first).rejects.toBe(pending);
+      else await expect(first).resolves.toMatchObject({ transactionHash: txHash });
       await expect(makeController().controller.send(BOB, { body: 'second attempt' }))
         .rejects.toThrow(/waiting for COTI confirmation/i);
       expect(chainMocks.sendMessage).toHaveBeenCalledOnce();
-    } finally { vi.unstubAllGlobals(); }
+    } finally { chainMocks.sendMessage.mockReset(); vi.unstubAllGlobals(); }
   });
 
   beforeEach(() => {

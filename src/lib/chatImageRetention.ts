@@ -1,6 +1,6 @@
 import type { ChatMessage } from './appShared';
 import { bytesToHex, hexToBytes, TEXT_ENCODER, toArrayBuffer } from './byteEncoding';
-import { confirmChatImageUpload, parseImageTag, type ChatImageConversationKind } from './imagePull';
+import { ChatImageConfirmError, confirmChatImageUpload, parseImageTag, type ChatImageConversationKind } from './imagePull';
 import { PENDING_IMAGE_RETENTION_MINUTES } from '../../supabase/functions/_shared/chat-image';
 
 type RetentionScope = Readonly<{
@@ -12,6 +12,7 @@ type RetentionScope = Readonly<{
 }>;
 
 const STORAGE_PREFIX = 'chainwhisper:chat-image-retention:v1:';
+export const CHAT_IMAGE_RETENTION_RETRY_MS = 15_000;
 const RETENTION_WINDOW_MS = PENDING_IMAGE_RETENTION_MINUTES * 60_000;
 const active = new Set<string>();
 const retryAfter = new Map<string, number>();
@@ -54,9 +55,9 @@ export const createChatImageRetention = (
       const storage = window.localStorage;
       storage.setItem(key, saved);
       active.add(key);
-      return (confirmed: boolean) => {
+      return (settled: boolean) => {
         active.delete(key);
-        if (confirmed && storage.getItem(key) === saved) storage.removeItem(key);
+        if (settled && storage.getItem(key) === saved) storage.removeItem(key);
       };
     },
     resume: async (messages: readonly ChatMessage[]) => {
@@ -66,6 +67,7 @@ export const createChatImageRetention = (
       const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i))
         .filter((key): key is string => key !== null && key.startsWith(prefix));
       const pending = new Map<string, string>();
+      let retry = false;
       for (const key of keys) {
         const saved = storage.getItem(key);
         if (!saved) continue;
@@ -73,14 +75,17 @@ export const createChatImageRetention = (
         if (!Number.isSafeInteger(expires) || expires <= now) {
           if (!active.has(key) && storage.getItem(key) === saved) storage.removeItem(key);
           retryAfter.delete(key);
-        } else if (!active.has(key) && (retryAfter.get(key) ?? 0) <= now) {
-          pending.set(key, saved);
+        } else if (!active.has(key)) {
+          if ((retryAfter.get(key) ?? 0) <= now) pending.set(key, saved);
+          else retry = true;
+        } else {
+          retry = true;
         }
       }
-      if (!pending.size) return;
+      if (!pending.size) return retry;
 
       for (const message of messages) {
-        if (!isCurrent()) return;
+        if (!isCurrent()) return false;
         const identity = scope.kind === 'direct' ? message.directV2 : message.groupV2;
         const thread = identity?.protocol === 'direct-v2' ? identity.conversationId : identity?.groupId;
         if (message.direction !== 'outgoing' || identity?.contentState !== 'available' ||
@@ -105,14 +110,21 @@ export const createChatImageRetention = (
           await confirmChatImageUpload(image.blobId, identity.transactionHash, token);
           if (storage.getItem(key) === saved) storage.removeItem(key);
           retryAfter.delete(key);
-        } catch {
-          retryAfter.set(key, Date.now() + 15_000);
+        } catch (error) {
+          if (error instanceof ChatImageConfirmError && !error.retryable) {
+            if (storage.getItem(key) === saved) storage.removeItem(key);
+            retryAfter.delete(key);
+          } else {
+            retryAfter.set(key, Date.now() + CHAT_IMAGE_RETENTION_RETRY_MS);
+            retry = true;
+          }
         } finally {
           active.delete(key);
           pending.delete(key);
         }
-        if (!pending.size) return;
+        if (!pending.size) break;
       }
+      return retry;
     }
   };
 };

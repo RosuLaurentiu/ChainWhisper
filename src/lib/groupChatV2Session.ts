@@ -788,7 +788,7 @@ export const createGroupChatV2Session = ({
         plaintext: encoded,
         retireNonceAttempt
       });
-      const clearPending = submitted.transaction.clearPending ?? rememberPendingChatMessage(messageScope, submitted.transaction);
+      if (!submitted.transaction.clearPending) rememberPendingChatMessage(messageScope, submitted.transaction);
       const confirmed = await successfulReceipt({
         transaction: submitted.transaction,
         operation: 'Group message',
@@ -803,7 +803,6 @@ export const createGroupChatV2Session = ({
           encrypted: submitted.encrypted
         }
       });
-      clearPending();
       return Object.freeze({
         event,
         payload: decodeGroupChatV2Payload(encoded),

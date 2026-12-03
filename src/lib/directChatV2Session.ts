@@ -1076,11 +1076,12 @@ export const createDirectChatV2Session = ({
       const key = await readEpochKey({ capability, deployment, peer, conversation });
       const plaintext = encodeDirectChatV2Payload(input);
       const payload = decodeDirectChatV2Payload(plaintext);
-      const { submitted, clearPending } = await runWriteCapabilityOperation(capability, async () => {
+      const submitted = await runWriteCapabilityOperation(capability, async () => {
         const submitted = await sendDirectChatV2Message({
           capability, deployment, peer, key, plaintext, retireNonceAttempt, tip: input.tip
         });
-        return { submitted, clearPending: submitted.transaction.clearPending ?? rememberPendingChatMessage(messageScope, submitted.transaction) };
+        if (!submitted.transaction.clearPending) rememberPendingChatMessage(messageScope, submitted.transaction);
+        return submitted;
       });
       const confirmation = await requireSuccessfulReceipt(
         submitted.transaction,
@@ -1109,7 +1110,6 @@ export const createDirectChatV2Session = ({
           encrypted: submitted.encrypted
         }
       });
-      clearPending();
       return {
         event,
         payload,

@@ -205,10 +205,19 @@ describe('sendChatImageAttachment', () => {
       new Error('Image message was sent, but the server could not confirm image retention.'),
       { retryable: false, reason: 'rejected', status: 403 }
     ));
-    const options = makeOptions();
+    const finish = vi.fn();
+    const options = makeOptions({
+      retention: {
+        scope: { chainId: '7082400', contractAddress: '0x5555555555555555555555555555555555555555',
+          kind: 'direct', ownerAddress, thread: '0x' + '1'.repeat(64) },
+        remember: vi.fn(async () => finish),
+        resume: vi.fn()
+      }
+    });
 
     await sendChatImageAttachment(options);
 
+    expect(finish).toHaveBeenCalledExactlyOnceWith(true);
     expect(confirmChatImageUpload).toHaveBeenCalledTimes(1);
     expect(options.setError).toHaveBeenLastCalledWith(
       'Image message was sent, but the server could not confirm image retention.'

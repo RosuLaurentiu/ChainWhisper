@@ -90,8 +90,8 @@ export async function sendChatImageAttachment({
   activeImageUploads.set(clearImageAttachmentStatus, upload);
   const ownsUpload = () => activeImageUploads.get(clearImageAttachmentStatus) === upload;
   const canUpdateStatus = () => ownsUpload() && isTargetCurrent();
-  let finishRetention: ((confirmed: boolean) => void) | undefined;
-  let retained = false;
+  let finishRetention: ((settled: boolean) => void) | undefined;
+  let retentionSettled = false;
 
   try {
     showImageAttachmentStatus(
@@ -158,7 +158,10 @@ export async function sendChatImageAttachment({
           // Retry only answers that can change: receipt not yet visible to the server, busy, or network.
           const retryable = (confirmError as { retryable?: unknown } | null)?.retryable === true;
           const delayMs = CHAT_IMAGE_CONFIRM_RETRY_DELAYS_MS[attempt];
-          if (!retryable || delayMs === undefined) throw confirmError;
+          if (!retryable || delayMs === undefined) {
+            retentionSettled = (confirmError as { retryable?: unknown } | null)?.retryable === false;
+            throw confirmError;
+          }
           if (canUpdateStatus()) {
             showImageAttachmentStatus(
               buildImageAttachmentStatus(
@@ -184,7 +187,7 @@ export async function sendChatImageAttachment({
       );
       return;
     }
-    retained = true;
+    retentionSettled = true;
     if (canUpdateStatus()) clearImageAttachmentStatus();
   } catch (imageError) {
     const message = imageError instanceof Error ? imageError.message : failureFallbackMessage;
@@ -194,7 +197,7 @@ export async function sendChatImageAttachment({
       buildImageAttachmentStatus(file, 'error', 'Image was not sent', message, previewUrl, file)
     );
   } finally {
-    try { finishRetention?.(retained); } catch { /* The same confirmation can be checked after reload. */ }
+    try { finishRetention?.(retentionSettled); } catch { /* The same confirmation can be checked after reload. */ }
     if (!canUpdateStatus() && previewUrl) URL.revokeObjectURL(previewUrl);
     if (ownsUpload()) {
       activeImageUploads.delete(clearImageAttachmentStatus);

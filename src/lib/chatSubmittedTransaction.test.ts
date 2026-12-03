@@ -1,3 +1,6 @@
+import { JsonRpcSigner } from '@coti-io/coti-ethers';
+import { createLeaseGuardedEip1193Provider, preserveWalletSendRejection } from '../features/wallet/hooks/useSharedWalletSigner';
+import { createCotiBrowserProvider } from './appShared';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CHAT_SEND_HELD_FOR_SUBMITTED_REASON, checkChatWalletStartReceipt, getChatSendHoldReason, isChatMessageTerminal, readChatWalletStartStatus,
@@ -140,7 +143,24 @@ it('holds a hashless wallet request across retries until the exact sender sequen
     sendUncheckedTransaction.mockRejectedValueOnce({ code: 'ACTION_REJECTED', info: { error: { code: 4001 } } });
     await expect(send(5n)).rejects.toMatchObject({ code: 'ACTION_REJECTED' });
     expect(rows.size).toBe(0);
-    sendUncheckedTransaction.mockRejectedValueOnce(new Error('user rejected in message text only'));
+    const walletRequest = vi.fn(async ({ method }: { method: string }) => {
+      if (method === 'eth_chainId') return `0x${scope.chainId.toString(16)}`;
+      throw new Error(`Unexpected wallet request: ${method}`);
+    });
+    const guardedProvider = createLeaseGuardedEip1193Provider({ request: walletRequest }, () => {
+      throw new Error('Owner wallet session changed before submission');
+    }, () => {});
+    const browserProvider = preserveWalletSendRejection(await createCotiBrowserProvider(guardedProvider));
+    try {
+      const signer = new JsonRpcSigner(browserProvider, scope.ownerAddress);
+      signer.disableAutoOnboard();
+      await expect(submitChatMessageToWallet(signer, { ...request, gasLimit: 30_000n }, reader, false, intent))
+        .rejects.toThrow('Owner wallet session changed before submission');
+      expect(walletRequest.mock.calls).not.toContainEqual([expect.objectContaining({ method: 'eth_sendTransaction' })]);
+      expect(rows.size).toBe(0);
+    } finally { browserProvider.destroy(); }
+
+    sendUncheckedTransaction.mockRejectedValueOnce(new Error('Owner wallet session changed before submission'));
     await expect(send(5n)).rejects.toThrow(expectedHold);
     expect([...rows.values()][0]).toMatch(/^\["3","5","0x[0-9a-f]{64}"\]$/);
     expect([...rows.values()][0]).not.toContain(request.data);

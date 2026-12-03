@@ -84,7 +84,7 @@ import useTradeAgentChatFeeLabels from './features/trading/hooks/useTradeAgentCh
 import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCustomTokenInfoLoader';
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
-import { createChatImageRetention } from './lib/chatImageRetention';
+import { CHAT_IMAGE_RETENTION_RETRY_MS, createChatImageRetention } from './lib/chatImageRetention';
 import type { ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
@@ -3493,7 +3493,18 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
   }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, directChatV2Runtime, groupChatV2Runtime, imageRetention]);
   const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
   useEffect(() => {
-    if (imageRetention) void imageRetention.resume(attachmentHistory).catch(() => undefined);
+    if (!imageRetention) return;
+    let stopped = false;
+    let timer: number | undefined;
+    const resume = async () => {
+      const retry = await imageRetention.resume(attachmentHistory).catch(() => false);
+      if (retry && !stopped) timer = window.setTimeout(resume, CHAT_IMAGE_RETENTION_RETRY_MS);
+    };
+    void resume();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
   }, [attachmentHistory, imageRetention]);
 
   const activateGroup = useCallback((groupId: number) => {
