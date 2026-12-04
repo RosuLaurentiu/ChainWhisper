@@ -20,12 +20,15 @@ jobs:
     environment: github-pages
     runs-on: ubuntu-latest
     env:
-      CW235_BUILD_SHA256: 'e2f6eb7915e99d4455535d0374ddfe06de895221d981b1158632e13830248958'
-      CW235_PREVIOUS_MANIFEST_SHA256: '9a1cb74ce7d566f70c1c998b27f745509e17f5844994af8f10208e05415912e4'
+      CW235_SOURCE_COMMIT: '3fd6bce1dd1146b23ddbb2bda79d62e5c82b24d7'
+      CW235_BUILD_SHA256: '0a575c45e19faad923c31c51cbccda478c709734674ddadd57308e2a17716f4d'
+      CW235_PREVIOUS_MANIFEST_SHA256: 'f4eed61e73d8fe48146344eda0277bd43159bd213bed05d25de24c7608aa6bbe'
       VITE_LOW_RPC_TRIAL: 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CW235_SOURCE_COMMIT }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -66,7 +69,7 @@ jobs:
           test "$(cat CNAME)" = "chainwhisper.app"
           cp CNAME pages-site/CNAME
           cp pages-site.manifest.json pages-site/BUILD_MANIFEST.json
-          printf '{"commit":"%s","network":"coti-testnet"}\n' "$GITHUB_SHA" > pages-site/release.json
+          printf '{"commit":"%s","network":"coti-testnet"}\n' "$(git rev-parse HEAD)" > pages-site/release.json
 
       - name: Disable Jekyll processing
         run: touch pages-site/.nojekyll
