@@ -105,6 +105,7 @@ type GroupChatPanelProps = {
   walletPromptSensitiveActionsDisabled: boolean;
   walletPromptSensitiveActionsTitle: string;
   chatReactionsV1Enabled: boolean;
+  reactionUnavailableReason?: string;
   groupChatV2RepliesEnabled: boolean;
   replyingToMessage: ChatMessage | null;
   onReplyToMessage: (message: ChatMessage) => void;
@@ -198,6 +199,7 @@ export default function GroupChatPanel({
   walletPromptSensitiveActionsDisabled,
   walletPromptSensitiveActionsTitle,
   chatReactionsV1Enabled,
+  reactionUnavailableReason,
   groupChatV2RepliesEnabled,
   replyingToMessage,
   onReplyToMessage,
@@ -580,6 +582,11 @@ export default function GroupChatPanel({
             const canReplyToGroupMessage = !isGroupSystemMessage;
             const chatReactionV1Allowed = chatReactionsV1Enabled &&
               Boolean(message.groupV2);
+            const reactionDisabled = membershipEnded || !message.txHash || sendingReaction || !chatReactionV1Allowed;
+            const reactionTitle = membershipEnded ? 'Membership ended. Reactions are disabled.'
+              : !message.groupV2 ? 'Reactions require a current Chat message.'
+              : !chatReactionV1Allowed ? reactionUnavailableReason ?? 'Checking on-chain reactions…'
+              : 'React publicly on-chain · 1 wallet transaction';
             const replyAction = getGroupReplyActionPolicy({
               archived,
               membershipEnded,
@@ -631,23 +638,11 @@ export default function GroupChatPanel({
                   {canReplyToGroupMessage ? (
                     <MessageActions
                       message={message}
-                      pickerOpen={
-                        !membershipEnded && (!walletPromptSensitiveActionsDisabled || chatReactionV1Allowed) &&
-                        reactionPickerMessageId === message.id
-                      }
+                      pickerOpen={!reactionDisabled && reactionPickerMessageId === message.id}
                       reactedEmojiSet={reactedEmojiSet}
                       sendingReaction={sendingReaction}
-                      reactionDisabled={
-                        membershipEnded || !message.txHash || sendingReaction ||
-                        (walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed)
-                      }
-                      reactionTitle={
-                        membershipEnded ? 'Membership ended. Reactions are disabled.' : walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed
-                          ? walletPromptSensitiveActionsTitle
-                          : chatReactionV1Allowed
-                            ? 'React publicly on-chain · 1 wallet transaction'
-                            : 'React'
-                      }
+                      reactionDisabled={reactionDisabled}
+                      reactionTitle={reactionTitle}
                       reactionDisclosure={
                         chatReactionV1Allowed
                           ? 'Emoji reactions are public on-chain and need one wallet transaction.'
@@ -705,22 +700,13 @@ export default function GroupChatPanel({
                   {messageReactions.length > 0 ? (
                     <div className="message-reactions">
                       {messageReactions.map((reaction) => (
-                        <AppTooltip key={`${message.id}-${reaction.emoji}`} text={
-                            walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed
-                              ? walletPromptSensitiveActionsTitle
-                              : undefined
-                          }><button
+                        <AppTooltip key={`${message.id}-${reaction.emoji}`} text={reactionDisabled ? reactionTitle : undefined}><button
                           type="button"
                           className={reaction.reactedByMe ? 'message-reaction-chip active' : 'message-reaction-chip'}
                           onClick={() => {
                             onSendReaction(message, reaction.emoji).catch(() => {});
                           }}
-                          disabled={
-                            membershipEnded || !message.txHash ||
-                            sendingReaction ||
-                            reaction.reactedByMe ||
-                            (walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed)
-                          }
+                          disabled={reactionDisabled || reaction.reactedByMe}
                           aria-label={`${reaction.reactedByMe ? 'Your reaction' : 'Reaction'} ${reaction.emoji}, ${
                             reaction.count
                           } ${reaction.count === 1 ? 'reaction' : 'reactions'}`}

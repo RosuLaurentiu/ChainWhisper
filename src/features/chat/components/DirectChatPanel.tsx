@@ -102,6 +102,7 @@ type DirectChatPanelProps = {
   walletPromptSensitiveActionsDisabled: boolean;
   walletPromptSensitiveActionsTitle: string;
   chatReactionsV1Enabled: boolean;
+  reactionUnavailableReason?: string;
   directChatV2RepliesEnabled: boolean;
   pendingNativeCreditLabel: string;
   withdrawingNativeCredit: boolean;
@@ -213,6 +214,7 @@ function DirectChatPanel({
   walletPromptSensitiveActionsDisabled,
   walletPromptSensitiveActionsTitle,
   chatReactionsV1Enabled,
+  reactionUnavailableReason,
   directChatV2RepliesEnabled,
   pendingNativeCreditLabel,
   withdrawingNativeCredit,
@@ -619,6 +621,10 @@ function DirectChatPanel({
             });
             const chatReactionV1Allowed = chatReactionsV1Enabled &&
               Boolean(message.directV2);
+            const reactionDisabled = !message.txHash || sendingReaction || !chatReactionV1Allowed;
+            const reactionTitle = !message.directV2 ? 'Reactions require a current Chat message.'
+              : !chatReactionV1Allowed ? reactionUnavailableReason ?? 'Checking on-chain reactions…'
+              : 'React publicly on-chain · 1 wallet transaction';
             const previousMessage = virtualItem.index > 0 ? renderableMessages[virtualItem.index - 1] : undefined;
             const messageDayLabel = formatMessageDay(message.timestamp);
             const showDayLine = Boolean(messageDayLabel) && (!previousMessage || !isSameMessageDay(previousMessage.timestamp, message.timestamp));
@@ -652,23 +658,11 @@ function DirectChatPanel({
                 >
                   <MessageActions
                     message={message}
-                    pickerOpen={
-                      (!walletPromptSensitiveActionsDisabled || chatReactionV1Allowed) &&
-                      reactionPickerMessageId === message.id
-                    }
+                    pickerOpen={!reactionDisabled && reactionPickerMessageId === message.id}
                     reactedEmojiSet={reactedEmojiSet}
                     sendingReaction={sendingReaction}
-                    reactionDisabled={
-                      !message.txHash || sendingReaction ||
-                      (walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed)
-                    }
-                    reactionTitle={
-                      walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed
-                        ? walletPromptSensitiveActionsTitle
-                        : chatReactionV1Allowed
-                          ? 'React publicly on-chain · 1 wallet transaction'
-                          : 'React'
-                    }
+                    reactionDisabled={reactionDisabled}
+                    reactionTitle={reactionTitle}
                     reactionDisclosure={
                       chatReactionV1Allowed
                         ? 'Emoji reactions are public on-chain and need one wallet transaction.'
@@ -805,22 +799,13 @@ function DirectChatPanel({
                   {messageReactions.length > 0 ? (
                     <div className="message-reactions">
                       {messageReactions.map((reaction) => (
-                        <AppTooltip key={`${message.id}-${reaction.emoji}`} text={
-                            walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed
-                              ? walletPromptSensitiveActionsTitle
-                              : undefined
-                          }><button
+                        <AppTooltip key={`${message.id}-${reaction.emoji}`} text={reactionDisabled ? reactionTitle : undefined}><button
                           type="button"
                           className={reaction.reactedByMe ? 'message-reaction-chip active' : 'message-reaction-chip'}
                           onClick={() => {
                             onSendReaction(message, reaction.emoji).catch(() => {});
                           }}
-                          disabled={
-                            !message.txHash ||
-                            sendingReaction ||
-                            reaction.reactedByMe ||
-                            (walletPromptSensitiveActionsDisabled && !chatReactionV1Allowed)
-                          }
+                          disabled={reactionDisabled || reaction.reactedByMe}
                           aria-label={`${reaction.reactedByMe ? 'Your reaction' : 'Reaction'} ${reaction.emoji}, ${
                             reaction.count
                           } ${reaction.count === 1 ? 'reaction' : 'reactions'}`}

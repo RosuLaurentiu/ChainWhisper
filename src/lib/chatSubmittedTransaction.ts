@@ -107,8 +107,16 @@ const readPendingChatMessageHashes = (scope: PendingMessageScope): string[] | un
 export type ChatWalletRecoveryResult = 'confirmed' | 'reverted' | 'pending' | 'different' | 'no-record';
 export type ChatWalletRecovery = Readonly<{
   scope: PendingMessageScope;
+  finalizedOutgoingHash?: string;
   check: (hash: string) => Promise<ChatWalletRecoveryResult>;
 }>;
+
+export const latestFinalizedOutgoingChatHash = (messages: readonly ChatMessage[]): string | undefined =>
+  messages.reduceRight<string | undefined>((hash, message) => {
+    if (hash || message.direction !== 'outgoing') return hash;
+    const source = message.directV2 ?? message.groupV2;
+    return source?.finality === 'finalized' ? source.transactionHash : undefined;
+  }, undefined);
 
 export const reconcileChatWalletRecovery = async (
   scope: PendingMessageScope,

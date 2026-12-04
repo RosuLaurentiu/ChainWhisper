@@ -61,6 +61,14 @@ const renderDirectHistory = (syncingHistory: boolean, activeMessages: ChatMessag
   } as unknown as ComponentProps<typeof DirectChatPanel>));
 
 describe('DirectChatPanel history state', () => {
+  it('only enables a finalized message reaction after reactions are ready', () => {
+    const message = { ...directV2Message, txHash: directV2Message.directV2!.transactionHash };
+    const button = (ready: boolean) => renderDirectHistory(false, [message], false, true,
+      { chatReactionsV1Enabled: ready }).match(/<button[^>]*class="message-react-action"[^>]*>/)?.[0];
+    expect(button(false)).toContain('disabled=""');
+    expect(button(true)).not.toContain('disabled=""');
+  });
+
   it('keeps a saved private name in the header and input after discovery refreshes', () => {
     const peer = '0x2222222222222222222222222222222222222222';
     const privateName = 'Synthetic owner label';

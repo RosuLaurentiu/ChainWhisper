@@ -2,8 +2,9 @@ import { JsonRpcSigner } from '@coti-io/coti-ethers';
 import { createLeaseGuardedEip1193Provider, preserveWalletSendRejection } from '../features/wallet/hooks/useSharedWalletSigner';
 import { createCotiBrowserProvider } from './appShared';
 import { describe, expect, it, vi } from 'vitest';
+import type { ChatMessage } from './appShared';
 import {
-  CHAT_SEND_HELD_FOR_SUBMITTED_REASON, checkChatWalletStartReceipt, getChatSendHoldReason, isChatMessageTerminal, readChatWalletStartStatus,
+  CHAT_SEND_HELD_FOR_SUBMITTED_REASON, checkChatWalletStartReceipt, getChatSendHoldReason, isChatMessageTerminal, latestFinalizedOutgoingChatHash, readChatWalletStartStatus,
   reconcileChatWalletRecovery, rememberPendingChatMessage, requireNoPendingChatMessage, submitChatMessageToWallet
 } from './chatSubmittedTransaction';
 
@@ -30,6 +31,17 @@ const scope = {
 };
 const hash = `0x${'33'.repeat(32)}`;
 const blockHash = `0x${'44'.repeat(32)}`;
+
+it('chooses only a finalized outgoing Chat receipt for an automatic wallet recovery check', () => {
+  const message = (direction: ChatMessage['direction'], finality: 'finalized' | 'confirmed', transactionHash: string) =>
+    ({ direction, directV2: { finality, transactionHash } } as ChatMessage);
+  expect(latestFinalizedOutgoingChatHash([
+    message('outgoing', 'finalized', hash),
+    message('outgoing', 'confirmed', blockHash),
+    message('incoming', 'finalized', blockHash)
+  ])).toBe(hash);
+  expect(latestFinalizedOutgoingChatHash([message('outgoing', 'confirmed', blockHash)])).toBeUndefined();
+});
 
 it('retains the original hash across sessions and unrelated release, thread and wallet scopes', async () => {
   const rows = new Map<string, string>();

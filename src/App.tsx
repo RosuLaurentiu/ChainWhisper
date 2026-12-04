@@ -63,7 +63,7 @@ import useChatMemoCrypto from './features/chat/hooks/useChatMemoCrypto';
 import useDirectComposerPromptEstimates from './features/chat/hooks/useDirectComposerPromptEstimates';
 import useUnreadConversationNotifications from './features/chat/hooks/useUnreadConversationNotifications';
 import useTipComposerState from './features/chat/hooks/useTipComposerState';
-import useMessageReactionActions from './features/chat/hooks/useMessageReactionActions';
+import useMessageReactionActions, { CHAT_REACTIONS_NOT_READY } from './features/chat/hooks/useMessageReactionActions';
 import useMessageReactions from './features/chat/hooks/useMessageReactions';
 import useChatReactionsV1Runtime from './features/chat/hooks/useChatReactionsV1Runtime';
 import useChatThreadScroll from './features/chat/hooks/useChatThreadScroll';
@@ -85,7 +85,7 @@ import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCust
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
 import { CHAT_IMAGE_RETENTION_RETRY_MS, createChatImageRetention } from './lib/chatImageRetention';
-import { reconcileChatWalletRecovery, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
+import { latestFinalizedOutgoingChatHash, reconcileChatWalletRecovery, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
 import { readDirectChatV2ContactSettingsSerially } from './lib/directChatV2ContactSettings';
@@ -1566,6 +1566,10 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
     runtime: chatReactionsV1Runtime,
     deferSync: deferNotificationStartup || !ownerAesReady || activePage !== 'chat'
   });
+  useEffect(() => {
+    if (chatReactionsV1Enabled) setError(previous => previous === CHAT_REACTIONS_NOT_READY ? '' : previous);
+  }, [chatReactionsV1Enabled]);
+  const reactionUnavailableReason = chatReactionsV1RuntimeError || chatReactionsV1SyncError || 'Checking on-chain reactions…';
   const {
     getReactionsForMessage,
     isReactionOnlyMessage
@@ -3476,6 +3480,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         (kind === 'group' ? activeGroupIdRef.current === activeGroupId : activeContactRef.current === activeContact));
   }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, activePage, browserOwnerDataScopeKey, currentWalletKeyRef,
     directChatV2Runtime, groupChatV2Runtime, imageRetentionScope, ownerAesKey, ownerAesReady]);
+  const finalizedOutgoingHash = useMemo(() => latestFinalizedOutgoingChatHash(activeThreadMessages), [activeThreadMessages]);
   const walletRecovery = useMemo<WalletRecovery | undefined>(() => {
     if (!imageRetention) return;
     const scope = {
@@ -3490,6 +3495,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         : groupChatV2PrivateScopeRef.current === groupChatV2PrivateScope && groupChatV2Runtime?.isCurrent()) === true;
     return {
       scope,
+      finalizedOutgoingHash,
       check: async (hash) => {
         if (!scopeIsCurrent() || !isOwnerScopeCurrent()) return 'pending';
         return reconcileChatWalletRecovery(scope, async () => activeGroupId !== null
@@ -3512,7 +3518,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
       }
     };
   }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, currentWalletKeyRef, directChatV2DiscoveryScope,
-    directChatV2Runtime, groupChatV2PrivateScope, groupChatV2Runtime, imageRetention, imageRetentionScope]);
+    directChatV2Runtime, finalizedOutgoingHash, groupChatV2PrivateScope, groupChatV2Runtime, imageRetention, imageRetentionScope]);
   const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
   useEffect(() => {
     if (!imageRetention) return;
@@ -5147,6 +5153,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
                 walletPromptSensitiveActionsDisabled={browserWalletLiteMode && directChatV2Runtime?.enabled !== true}
                 walletPromptSensitiveActionsTitle={browserWalletLiteModeTitle}
                 chatReactionsV1Enabled={chatReactionsV1Enabled}
+                reactionUnavailableReason={reactionUnavailableReason}
                 groupChatV2RepliesEnabled={
                   activeSignerSource === 'metamask' && groupChatV2Runtime?.enabled === true
                 }
@@ -5226,6 +5233,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
                 walletPromptSensitiveActionsDisabled={browserWalletLiteMode}
                 walletPromptSensitiveActionsTitle={browserWalletLiteModeTitle}
                 chatReactionsV1Enabled={chatReactionsV1Enabled}
+                reactionUnavailableReason={reactionUnavailableReason}
                 directChatV2RepliesEnabled={
                   activeSignerSource === 'metamask' && directChatV2Runtime?.enabled === true
                 }

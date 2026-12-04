@@ -163,6 +163,12 @@ describe('archived Group view', () => {
     expect(html).not.toContain('>Refresh</button>');
   });
 
+  it('disables reaction controls while the canonical reaction view is unavailable', () => {
+    const html = renderToStaticMarkup(<GroupChatPanel {...panelProps(false)} chatReactionsV1Enabled={false} />);
+    const reaction = html.match(/<button[^>]*class="message-react-action"[^>]*>/)?.[0];
+    expect(reaction).toContain('disabled=""');
+  });
+
   it.each([false, undefined])('retains normal controls when archived is %s', (archived) => {
     const props = panelProps(false);
     if (archived === undefined) delete props.activeGroupMeta!.archived;

@@ -10,6 +10,8 @@ import {
 
 type StateSetter<T> = (next: T | ((previous: T) => T)) => void;
 
+export const CHAT_REACTIONS_NOT_READY = 'Public reactions are not active for this chat deployment yet.';
+
 type ReactionSummary = {
   emoji: string;
   count: number;
@@ -64,7 +66,7 @@ export default function useMessageReactionActions({
       return;
     }
     if (activeSignerSource !== 'metamask' || !submitChatReactionV1) {
-      setError(unavailableReason?.trim() || 'Public reactions are not active for this chat deployment yet.');
+      setError(unavailableReason?.trim() || CHAT_REACTIONS_NOT_READY);
       return;
     }
 

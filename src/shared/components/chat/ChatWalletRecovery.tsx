@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import {
   readChatWalletStartStatus, subscribeChatWalletStart,
   type ChatWalletRecovery as Recovery, type ChatWalletRecoveryResult
@@ -18,6 +18,14 @@ export default function ChatWalletRecovery({ recovery }: { recovery: Recovery })
   const [hash, setHash] = useState('');
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const checkedHistoryHash = useRef<string | undefined>(undefined);
+  const { finalizedOutgoingHash } = recovery;
+  useEffect(() => {
+    if (status !== 'checkable' || checking || !finalizedOutgoingHash ||
+        checkedHistoryHash.current === finalizedOutgoingHash) return;
+    checkedHistoryHash.current = finalizedOutgoingHash;
+    void recovery.check(finalizedOutgoingHash).catch(() => { /* Keep the manual receipt check available. */ });
+  }, [checking, finalizedOutgoingHash, recovery, status]);
   if (!status && !feedback) return null;
 
   const check = async (event: FormEvent<HTMLFormElement>) => {
@@ -37,8 +45,9 @@ export default function ChatWalletRecovery({ recovery }: { recovery: Recovery })
     <div className="chat-compose-prompt-estimate warning chat-wallet-recovery">
       {status === 'checkable' ? (
         <details>
-          <summary>Check an unresolved wallet request</summary>
+          <summary>Check a previous message</summary>
           <form onSubmit={check}>
+            <p>Chat is waiting to verify an earlier send. If it appears in your wallet activity, paste its transaction hash below. This only checks the receipt.</p>
             <label>
               Transaction hash from your wallet activity
               <input autoComplete="off" spellCheck={false} value={hash} maxLength={70} onChange={(event) => {
