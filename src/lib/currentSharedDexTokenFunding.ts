@@ -2,7 +2,7 @@ import { Interface, getAddress, keccak256 } from '@coti-io/coti-ethers';
 import { resolveCurrentSharedTokenDistribution, CURRENT_SHARED_DEX_TOKENS } from './currentSharedDexTokenDistribution';
 import type { CurrentCheapDexCandidateKey } from './dexV2Deployment';
 import { resolvePreparedDexScope } from './currentDexPreparedScope';
-import { assertCurrentAppSharedFundingAuthority, assertCurrentAppLimitAuthority, assertCurrentAppPoolAuthority, assertCurrentAppPoolAllowanceCleanupAuthority } from './currentDexC1SwapPolicy';
+import { assertCurrentAppSharedFundingAuthority, assertCurrentAppLimitAuthority, assertCurrentAppPoolAuthority, assertCurrentAppWalletAllowanceAuthority } from './currentDexC1SwapPolicy';
 import type { readCurrentSharedDexTokenFunds } from './currentSharedDexTokenFunds';
 import { type CurrentCheapDexPreparedQuote } from './currentDexSubmission';
 import { type CurrentTransport } from './currentDexSendBoundary';
@@ -45,16 +45,18 @@ export type CurrentSharedTokenFundingReview = CurrentSharedTokenFundingPrepared 
 }>;
 export type CurrentSharedPoolApprovalPrepared = Readonly<{ token: string; amount: bigint; data: string;
   cleanup: boolean; recovery?: true; marketId: string; canonicalIndex: 0 | 1; core: string; graph: string; packageSha256: string; readyToSign: false }>;
-export type CurrentSharedPoolAllowanceCleanupBinding = Readonly<{ kind: 'allowance-cleanup'; graph: string; packageSha256: string;
+type WalletAllowanceBinding = Readonly<{ kind: 'allowance-cleanup' | 'allowance-update'; targetAllowance: bigint; graph: string; packageSha256: string;
   chainId: bigint; from: string; to: string; core: string; marketId: string; poolTokens: readonly [string, string];
   assertCurrent: () => Promise<void>; readyToSign: false }>;
-type PoolApprovalBinding = PoolFunding | CurrentSharedPoolAllowanceCleanupBinding;
-const isAllowanceCleanup = (binding: PoolApprovalBinding): binding is CurrentSharedPoolAllowanceCleanupBinding => 'kind' in binding && binding.kind === 'allowance-cleanup';
+type PoolApprovalBinding = PoolFunding | WalletAllowanceBinding;
+const isWalletAllowance = (binding: PoolApprovalBinding): binding is WalletAllowanceBinding =>
+  'kind' in binding && (binding.kind === 'allowance-cleanup' || binding.kind === 'allowance-update');
+type WalletAllowanceConfirm = (review: { token: string; amount: bigint; previousAllowance: bigint; spender: string; cleanup: boolean }) => Promise<boolean>;
 const poolApprovalSessions = new WeakMap<object, { signer: object; funding: PoolApprovalBinding }>();
 export const assertCurrentSharedPoolApprovalPrepared = (prepared: CurrentSharedPoolApprovalPrepared, signer: object) => {
   const issued = poolApprovalSessions.get(prepared);
   if (!issued || issued.signer !== signer) throw new Error('Pool approval was not prepared in this wallet session.');
-  if (!isAllowanceCleanup(issued.funding)) assertCurrentPoolFundingPrepared(issued.funding, signer);
+  if (!isWalletAllowance(issued.funding)) assertCurrentPoolFundingPrepared(issued.funding, signer);
   return issued.funding;
 };
 export type CurrentSharedSwapApprovalReview = Readonly<{ candidate: CurrentCheapDexCandidateKey; owner: string; token: string;
@@ -231,7 +233,7 @@ export const createCurrentSharedDexTokenFundingAdapter = ({ candidate = 'cheap-h
   const approvals = new WeakMap<object, { before: Funds; deadline: bigint; funding: PoolApprovalBinding; targetAllowance?: bigint }>();
   const assertPoolApprovalAdmission = async (funding: PoolApprovalBinding) => {
     await assertAllowanceMutationIdle();
-    if (isAllowanceCleanup(funding)) return assertCurrentAppPoolAllowanceCleanupAuthority(policy.graph, owner, signer);
+    if (isWalletAllowance(funding)) return assertCurrentAppWalletAllowanceAuthority(policy.graph, owner, signer);
     if (candidate !== 'cheap-history') return assertApprovalAdmission();
     assertCurrentPoolFundingPrepared(funding, signer);
     const topUp = 'positionId' in funding;
@@ -274,14 +276,16 @@ export const createCurrentSharedDexTokenFundingAdapter = ({ candidate = 'cheap-h
     const saved = approvals.get(p);
     if (!saved || !same(p.core, policy.core) || p.graph !== policy.graph || p.packageSha256 !== policy.packageSha256 || p.readyToSign !== false) throw new FundingProofError('Pool approval was not prepared in this session.');
     const funding = saved.funding; await funding.assertCurrent();
-    if (isAllowanceCleanup(funding)) {
+    if (isWalletAllowance(funding)) {
       const pair = resolvePreparedDexScope(candidate).candidate.pairs.find(pair => pair.marketId === funding.marketId);
+      const cleanup = funding.kind === 'allowance-cleanup';
       if (candidate !== 'cheap-history' || !pair || funding.graph !== policy.graph || funding.packageSha256 !== policy.packageSha256 ||
           funding.chainId !== chainId || !same(funding.from, owner) || !same(funding.to, policy.core) || !same(funding.core, policy.core) ||
           !pair.tokens.every((token, i) => same(funding.poolTokens[i], token)) || funding.readyToSign !== false ||
-          p.recovery !== true || p.cleanup !== true || p.amount !== 0n || p.marketId !== funding.marketId ||
+          p.recovery !== (cleanup ? true : undefined) || p.cleanup !== cleanup || p.amount !== funding.targetAllowance ||
+          (p.amount === 0n) !== cleanup || p.marketId !== funding.marketId ||
           (p.canonicalIndex !== 0 && p.canonicalIndex !== 1) || !same(p.token, funding.poolTokens[p.canonicalIndex])) {
-        throw new FundingProofError('Pool cleanup differs from its exact allowance-only binding.');
+        throw new FundingProofError('Wallet approval differs from its reviewed allowance.');
       }
     } else {
       assertCurrentPoolFundingPrepared(funding, signer); requireFundingIdentity(funding);
@@ -294,7 +298,7 @@ export const createCurrentSharedDexTokenFundingAdapter = ({ candidate = 'cheap-h
     if (!same(await transport.readBlockHash(Number(saved.before.head.number)), saved.before.head.hash)) throw new FundingProofError('Pool approval review block changed.');
     if (fresh) {
       await assertPoolApprovalAdmission(funding); b.requireEmptyPending();
-      if (!isAllowanceCleanup(funding)) {
+      if (!isWalletAllowance(funding)) {
         if (!p.cleanup) await funding.assertApprovalCurrent();
         if (p.cleanup) await funding.assertUnfundedCleanupCurrent();
       }
@@ -454,6 +458,34 @@ export const createCurrentSharedDexTokenFundingAdapter = ({ candidate = 'cheap-h
         privateAccountingVerified: verifyEffect, ...(verifyEffect ? { reviewedTargetVerified: false as const } : {}) });
     } catch (error) { if (knownProofFailure(error)) blockCurrentTokenFundingVerification(storage, pending); throw error; }
   };
+  const prepareWalletAllowance = async (marketId: string, canonicalIndex: 0 | 1, amount: bigint, confirm: WalletAllowanceConfirm) => {
+    assertCurrentAppWalletAllowanceAuthority(policy.graph, owner, signer); await assertAllowanceMutationIdle(); b.requireEmptyPending();
+    const pair = resolvePreparedDexScope(candidate).candidate.pairs.find(pair => pair.marketId === marketId);
+    if (candidate !== 'cheap-history' || !pair || (canonicalIndex !== 0 && canonicalIndex !== 1) || !encrypt ||
+        typeof amount !== 'bigint' || amount < 0n || amount > CURRENT_SHARED_SWAP_APPROVAL_MAXIMUM || typeof confirm !== 'function') {
+      throw new FundingProofError('Invalid registered wallet allowance.');
+    }
+    const cleanup = amount === 0n;
+    const token = getAddress(pair.tokens[canonicalIndex]), before = await inspect(await b.currentHead(undefined, CURRENT_SHARED_TOKEN_FUNDING_GAS_CAP));
+    const previousAllowance = before.tokens[indexOf(token)].allowance;
+    if (previousAllowance === amount || !await confirm(Object.freeze({ token, amount, previousAllowance, spender: policy.core, cleanup }))) return null;
+    assertCurrentAppWalletAllowanceAuthority(policy.graph, owner, signer); await assertAllowanceMutationIdle();
+    await transport.assertCurrent(); b.requireEmptyPending();
+    const current = await inspect(await b.currentHead(undefined, CURRENT_SHARED_TOKEN_FUNDING_GAS_CAP));
+    if (!current.tokens.every((t, i) => equalToken(t, before.tokens[i]))) throw new FundingProofError('Wallet approval funds changed during confirmation.');
+    const input = await encrypt(amount, token, currentTokenFundingAbi.getFunction('approve')!.selector); await transport.assertCurrent();
+    const funding: WalletAllowanceBinding = Object.freeze({ kind: cleanup ? 'allowance-cleanup' : 'allowance-update',
+      targetAllowance: amount, ...identity, chainId, from: owner, to: policy.core, marketId,
+      poolTokens: Object.freeze([...pair.tokens]) as readonly [string, string], readyToSign: false,
+      assertCurrent: async () => { assertCurrentAppWalletAllowanceAuthority(policy.graph, owner, signer); await transport.assertCurrent(); } });
+    const prepared: CurrentSharedPoolApprovalPrepared = Object.freeze({ ...identity, token, amount, cleanup,
+      ...(cleanup ? { recovery: true as const } : {}), canonicalIndex, marketId,
+      data: currentTokenFundingAbi.encodeFunctionData('approve', [policy.core, input]), readyToSign: false });
+    approvals.set(prepared, { before, deadline: now() + 300n, funding, targetAllowance: amount });
+    poolApprovalSessions.set(prepared, { signer, funding });
+    await validateApproval(prepared, true);
+    return prepared;
+  };
   return Object.freeze({
     reconcilePendingSharedTokenApproval: (knownHash?: string) => recoverPendingApproval(knownHash, true),
     prepareSharedLimitApproval: async ({ funding, approvalMode = 'exact', confirm }: { funding: CurrentLimitFundingReview; approvalMode?: TokenApprovalMode | (() => TokenApprovalMode);
@@ -564,29 +596,13 @@ export const createCurrentSharedDexTokenFundingAdapter = ({ candidate = 'cheap-h
         } });
       } catch (error) { if (!signing || wasCurrentDexUnsentReleased(error)) used.delete(p); throw error; }
     },
-    prepareSharedPoolAllowanceCleanup: async ({ marketId, canonicalIndex, confirm }: {
-      marketId: string; canonicalIndex: 0 | 1;
-      confirm: (review: { token: string; amount: bigint; previousAllowance: bigint; spender: string; cleanup: boolean }) => Promise<boolean>
-    }) => {
-      assertCurrentAppPoolAllowanceCleanupAuthority(policy.graph, owner, signer); await assertAllowanceMutationIdle(); b.requireEmptyPending();
-      const pair = resolvePreparedDexScope(candidate).candidate.pairs.find(pair => pair.marketId === marketId);
-      if (candidate !== 'cheap-history' || !pair || (canonicalIndex !== 0 && canonicalIndex !== 1) || !encrypt || typeof confirm !== 'function') {
-        throw new FundingProofError('Invalid registered Pool allowance cleanup.');
-      }
-      const token = getAddress(pair.tokens[canonicalIndex]), before = await inspect(await b.currentHead(undefined, CURRENT_SHARED_TOKEN_FUNDING_GAS_CAP));
-      const previousAllowance = before.tokens[indexOf(token)].allowance;
-      if (previousAllowance === 0n) return null;
-      if (!await confirm(Object.freeze({ token, amount: 0n, previousAllowance, spender: policy.core, cleanup: true }))) return null;
-      assertCurrentAppPoolAllowanceCleanupAuthority(policy.graph, owner, signer); await transport.assertCurrent(); b.requireEmptyPending();
-      const current = await inspect(await b.currentHead(undefined, CURRENT_SHARED_TOKEN_FUNDING_GAS_CAP));
-      if (!current.tokens.every((t, i) => equalToken(t, before.tokens[i]))) throw new FundingProofError('Pool approval funds changed during confirmation.');
-      const input = await encrypt(0n, token, currentTokenFundingAbi.getFunction('approve')!.selector); await transport.assertCurrent();
-      const funding: CurrentSharedPoolAllowanceCleanupBinding = Object.freeze({ kind: 'allowance-cleanup', ...identity, chainId,
-        from: owner, to: policy.core, marketId, poolTokens: Object.freeze([...pair.tokens]) as readonly [string, string], readyToSign: false,
-        assertCurrent: async () => { assertCurrentAppPoolAllowanceCleanupAuthority(policy.graph, owner, signer); await transport.assertCurrent(); } });
-      const p: CurrentSharedPoolApprovalPrepared = Object.freeze({ ...identity, token, amount: 0n, cleanup: true, recovery: true,
-        canonicalIndex, marketId, data: currentTokenFundingAbi.encodeFunctionData('approve', [policy.core, input]), readyToSign: false });
-      approvals.set(p, { before, deadline: now() + 300n, funding }); poolApprovalSessions.set(p, { signer, funding }); await validateApproval(p, true); return p;
+    prepareSharedPoolAllowanceCleanup: ({ marketId, canonicalIndex, confirm }: {
+      marketId: string; canonicalIndex: 0 | 1; confirm: WalletAllowanceConfirm;
+    }) => prepareWalletAllowance(marketId, canonicalIndex, 0n, confirm),
+    prepareSharedWalletAllowance: async ({ token, amount, confirm }: { token: string; amount: bigint; confirm: WalletAllowanceConfirm }) => {
+      const pair = resolvePreparedDexScope(candidate).candidate.pairs.find(pair => pair.tokens.some(registered => same(token, registered)));
+      if (!pair || typeof amount !== 'bigint' || amount <= 0n) throw new FundingProofError('Invalid registered wallet allowance.');
+      return prepareWalletAllowance(pair.marketId, pair.tokens.findIndex(registered => same(token, registered)) as 0 | 1, amount, confirm);
     },
     readSharedPoolAllowances: async (funding: PoolFunding, modes: readonly [TokenApprovalMode, TokenApprovalMode] = ['exact', 'exact']): Promise<readonly [boolean, boolean]> => {
       await assertPoolApprovalAdmission(funding); b.requireEmptyPending(); assertCurrentPoolFundingPrepared(funding, signer);

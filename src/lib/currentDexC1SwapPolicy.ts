@@ -114,12 +114,13 @@ export const CURRENT_APP_POOL_ENGINEERING_OWNERS = Object.freeze([
   '0xdc9f6af38d2cab7b298bbcd807e521ef71ef5d91',
   '0x23abde1d22019d52852d6845c9444326dde1d99e'
 ]);
-export const assertCurrentAppPoolAllowanceCleanupAuthority = (graph: string, owner: string, signer?: object) => {
+export const assertCurrentAppWalletAllowanceAuthority = (graph: string, owner: string, signer?: object) => {
   if (graph === selected.graph && graph === CW235_DESKTOP_RELEASE.dex.graph && isCurrentDexBrowserSigner(signer,graph,owner)) return;
   if (graph !== selected.graph || graph !== build13.graph || !isCurrentDexBrowserSigner(signer,graph,owner) && !CURRENT_APP_POOL_ENGINEERING_OWNERS.includes(owner.toLowerCase())) {
-    throw new Error('Shared-history DEX App signing hold remains active: Pool allowance cleanup owner or candidate is outside engineering scope.');
+    throw new Error('Shared-history DEX App signing hold remains active: wallet allowance owner or candidate is outside engineering scope.');
   }
 };
+export const assertCurrentAppPoolAllowanceCleanupAuthority = assertCurrentAppWalletAllowanceAuthority;
 export type CurrentAppPoolScope = Readonly<{ owner: string;
   action: 'create' | 'top-up' | 'approve-create' | 'approve-top-up' | 'clear-create' | 'clear-top-up' | 'snapshot' | 'withdraw' | 'close' | 'close-to-escrow' | 'transfer' | 'activate' | 'resume' | CurrentPoolClaimAction;
   positionId?: bigint; activeSnapshot?: boolean; budgets?: readonly [bigint, bigint]; classId?: bigint;

@@ -7,13 +7,15 @@ type TradeActionConfirmModalProps = {
   details?: ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
+  confirmDisabled?: boolean;
 };
 
 export default function TradeActionConfirmModal({
   confirmation,
   details,
   onCancel,
-  onConfirm
+  onConfirm,
+  confirmDisabled
 }: TradeActionConfirmModalProps) {
   if (!confirmation) {
     return (
@@ -81,7 +83,7 @@ export default function TradeActionConfirmModal({
               {confirmation.secondaryLabel ?? 'Cancel'}
             </button>
           ) : null}
-          <button type="button" className={`connect-btn wallet-primary-action${confirmation.tone === 'danger' ? ' trade-action-confirm-danger' : ''}`} onClick={onConfirm}>
+          <button type="button" className={`connect-btn wallet-primary-action${confirmation.tone === 'danger' ? ' trade-action-confirm-danger' : ''}`} onClick={onConfirm} disabled={confirmDisabled}>
             {confirmation.primaryLabel}
           </button>
         </div>

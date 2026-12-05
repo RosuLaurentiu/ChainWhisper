@@ -1993,17 +1993,75 @@
     padding: 0 12px;
   }
 }
-/* CW-095. Token approvals window: the Check approvals and Revoke buttons use the size of the window's
-   Cancel button (secondary), and the detail lines keep the window spacing. */
+/* CW-219: the approval mode is a row of the settings, in the type size of the other setting names. */
+.dex-v2-approval-policy { display: grid; gap: 0; margin-block: 4px 0; }
+.dex-v2-approval-policy > button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent;
+  color: var(--text-primary); text-align: left; font: inherit; font-size: .8125rem; font-weight: 700;
+}
+@media (pointer: coarse) { .dex-v2-approval-policy > button { min-height: 44px; } }
+.dex-v2-approval-switch-track {
+  position: relative; flex: 0 0 32px; height: 18px; border: 1px solid var(--approved-border);
+  border-radius: 4px; background: rgba(93, 87, 108, .52);
+}
+.dex-v2-approval-switch-track > i {
+  position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--text-primary);
+}
+.dex-v2-approval-policy > button[aria-checked='true'] .dex-v2-approval-switch-track { background: #7540c9; border-color: #8f52e8; }
+.dex-v2-approval-policy > button[aria-checked='true'] i { transform: translateX(14px); }
+.dex-v2-approval-policy small { color: var(--text-secondary); font-size: .8125rem; font-weight: normal; }
+/* Keep the wallet approval actions aligned with their token and current allowance. */
 :root body .trade-action-confirm-content > .token-approvals-details {
   display: grid;
-  justify-items: start;
   gap: 12px;
 }
+:root body .token-approvals-details > .connect-btn {
+  justify-self: start;
+}
 :root body .token-approvals-details > .token-approvals-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 5.25rem;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
   color: var(--text-primary);
   font-size: .875rem;
+}
+:root body .token-approvals-row > span {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+:root body .token-approvals-row small {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+:root body .token-approvals-row .connect-btn {
+  width: 100%;
+  padding-inline: 8px;
+}
+:root body .token-approval-editor,
+:root body .token-approval-editor label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+:root body .token-approval-editor [role="alert"] {
+  margin: 0;
+  color: var(--text-primary);
+}
+:root body .token-approval-spender {
+  color: var(--text-secondary);
+  font-size: .8125rem;
+}
+:root body .token-approval-spender summary {
+  cursor: pointer;
+}
+:root body .token-approval-spender code {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
 }

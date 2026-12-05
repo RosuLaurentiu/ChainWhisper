@@ -15,26 +15,49 @@ vi.mock('react',async original=>({...await original<typeof import('react')>(),
   useMemo:(create:()=>unknown,deps:unknown[])=>{const i=hooks.index++,prior=hooks.values[i] as {deps:unknown[];value:unknown}|undefined;
     if(!prior||deps.some((value,n)=>value!==prior.deps[n]))hooks.values[i]={deps,value:create()};return(hooks.values[i] as {value:unknown}).value;}
 }));
-type ElementProps={children?:ReactNode;onClick?:()=>void;disabled?:boolean};
+type ElementProps={children?:ReactNode;onClick?:()=>void;disabled?:boolean;'aria-label'?:string};
 const nodes=(value:ReactNode):ReactElement<ElementProps>[]=>Array.isArray(value)?value.flatMap(nodes):isValidElement<ElementProps>(value)?[value,...nodes(value.props.children)]:[];
 const text=(value:ReactNode):string=>Array.isArray(value)?value.map(text).join(''):isValidElement<ElementProps>(value)?text(value.props.children):typeof value==='string'?value:'';
 afterEach(()=>{hooks.index=0;hooks.values=[];vi.clearAllMocks();});
-function fixture(){
-  const token=candidate.tokens[0][0],funds={tokens:[{address:token,symbol:'TOKEN',allowance:MAX_TOKEN_ALLOWANCE}]};
+function fixture(allowance=MAX_TOKEN_ALLOWANCE){
+  const token=candidate.tokens[0][0],funds={tokens:[{address:token,symbol:'TOKEN',allowance}]};
   const recover=vi.fn(async()=>({privateAccountingVerified:true,fundingOutcome:'verified'}));
-  const cap={reconcilePendingSharedTokenApproval:vi.fn(async()=>null as {privateAccountingVerified:boolean}|null),readSharedTokenFunding:vi.fn(async()=>funds),prepareSharedPoolAllowanceCleanup:vi.fn(async()=>({})),submitSharedPoolApproval:vi.fn(async()=>({recover}))};
+  const cap={reconcilePendingSharedTokenApproval:vi.fn(async()=>null as {privateAccountingVerified:boolean}|null),readSharedTokenFunding:vi.fn(async()=>funds),prepareSharedPoolAllowanceCleanup:vi.fn(async()=>({})),prepareSharedWalletAllowance:vi.fn(async()=>({})),submitSharedPoolApproval:vi.fn(async()=>({recover}))};
   const session={walletAddress:'0x1111111111111111111111111111111111111111',chainId:7082400,browserWalletId:'test',browserProvider:{},sessionOnboardInfo:{['0x1111111111111111111111111111111111111111']:{aesKey:'fixture-only'}},actions:{getCurrentDexSubmissionCapability:vi.fn(async()=>cap)}} as unknown as SharedWalletSession;
   const close=vi.fn(),render=()=>{hooks.index=0;return TokenApprovalsDialog({session,onClose:close});};
-  const button=(label:string)=>nodes(render().props.details).find(node=>node.type==='button'&&text(node.props.children)===label)!;
-  const check=async()=>{button('Check approvals').props.onClick!();await vi.waitFor(()=>expect(text(render().props.details)).toContain('Unlimited'));};
-  return{session,cap,recover,render,button,check,close};
+  const button=(label:string)=>nodes(render().props.details).find(node=>node.type==='button'&&(node.props['aria-label']??text(node.props.children))===label)!;
+  const check=async()=>{button('Check approvals').props.onClick!();await vi.waitFor(()=>expect(button('Edit TOKEN allowance')).toBeDefined());};
+  return{session,token,cap,recover,render,button,check,close};
 }
 it('does not read or send until requested and reviews one token/spender before revocation',async()=>{
   const f=fixture();f.render();expect(f.cap.readSharedTokenFunding).not.toHaveBeenCalled();expect(f.cap.submitSharedPoolApproval).not.toHaveBeenCalled();
   await f.check();f.button('Revoke TOKEN').props.onClick!();
-  expect(f.render().props.confirmation?.message).toContain(candidate.core);
+  expect(text(f.render().props.details)).toContain(candidate.core);
   expect(f.cap.submitSharedPoolApproval).not.toHaveBeenCalled();
   f.render().props.onConfirm();await vi.waitFor(()=>expect(f.recover).toHaveBeenCalledOnce());
+  expect(f.cap.submitSharedPoolApproval).toHaveBeenCalledOnce();
+});
+it.each(['exact','unlimited'] as const)('reviews a new %s allowance before requesting the wallet',async mode=>{
+  const f=fixture(0n);await f.check();
+  expect(f.button('Revoke TOKEN').props.disabled).toBe(true);
+  expect(nodes(f.render().props.details).some(node=>node.type===TokenApprovalChoice)).toBe(false);
+  f.button('Edit TOKEN allowance').props.onClick!();
+  expect(f.render().props.confirmDisabled).toBe(true);
+  const choice=nodes(f.render().props.details).find(node=>node.type===TokenApprovalChoice)!;
+  expect(choice.props).toMatchObject({value:'exact'});
+  if(mode==='exact'){
+    const input=nodes(f.render().props.details).find(node=>node.type==='input')!;
+    (input.props as {onChange?:(event:{target:{value:string}})=>void}).onChange!({target:{value:'12.5'}});
+  }else{
+    (choice.props as {onChange?:(value:string)=>void}).onChange!('unlimited');
+  }
+  const review=f.render();
+  expect(review.props.confirmDisabled).toBe(false);
+  expect(f.cap.submitSharedPoolApproval).not.toHaveBeenCalled();
+  review.props.onConfirm();
+  await vi.waitFor(()=>expect(f.recover).toHaveBeenCalledOnce());
+  expect(f.cap.prepareSharedWalletAllowance).toHaveBeenCalledWith(expect.objectContaining({
+    token:f.token,amount:mode==='exact'?12_500_000n:MAX_TOKEN_ALLOWANCE }));
   expect(f.cap.submitSharedPoolApproval).toHaveBeenCalledOnce();
 });
 it('shows only Close while nothing is selected, and Cancel with Revoke after a selection',async()=>{

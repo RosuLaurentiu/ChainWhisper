@@ -3,7 +3,7 @@
 // from currentDexSubmission.ts.
 import { isCurrentDexBrowserSigner, assertCurrentDexBrowserWindow } from './currentDexBrowserPolicy';
 import { assertCurrentNativeSwapIntent, currentNativeSwapCheckpoint, validateCurrentNativeSwapCheckpoint, hasCurrentNativeSigningBudget } from './currentDexNativeSwapPolicy';
-import { assertCurrentD06AppAuthority, assertCurrentAppInitialClaimAuthority, assertCurrentAppSharedFundingAuthority, assertCurrentAppLimitAuthority, assertCurrentAppPoolAuthority, assertCurrentAppPoolAllowanceCleanupAuthority, hasCurrentHistoryReplacementProof, hasCurrentHistoryFastProof } from './currentDexC1SwapPolicy';
+import { assertCurrentD06AppAuthority, assertCurrentAppInitialClaimAuthority, assertCurrentAppSharedFundingAuthority, assertCurrentAppLimitAuthority, assertCurrentAppPoolAuthority, assertCurrentAppWalletAllowanceAuthority, hasCurrentHistoryReplacementProof, hasCurrentHistoryFastProof } from './currentDexC1SwapPolicy';
 import { assertCurrentPoolFundingPrepared, type CurrentPoolPreparedPreview, type CurrentPoolPreparedFunding, type CurrentPoolPreparedTopUpPreview, type CurrentPoolPreparedTopUpFunding } from '../features/wallet/currentDexPoolFundingCapability';
 import { assertCurrentPoolPositionPrepared, type CurrentPoolPreparedPositionAction, type CurrentPoolPreparedSnapshot, type CurrentPoolPreparedExitPreview, type CurrentPoolPreparedRecoveryClaim } from '../features/wallet/currentDexPoolPositionCapability';
 import { assertCurrentSharedPoolApprovalPrepared, type CurrentSharedPoolApprovalPrepared } from './currentSharedDexTokenFunding';
@@ -335,17 +335,19 @@ export const createCurrentAttemptBoundary = ({ storage, c, core, owner, chainId,
           !sameAddress(core, STAGED_SHARED_HISTORY_DEX_CANDIDATE.core) || chainId !== BigInt(STAGED_SHARED_HISTORY_DEX_CANDIDATE.chainId) ||
           binding.graph !== c.graph || binding.packageSha256 !== c.packageSha256 || binding.chainId !== chainId || !sameAddress(binding.from, owner) ||
           binding.readyToSign !== false || request.chainId !== chainId || !sameAddress(request.from, owner) || request.value !== 0n || request.data !== p.data) throw new Error('Pool App candidate, owner or call changed.');
-      if ('kind' in binding && binding.kind === 'allowance-cleanup') {
-        assertCurrentAppPoolAllowanceCleanupAuthority(c.graph, owner,poolScope.signer);
-        if (poolScope.kind !== 'approval') throw new Error('Pool cleanup cannot authorize funding.');
+      if ('kind' in binding && (binding.kind === 'allowance-cleanup' || binding.kind === 'allowance-update')) {
+        assertCurrentAppWalletAllowanceAuthority(c.graph, owner, poolScope.signer);
+        if (poolScope.kind !== 'approval') throw new Error('Wallet allowance cannot authorize funding.');
         const approval = poolScope.prepared;
+        const cleanup = binding.kind === 'allowance-cleanup';
         const pair = STAGED_SHARED_HISTORY_DEX_CANDIDATE.pairs.find(pair => pair.marketId === binding.marketId &&
           pair.tokens.every((token, i) => sameAddress(token, binding.poolTokens[i])));
         if (!pair || !sameAddress(binding.to, core) || !sameAddress(binding.core, core) || approval.marketId !== binding.marketId ||
-            approval.recovery !== true || approval.cleanup !== true || approval.amount !== 0n ||
+            approval.recovery !== (cleanup ? true : undefined) || approval.cleanup !== cleanup ||
+            approval.amount !== binding.targetAllowance || (approval.amount === 0n) !== cleanup ||
             phase !== 'token-approve' || gasCap !== 5_000_000n || !sameAddress(pair.tokens[approval.canonicalIndex], approval.token) ||
             !sameAddress(request.to, approval.token) || !sameAddress(currentTokenFundingAbi.decodeFunctionData('approve', request.data)[0], core)) {
-          throw new Error('Pool App zero-allowance recovery changed.');
+          throw new Error('Wallet allowance approval changed.');
         }
       } else if (poolScope.kind === 'position') {
         const position = poolScope.prepared, action = position.action;
@@ -357,7 +359,7 @@ export const createCurrentAttemptBoundary = ({ storage, c, core, owner, chainId,
         if (phase !== expectedPhase || gasCap !== (action === 'snapshot' ? 30_000_000n : currentPoolOwnerGasCap(action)) || !sameAddress(request.to, expectedTarget) || !sameAddress(position.to, expectedTarget)) throw new Error('Pool App position phase changed.');
       } else {
         const funding = poolScope.kind === 'approval' ? assertCurrentSharedPoolApprovalPrepared(poolScope.prepared, poolScope.signer) : poolScope.prepared;
-        if (!('intent' in funding)) throw new Error('Pool cleanup cannot authorize funding.');
+        if (!('intent' in funding)) throw new Error('Wallet allowance cannot authorize funding.');
         const topUp = 'positionId' in funding, intent = funding.intent;
         const action = poolScope.kind === 'approval' ? (poolScope.prepared.cleanup ? topUp ? 'clear-top-up' : 'clear-create' : topUp ? 'approve-top-up' : 'approve-create') : topUp ? 'top-up' : 'create';
         assertCurrentAppPoolAuthority(c.graph, { owner, action, positionId: topUp ? funding.positionId : undefined, budgets: intent.budgets,

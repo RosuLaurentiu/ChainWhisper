@@ -301,6 +301,20 @@ describe('Pool allowance cleanup after lost funding review', () => {
     fundingBrands.delete(f.funding);
     return { ...f, cleanupRequest: { marketId: f.funding.intent.marketId, canonicalIndex, confirm: f.confirm } };
   };
+  it.each([12_500_000n, MAX_TOKEN_ALLOWANCE])('sets the reviewed wallet allowance %s without moving balances', async amount => {
+    const f = cleanupFixture();
+    const before = f.states.map(token => ({ ...token }));
+    const token = f.states[f.selectedIndex].address;
+    const prepared = (await f.cap.prepareSharedWalletAllowance({ token, amount, confirm: f.confirm }))!;
+    expect(f.confirm).toHaveBeenCalledWith(expect.objectContaining({ amount, previousAllowance: before[f.selectedIndex].allowance }));
+    expect(assertCurrentSharedPoolApprovalPrepared(prepared, f.args.signer)).toMatchObject({
+      kind: 'allowance-update', targetAllowance: amount, to: f.policy.core,
+    });
+    const sent = await f.cap.submitSharedPoolApproval(prepared);
+    expect(await sent.recover()).toMatchObject({ privateAccountingVerified: true, fundingOutcome: 'verified' });
+    expect(f.states).toEqual(before.map((state, index) => index === f.selectedIndex ? { ...state, allowance: amount } : state));
+    expect(readCurrentDexPendingAttempt(f.storage)).toBeNull();
+  });
   it.each([0, 1] as const)('clears only selected allowance %s without an old funding brand or terms', async index => {
     const f = cleanupFixture(index); f.states[f.selectedIndex].allowance = 999_999_999n;
     const before = f.states.map(token => ({ ...token }));

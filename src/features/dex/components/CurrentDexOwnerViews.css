@@ -181,25 +181,6 @@
   .app-shell-dex-v2 .dex-history-toolbar button { min-height: 44px; }
 }
 
-/* CW-219: the approval mode is a row of the settings, in the type size of the other setting names. */
-.dex-v2-approval-policy { display: grid; gap: 0; margin-block: 4px 0; }
-.dex-v2-approval-policy > button {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent;
-  color: var(--text-primary); text-align: left; font: inherit; font-size: .8125rem; font-weight: 700;
-}
-@media (pointer: coarse) { .dex-v2-approval-policy > button { min-height: 44px; } }
-.dex-v2-approval-switch-track {
-  position: relative; flex: 0 0 32px; height: 18px; border: 1px solid var(--approved-border);
-  border-radius: 4px; background: rgba(93, 87, 108, .52);
-}
-.dex-v2-approval-switch-track > i {
-  position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
-  border-radius: 50%; background: var(--text-primary);
-}
-.dex-v2-approval-policy > button[aria-checked='true'] .dex-v2-approval-switch-track { background: #7540c9; border-color: #8f52e8; }
-.dex-v2-approval-policy > button[aria-checked='true'] i { transform: translateX(14px); }
-.dex-v2-approval-policy small { color: var(--text-secondary); font-size: .8125rem; font-weight: normal; }
 /* CW-136: the top-up panel shows the shared step track without the standalone rule and margin. */
 .app-shell-dex-v2 .dex-owner-top-up > .tx-steps { margin: 0; padding: 0; border-top: 0; }
 

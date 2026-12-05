@@ -34,7 +34,8 @@ Add liquidity shows Preview, Review, Approve, Deposit and Done. Under Token
 approval, each token defaults to the amount needed. The Pool approval step
 and the Swap and Limit approval reviews show unlimited approval only for a
 token that needs more allowance. Use **Token approvals** in the wallet menu to
-check or revoke existing allowances.
+check, set or revoke DEX allowances. Select **Edit** to enter an exact amount
+or choose unlimited approval for that token.
 Review funding opens the verified amounts before the App checks the wallet for
 funding signatures.
 
