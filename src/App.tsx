@@ -85,7 +85,7 @@ import useTradeCustomTokenInfoLoader from './features/trading/hooks/useTradeCust
 import { useNotificationSound } from './app/hooks/useNotificationSound';
 import useImageAttachmentStatus from './features/chat/hooks/useImageAttachmentStatus';
 import { CHAT_IMAGE_RETENTION_RETRY_MS, createChatImageRetention } from './lib/chatImageRetention';
-import { latestFinalizedOutgoingChatHash, reconcileChatWalletRecovery, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
+import { reconcileChatWalletRecovery, type ChatWalletRecovery as WalletRecovery } from './lib/chatSubmittedTransaction';
 import { deriveDirectChatV2ConversationId } from './lib/directChatV2Crypto';
 import { DIRECT_CHAT_V2_DEPLOYMENT_CONFIG } from './lib/directChatV2Deployment';
 import { readDirectChatV2ContactSettingsSerially } from './lib/directChatV2ContactSettings';
@@ -3480,7 +3480,6 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         (kind === 'group' ? activeGroupIdRef.current === activeGroupId : activeContactRef.current === activeContact));
   }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, activePage, browserOwnerDataScopeKey, currentWalletKeyRef,
     directChatV2Runtime, groupChatV2Runtime, imageRetentionScope, ownerAesKey, ownerAesReady]);
-  const finalizedOutgoingHash = useMemo(() => latestFinalizedOutgoingChatHash(activeThreadMessages), [activeThreadMessages]);
   const walletRecovery = useMemo<WalletRecovery | undefined>(() => {
     if (!imageRetention) return;
     const scope = {
@@ -3495,7 +3494,7 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         : groupChatV2PrivateScopeRef.current === groupChatV2PrivateScope && groupChatV2Runtime?.isCurrent()) === true;
     return {
       scope,
-      finalizedOutgoingHash,
+      messages: activeThreadMessages,
       check: async (hash) => {
         if (!scopeIsCurrent() || !isOwnerScopeCurrent()) return 'pending';
         return reconcileChatWalletRecovery(scope, async () => activeGroupId !== null
@@ -3517,8 +3516,8 @@ export default function App({ initialAppHelpLaunchContext = null }: AppProps) {
         });
       }
     };
-  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, currentWalletKeyRef, directChatV2DiscoveryScope,
-    directChatV2Runtime, finalizedOutgoingHash, groupChatV2PrivateScope, groupChatV2Runtime, imageRetention, imageRetentionScope]);
+  }, [activeContact, activeContactRef, activeGroupId, activeGroupIdRef, activeThreadMessages, currentWalletKeyRef,
+    directChatV2DiscoveryScope, directChatV2Runtime, groupChatV2PrivateScope, groupChatV2Runtime, imageRetention, imageRetentionScope]);
   const attachmentHistory = activeGroupId === null ? activeMessages : activeGroupMessages;
   useEffect(() => {
     if (!imageRetention) return;

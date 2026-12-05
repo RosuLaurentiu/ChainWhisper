@@ -107,16 +107,37 @@ const readPendingChatMessageHashes = (scope: PendingMessageScope): string[] | un
 export type ChatWalletRecoveryResult = 'confirmed' | 'reverted' | 'pending' | 'different' | 'no-record';
 export type ChatWalletRecovery = Readonly<{
   scope: PendingMessageScope;
-  finalizedOutgoingHash?: string;
+  messages: readonly ChatMessage[];
   check: (hash: string) => Promise<ChatWalletRecoveryResult>;
 }>;
 
-export const latestFinalizedOutgoingChatHash = (messages: readonly ChatMessage[]): string | undefined =>
-  messages.reduceRight<string | undefined>((hash, message) => {
-    if (hash || message.direction !== 'outgoing') return hash;
-    const source = message.directV2 ?? message.groupV2;
-    return source?.finality === 'finalized' ? source.transactionHash : undefined;
-  }, undefined);
+export const readChatWalletRecoveryHashes = (scope: PendingMessageScope, messages: readonly ChatMessage[]): string[] => {
+  try {
+    const storage = window.localStorage;
+    const prefix = pendingPrefix(scope);
+    // A conversation holds further sends until its saved request settles.
+    const knownKey = pendingKeys(storage, prefix).find(key =>
+      TRANSACTION_HASH_PATTERN.test(key.slice(prefix.length)) && parsePendingBinding(storage.getItem(key)) !== null);
+    const known = knownKey ? [knownKey.slice(prefix.length)] : [];
+    const saved = storage.getItem(walletStartKey(scope));
+    const start = saved === null ? null : readWalletStart(saved);
+    if (!known.length && !start?.callHash) return [];
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const { direction, directV2, groupV2 } = messages[index];
+      const source = directV2 ?? groupV2;
+      const thread = directV2 ? `direct:${directV2.conversationId}` : `group:${groupV2?.groupId}`;
+      if (direction !== 'outgoing' || !source || !['confirmed', 'finalized'].includes(source.finality) ||
+          thread.toLowerCase() !== scope.thread.toLowerCase() || source.chainId !== scope.chainId.toString() ||
+          !same(source.contractAddress, scope.contractAddress) ||
+          start?.callHash && (source.epoch !== start.epoch.toString() || source.senderSequence !== start.senderSequence.toString())) continue;
+      const hash = source.transactionHash.toLowerCase();
+      if (!TRANSACTION_HASH_PATTERN.test(hash)) continue;
+      if (!known.includes(hash)) known.push(hash);
+      break;
+    }
+    return known;
+  } catch { return []; }
+};
 
 export const reconcileChatWalletRecovery = async (
   scope: PendingMessageScope,
@@ -424,6 +445,7 @@ export const rememberPendingChatMessage = (
   try {
     const storage = window.localStorage;
     storage.setItem(key, value);
+    notifyWalletStart();
     if (!validNonce(transaction.nonce) && transaction.lookupNonce) {
       void transaction.lookupNonce(scope).then(nonce => {
         if (!validNonce(nonce) || storage.getItem(key) !== value) return;
@@ -435,7 +457,7 @@ export const rememberPendingChatMessage = (
     }
     return () => {
       try {
-        if (storage.getItem(key) === value) storage.removeItem(key);
+        removeWalletStart(storage, key, value);
       } catch { /* The next send can reconcile the retained hash against the chain. */ }
     };
   } catch (cause) {

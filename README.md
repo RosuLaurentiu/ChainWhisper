@@ -194,7 +194,7 @@ The chat app is a wallet-native encrypted messenger for COTI.
 - Encrypted image attachments uploaded to Supabase Storage and cleaned up after 24 hours.
   If confirmation is interrupted, reconnect the same wallet, unlock privacy, and open the conversation before the pending upload expires.
   Keep the conversation open while the App retries temporary confirmation failures.
-- For unresolved Chat wallet requests, use **Check an unresolved wallet request** beside the composer to check a transaction hash from wallet activity.
+- Chat checks a saved transaction hash or a matching outgoing message automatically. If a receipt is temporarily unavailable, Chat retries the check. Open **Check a previous message** beside the composer and select **Check again** to repeat the lookup. **Use a transaction hash** is available for a receipt that Chat cannot find automatically.
   If the wallet sped up a message, paste the replacement hash. The App keeps the hold until it can verify the exact message on COTI.
   A reverted receipt clears a hold only when its transaction hash or wallet nonce identifies the original request.
   If an image send is unresolved, check it from the composer. The App keeps the encrypted upload available for confirmation when the message appears.
