@@ -1,6 +1,5 @@
 // CW-140.06: the Swap panel and its quote, funding and recovery helpers. Moved unchanged from DexV2Page.tsx.
 import TokenApprovalChoice, { useTokenApprovalMode } from '../../wallet/TokenApprovalChoice';
-import { MAX_TOKEN_ALLOWANCE } from '../../../lib/tokenAllowance';
 import './CurrentDexOwnerViews.css';
 import { useEffect, useRef, useState } from 'react';
 import { formatEther, parseUnits } from '@coti-io/coti-ethers';
@@ -457,11 +456,18 @@ export function CurrentSwapWorkspace({
       if (amount <= 0n || amount > CURRENT_SHARED_SWAP_APPROVAL_MAXIMUM) throw new Error('Shared swap input is outside the finite amount bound.');
       let funds = await readCurrentSwapInputFunding(sender, candidateKey, attemptWallet.address!, selectedTokens[inputIndex], selectedTokens[outputIndex]); assertWallet();
       if (funds.balance < amount) throw new Error('Private input balance is insufficient. Claim test tokens separately before Get Quote.');
-      if (funds.allowance >= amount && (getApprovalMode() === 'exact' || funds.allowance === MAX_TOKEN_ALLOWANCE)) {updateSteps({approval:'not-needed'});return funds;}
+      if (funds.allowance >= amount) {updateSteps({approval:'not-needed'});return funds;}
       updateSteps({approval:'needed'});
       const prepared = await sender.prepareSharedSwapApproval({ token: selectedTokens[inputIndex], amount, approvalMode: getApprovalMode, assertReviewCurrent: assertWallet, preparedQuote,
-        // CW-219: no App window for an approval. The wallet request shows the approval; the mode is set in the settings.
-        confirm: async () => { assertWallet(); setMessage('Approve the token in your wallet.'); return true; } });
+        confirm: async () => {
+          assertWallet(); setApprovalMode('exact');
+          const accepted = await timedConfirmation({ title: 'Review swap token approval', primaryLabel: 'Continue to wallet',
+            fundingMoves: [], stats: [], summaryRows: [{ label: 'Swap input', value: `${formatInput(amount)} ${trialTokens[inputIndex]}` }],
+            message: 'Your wallet will request permission to spend the input token. Network gas applies.' }, 'Token approval review to decision');
+          assertWallet();
+          if (accepted) setMessage('Approve the token in your wallet.');
+          return accepted;
+        } });
       assertWallet();
       if (!prepared) {updateSteps({cancelledBeforeQuote:!issued});setStage(issued ? 'ready' : 'idle'); setMessage('Token approval cancelled. No swap was sent.'); return null; }
       setFundingRecovery(true);
@@ -1134,8 +1140,6 @@ export function CurrentSwapWorkspace({
             </span>
           </label>
         </div>
-        {/* CW-219. The approval mode is a setting; the approval itself has no App window. */}
-        <TokenApprovalChoice token={trialTokens[inputIndex]} spender={candidate.core} value={approvalMode} onChange={setApprovalMode} disabled={inputsLocked} />
       </div>
     </details>
     </div>
@@ -1178,7 +1182,8 @@ export function CurrentSwapWorkspace({
     </details> : null}
     </div></details> : null}
     <TradeActionConfirmModal confirmation={confirmation} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)}
-      details={confirmation?.title === 'Review private quote' || confirmation?.summaryRows.some(row => row.label === 'You pay') ? <details className="trade-action-confirm-details">
+      details={confirmation?.title === 'Review swap token approval' ? <TokenApprovalChoice token={trialTokens[inputIndex]} spender={candidate.core}
+        value={approvalMode} onChange={setApprovalMode} /> : confirmation?.title === 'Review private quote' || confirmation?.summaryRows.some(row => row.label === 'You pay') ? <details className="trade-action-confirm-details">
         <summary>Price and slippage</summary>
         <p>Price impact includes spread and fees and uses the Pool reference captured for this review. The live header can change. Slippage protects the Quote net rate.</p>
       </details> : null} />

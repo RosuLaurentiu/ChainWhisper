@@ -679,10 +679,10 @@ export default function CurrentPoolWorkspace({ sharedWalletSession, priceDisplay
       </aside> : null}
       {/* The step bar with the step names, then the main button. The main button is the next action. */}
       {TransactionStepBar({ label: 'Add liquidity steps', model: poolStepsModel })}
-      {preparedCandidate && connected && !scopedNft && !unfundedFailed && !attemptComplete ? (
+      {preparedCandidate && connected && validFunding && !approvals.every(Boolean) && !scopedNft && !unfundedFailed && !attemptComplete ? (
         <section className="dex-v2-pool-approval-choices" aria-label="Token approval choices">
-          <TokenApprovalChoice token={tokenLabels[0]} spender={context.core} value={approvalMode0} onChange={mode => changeApprovalMode(0, mode)} disabled={approvalChoiceLocked} />
-          <TokenApprovalChoice token={tokenLabels[1]} spender={context.core} value={approvalMode1} onChange={mode => changeApprovalMode(1, mode)} disabled={approvalChoiceLocked} />
+          {!approvals[0] ? <TokenApprovalChoice token={tokenLabels[0]} spender={context.core} value={approvalMode0} onChange={mode => changeApprovalMode(0, mode)} disabled={approvalChoiceLocked} /> : null}
+          {!approvals[1] ? <TokenApprovalChoice token={tokenLabels[1]} spender={context.core} value={approvalMode1} onChange={mode => changeApprovalMode(1, mode)} disabled={approvalChoiceLocked} /> : null}
         </section>
       ) : null}
       <div className="dex-v2-swap-main-actions">

@@ -190,7 +190,7 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     f.button(kind==='create'?`Approve ${pairs[0].tokens[0].label}`:'Approve top-up').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(prepareFundingReview).toHaveBeenCalledWith(kind==='create'?{kind,sellToken0:true,amount:1250000n}:expect.objectContaining({kind,positionId:9n,snapshot:f.result,amount:1250000n}));
     expect(f.prepareLimit).not.toHaveBeenCalled();expect(f.capability.prepareOwnerAction).not.toHaveBeenCalled();expect(submitSharedLimitApproval).toHaveBeenCalledOnce();
-    expect(hooks.confirm).not.toHaveBeenCalled(); // CW-219: an approval has no App window.
+    expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({title:kind==='create'?'Review Limit token approval':'Review Limit top-up approval'}));
     f.button('Check Limit status').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));expect(recover).toHaveBeenCalledOnce();expect(hooks.states[6]).toBe(false);expect(text(f.render())).toContain('Exact private Limit allowance verified');expect(text(f.render())).toContain('1.234567');
     f.button(kind==='create'?'Review order':'Review top-up').props.onClick!();await vi.waitFor(()=>expect(hooks.states[5]).toBe(false));
     expect(kind==='create'?f.prepareLimit:f.capability.prepareOwnerAction).toHaveBeenCalledOnce();
@@ -215,7 +215,7 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     expect(prepareFundingReview).toHaveBeenCalledWith(kind==='create'?{kind,sellToken0:true,amount:1250000n}:{kind,positionId:9n,snapshot,expectedContext:'test-only-context',amount:1250000n});
     if(kind==='create')expect(f.getLimit).toHaveBeenCalledWith(BigInt(historyCandidate.chainId),{candidate:'cheap-history',selectedPair:historyPairs[0].tokens.map(token=>token.address)});
     expect(prepareSharedLimitApproval).toHaveBeenCalledWith(expect.objectContaining({funding,confirm:expect.any(Function)}));
-    expect(hooks.confirm).not.toHaveBeenCalled();
+    expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({title:kind==='create'?'Review Limit token approval':'Review Limit top-up approval'}));
     expect(prepareSharedLimitApproval).toHaveBeenCalledOnce();
     expect(f.sender.submitSharedLimitApproval).not.toHaveBeenCalled();expect(f.sender.submitLimit).not.toHaveBeenCalled();expect(f.sender.submitLimitOwner).not.toHaveBeenCalled();
   });
@@ -252,7 +252,7 @@ describe.each(['cheap-history']as const)('%s selected Limit market',key=>{
     expect(prepareFundingReview).toHaveBeenCalledOnce();expect(prepareFundingReview).toHaveBeenCalledWith({kind:'topup',positionId:9n,snapshot,expectedContext:snapshot.context,amount:1250000n});
     expect(prepareSharedLimitApproval).toHaveBeenCalledOnce();
     expect(prepareSharedLimitApproval).toHaveBeenCalledWith(expect.objectContaining({funding,confirm:expect.any(Function)}));
-    expect(hooks.confirm).not.toHaveBeenCalled();
+    expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({title:'Review Limit top-up approval'}));
     expect(f.sender.submitSharedLimitApproval).not.toHaveBeenCalled();expect(f.sender.submitLimit).not.toHaveBeenCalled();expect(f.sender.submitLimitOwner).not.toHaveBeenCalled();
   });
   it.each(['verified','reverted','bad-accounting']as const)('handles separate allowance recovery outcome %s',async outcome=>{

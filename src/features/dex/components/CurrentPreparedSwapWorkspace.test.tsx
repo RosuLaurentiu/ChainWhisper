@@ -672,7 +672,7 @@ describe('prepared candidate swap view', () => {
     expect(f.sender.submitSharedSwapApproval).toHaveBeenCalledOnce();
     expect(f.prepareQuote).toHaveBeenCalledWith(expect.objectContaining({ graph: expect.objectContaining({ blockNumber: 99n, blockHash: f.sharedFunds.head.hash }) }));
     expect(f.sender.readCurrentTokenFunding).not.toHaveBeenCalled(); expect(f.sender.prepareCurrentTokenFunding).not.toHaveBeenCalled(); expect(f.sender.submitCurrentTokenFunding).not.toHaveBeenCalled();
-    expect(hooks.confirm).not.toHaveBeenCalled(); // CW-219: an approval has no App window.
+    expect(hooks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Review swap token approval' }));
   });
   it.each(['insufficient', 'excess', 'exact'] as const)('handles %s private funding without automatic claims or allowance replacement', async state => {
     const f = admittedFundingFixture(), input = f.sharedTokens.find(token => token.address.toLowerCase() === addresses[1].toLowerCase())!;
@@ -683,6 +683,7 @@ describe('prepared candidate swap view', () => {
     expect(f.sender.prepareSharedSwapApproval).not.toHaveBeenCalled(); expect(f.sender.submitSharedSwapApproval).not.toHaveBeenCalled();
     expect(f.sender.prepareCurrentTokenFunding).not.toHaveBeenCalled();
     expect(f.prepareQuote).toHaveBeenCalledOnce();
+    expect(hooks.confirm).not.toHaveBeenCalled();
   });
   it('increases a partial allowance without clearing or repeating Quote signatures', async () => {
     const f=admittedFundingFixture(),input=f.sharedTokens.find(token=>token.address.toLowerCase()===addresses[1].toLowerCase())!;

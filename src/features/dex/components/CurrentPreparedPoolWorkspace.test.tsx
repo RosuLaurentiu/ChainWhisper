@@ -122,13 +122,21 @@ describe('prepared Pool creation view', () => {
     expect(currentStep()).toBe('');
   });
 
-  it('shows token approval choices in the deposit flow and keeps unlimited opt-in per token', async () => {
+  it('shows approval choices only for tokens still needing approval in a prepared deposit', async () => {
     const f = fundingFixture();
     const options = () => {
       const section = elements(f.render()).find(node => node.props['aria-label'] === 'Token approval choices');
       return elements(section).filter(node => node.type === TokenApprovalChoice)
         .map(node => node.props as unknown as Parameters<typeof TokenApprovalChoice>[0]);
     };
+    hooks.states[10] = null;
+    expect(options()).toEqual([]);
+    hooks.states[10] = { value: f.funding, scope: f.scope };
+    hooks.states[11] = [true, false];
+    expect(options().map(option => [option.token, option.value])).toEqual([[f.pair.tokens[1].label, 'exact']]);
+    hooks.states[11] = [true, true];
+    expect(options()).toEqual([]);
+    hooks.states[11] = [false, false];
     expect(options().map(option => [option.token, option.value])).toEqual(f.pair.tokens.map(token => [token.label, 'exact']));
     options()[0].onChange('unlimited');
     expect(options().map(option => option.value)).toEqual(['unlimited', 'exact']);

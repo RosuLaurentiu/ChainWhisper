@@ -156,8 +156,17 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       const capability=kind==='topup'?currentOwner!.capability:await getLimit!(BigInt(c.chainId),{candidate:candidateKey,selectedPair:pair!.tokens.map(token=>token.address)as[string,string]});assertReview();
       fundingPreparationStarted=true;const funding=await capability.prepareFundingReview(kind==='create'?{kind,sellToken0,amount:exact}:{kind,positionId:currentOwner!.value.positionId,snapshot:currentOwner!.value,expectedContext:currentOwner!.value.context,amount:exact});assertReview();
       const sender=await getSender!(BigInt(c.chainId),{candidate:candidateKey});assertReview();
-      const prepared=await sender.prepareSharedLimitApproval({funding,approvalMode:kind==='create'?getApprovalMode:getTopUpApprovalMode,confirm:async()=>{assertReview();return true;}}); // CW-219: no App window for an approval.
-      assertReview();if(!prepared){notice('No approval sent. The allowance is sufficient.');return;}
+      let reviewShown=false;
+      const prepared=await sender.prepareSharedLimitApproval({funding,approvalMode:kind==='create'?getApprovalMode:getTopUpApprovalMode,confirm:async()=>{
+        assertReview();reviewShown=true;
+        const label=kind==='create'?sold:ownerTokens[index];
+        (kind==='create'?setApprovalMode:setTopUpApprovalMode)('exact');
+        const accepted=await requestConfirmation({title:kind==='create'?'Review Limit token approval':'Review Limit top-up approval',primaryLabel:'Continue to wallet',
+          fundingMoves:[],stats:[],summaryRows:[{label:'Amount needed',value:`${kind==='create'?format(exact,index):formatOwner(exact,index)} ${label}`}],
+          message:'Your wallet will request permission to spend this token. Network gas applies.'});
+        assertReview();return accepted;
+      }});
+      assertReview();if(!prepared){notice(reviewShown?'Token approval cancelled.':'No approval sent. The allowance is sufficient.');return;}
       setBlocked(true);const sent=await sender.submitSharedLimitApproval(prepared);setPending({recover:sent.recover,phase:'limit-approval',scope:captured});setHash(sent.transactionHash);notice('Limit allowance submitted. Check its exact result before reviewing the order.');
     }catch(error){if(kind==='topup'&&fundingPreparationStarted)setOwnerResult(null);fail(error,captured);}finally{inFlight.current=false;setBusy(false);}
   };
@@ -346,7 +355,6 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       onClick={()=>{void(queuedRecovery?submitRecovery({kind:'queue',positionId:currentOwner.value.positionId,closing:false}):ownerAction('claim'));}}>{queuedRecovery?'Queue proceeds':'Claim proceeds'}</button>
     {ownedDiscovery&&currentOwner.value.amounts&&!currentOwner.value.closed&&!currentOwner.value.refreshRequired?<>
       <details className="dex-owner-action dex-owner-fund-action" name="limit-owner-actions"><summary>Add funds</summary><div className="dex-v2-panel-fields"><label>Top-up amount ({ownerTokens[currentOwner.value.amounts.sellToken0?0:1]})<input aria-label="Limit top-up amount" inputMode="decimal" value={topUp} disabled={busy||blocked||savedActionPending} onChange={e=>setTopUp(e.target.value)}/></label>
-      <TokenApprovalChoice token={ownerTokens[currentOwner.value.amounts.sellToken0?0:1]} spender={c.core} value={topUpApprovalMode} onChange={setTopUpApprovalMode} disabled={busy||blocked||savedActionPending}/>
       <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void approve('topup');}}>Approve top-up</button>
       <button type="button" disabled={busy||blocked||savedActionPending} onClick={()=>{void ownerAction('topup');}}>Review top-up</button></div></details>
       <details className="dex-owner-action dex-owner-edit-action" name="limit-owner-actions"><summary>Edit price</summary><div className="dex-v2-panel-fields"><label>New price ({ownerTokens[1]}/{ownerTokens[0]})<input aria-label="Limit new exact price" inputMode="decimal" value={editPrice} disabled={busy||blocked||savedActionPending} onChange={e=>setEditPrice(e.target.value)}/></label>
@@ -377,8 +385,6 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       <label className="dex-v2-protection"><span><strong>Minimum fill</strong><small>A smaller fill is allowed only if it uses all remaining inventory.</small></span>
         <span className="dex-v2-protection-field"><input aria-label="Limit maker minimum" inputMode="decimal" value={minimum} disabled={busy||blocked} onChange={e=>setMinimum(e.target.value)}/><small>{sold}</small></span></label>
       <p>Proceeds stay claimable; they do not fund a reverse order.</p>
-      {/* CW-219: the approval mode is a setting; the approval has no App window. */}
-      {ownedDiscovery?<TokenApprovalChoice token={sold} spender={c.core} value={approvalMode} onChange={setApprovalMode} disabled={busy||blocked||savedActionPending}/>:null}
     </div></details>
     {/* CW-183: the step bar, then one row with the allowance button and the main button, then the step text. */}
     <CurrentLimitSteps {...limitSteps}/>
@@ -402,6 +408,9 @@ export default function CurrentLimitWorkspace({sharedWalletSession,view='create'
       selectedId={ownerId} refreshToken={`${hash}:${ownerResult?.value.context??''}:${creation?.value.positionId??''}`} onSelect={order=>{setOwnerId(order.positionId.toString());setOwnerPair(order.poolTokens);setSelectedOrder({id:order.positionId,closed:order.closed,context:order.context});setOwnerResult(null);setMessage(null);setHash('');setTopUp('');setEditPrice('');setEditMinimum('0');}} selectedSummary={orderSummary}/>:null}
     <details className="dex-owner-footer" open={!ownedDiscovery}><summary>Find an order by ID</summary><label>Limit position NFT<input aria-label="Limit owner NFT ID" value={ownerId} disabled={busy||blocked} onChange={e=>{setOwnerId(e.target.value);setOwnerPair(null);setSelectedOrder(null);setOwnerResult(null);setTopUp('');setEditPrice('');setEditMinimum('0');}}/></label></details>
     </section>{orderDetail}</div>
-    <TradeActionConfirmModal confirmation={confirmation} onCancel={()=>resolveConfirmation(false)} onConfirm={()=>resolveConfirmation(true)}/>
+    <TradeActionConfirmModal confirmation={confirmation} onCancel={()=>resolveConfirmation(false)} onConfirm={()=>resolveConfirmation(true)}
+      details={confirmation?.title==='Review Limit token approval'?<TokenApprovalChoice token={sold} spender={c.core} value={approvalMode} onChange={setApprovalMode}/>
+        :confirmation?.title==='Review Limit top-up approval'&&currentOwner?.value.amounts?<TokenApprovalChoice token={ownerTokens[currentOwner.value.amounts.sellToken0?0:1]}
+          spender={c.core} value={topUpApprovalMode} onChange={setTopUpApprovalMode}/>:null}/>
   </section>;
 }
