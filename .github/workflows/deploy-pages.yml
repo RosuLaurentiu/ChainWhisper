@@ -20,9 +20,9 @@ jobs:
     environment: github-pages
     runs-on: ubuntu-latest
     env:
-      CW235_SOURCE_COMMIT: '97545ebadd63c0f6a31a8a3815435cd92bb12f01'
-      CW235_BUILD_SHA256: '3ecf340791ba243f19f846533552aee49424e8d1b82621ddbdaf112ad2a8239b'
-      CW235_PREVIOUS_MANIFEST_SHA256: '2684aa9fca829f0f34d0269ed3a1d4a1395fd3029ecbcfc4e59b1375776f995a'
+      CW235_SOURCE_COMMIT: '4cb1d0a3220f35b51436229fd364b94a3e2c6305'
+      CW235_BUILD_SHA256: '95c7fe849bc4460ca50e34eeb5ac5e0f90bdc1cc00e80336bbb0b4bdf1db9276'
+      CW235_PREVIOUS_MANIFEST_SHA256: '8d62a3fcc36cf9a778a93e938a0fddddd05b2cf79aa351c89c33a538f8c61310'
       VITE_LOW_RPC_TRIAL: 'ce0ed1021eb174ff07e651564200ae5962ea1c449ac0293cbbadb0aceba086c5'
     steps:
       - name: Checkout
